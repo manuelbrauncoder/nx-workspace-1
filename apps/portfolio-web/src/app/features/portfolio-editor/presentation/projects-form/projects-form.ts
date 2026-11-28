@@ -24,9 +24,12 @@ import { FormTextarea } from '@shared/form-controls/form-textarea/form-textarea'
 import { UiBadge } from '@shared/ui/badge/badge';
 import { UiButton } from '@shared/ui/button/button';
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
+import { UiDialogService } from '@shared/ui/dialog/dialog.service';
 import { UiIcon } from '@shared/ui/icon/icon';
 import { UiText } from '@shared/ui/text/text';
+import { UiToastService } from '@shared/ui/toast/toast.service';
 import { PortfolioEditorStore } from '../../application/portfolio-editor.store';
+import { mediaUsages } from '../../domain/media-usage';
 import {
   PORTFOLIO_LIMITS,
   Project,
@@ -39,6 +42,10 @@ import { fromImageForm, ImageForm, imageRules, toImageForm } from '../image-fiel
 import { ImagesField } from '../images-field/images-field';
 import { ListItemActions } from '../list-item-actions/list-item-actions';
 import { LocalizedField } from '../localized-field/localized-field';
+import {
+  ScreenshotRemoval,
+  ScreenshotRemoveDialog,
+} from '../screenshot-remove-dialog/screenshot-remove-dialog';
 import { SectionFormFooter } from '../section-form-footer/section-form-footer';
 import {
   fromLines,
@@ -149,7 +156,11 @@ export class ProjectsForm {
   private readonly _document = inject(DOCUMENT);
   private readonly _i18n = inject(I18nService);
   private readonly _confirmDialog = inject(UiConfirmDialogService);
+  private readonly _dialog = inject(UiDialogService);
+  private readonly _toast = inject(UiToastService);
   private readonly _save = injectSectionSave('projects');
+  /** Images to delete from the library once the section is saved without them. */
+  private readonly _pendingDeletions = new Set<string>();
 
   private readonly _maxProjects = PORTFOLIO_LIMITS.projects;
   private readonly _maxImages = PORTFOLIO_LIMITS.projectImages;
@@ -210,11 +221,59 @@ export class ProjectsForm {
     },
     {
       submission: {
-        action: () => this._save(fromModel(this._model())),
+        action: () => this._saveSection(),
         onInvalid: () => this._showFirstError(),
       },
     },
   );
+
+  /**
+   * Asks whether the file goes too. Not for an empty slot, and not while the image is shown
+   * somewhere else, where it has to stay.
+   */
+  private readonly _confirmScreenshotRemoval = async ({ media }: ImageForm): Promise<boolean> => {
+    if (!media || this._isShownElsewhere(media.id)) {
+      return true;
+    }
+    const choice = await this._dialog.open<ScreenshotRemoval>(ScreenshotRemoveDialog, {
+      closeButton: false,
+    }).closed;
+    if (choice === 'delete') {
+      this._pendingDeletions.add(media.id);
+    }
+    return choice !== undefined;
+  };
+
+  /** Another screenshot of the form, or another section as it is stored. */
+  private _isShownElsewhere(id: string): boolean {
+    const screenshots = this._model().items.flatMap((item) => item.images);
+    const portfolio = this._store.portfolio();
+    const usages = portfolio ? mediaUsages(portfolio).get(id) : undefined;
+    return (
+      screenshots.filter((image) => image.media?.id === id).length > 1 ||
+      (usages?.some((usage) => usage.section !== 'projects') ?? false)
+    );
+  }
+
+  /** The backend refuses to delete a referenced image, so the section is saved first. */
+  private async _saveSection(): Promise<void> {
+    await this._save(fromModel(this._model()));
+    const portfolio = this._store.portfolio();
+    if (this._store.mutationState().loadingState !== 'success' || !portfolio) {
+      return;
+    }
+    // An image that was chosen again in the meantime stays.
+    const used = mediaUsages(portfolio);
+    const ids = [...this._pendingDeletions].filter((id) => !used.has(id));
+    this._pendingDeletions.clear();
+    let failed = false;
+    for (const id of ids) {
+      failed = !(await this._store.deleteMedia(id)) || failed;
+    }
+    if (failed) {
+      this._toast.error(this._i18n.translate('sectionEditor.screenshotRemoval.failed'));
+    }
+  }
 
   private _toggle(index: number): void {
     this._openIndex.update((open) => (open === index ? null : index));

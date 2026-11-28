@@ -1,0 +1,17 @@
+<app-ui-dialog
+  [heading]="'sectionEditor.screenshotRemoval.heading' | t"
+  [description]="'sectionEditor.screenshotRemoval.description' | t"
+>
+  <!-- Stacked at every width: the three labels do not fit in one row. -->
+  <div class="sm:flex-col-reverse" appUiDialogFooter>
+    <button (click)="_dialogRef.close()" appUiButton variant="outline" type="button">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button (click)="_dialogRef.close('delete')" appUiButton variant="destructive" type="button">
+      {{ 'sectionEditor.screenshotRemoval.delete' | t }}
+    </button>
+    <button (click)="_dialogRef.close('remove')" appUiButton type="button">
+      {{ 'sectionEditor.screenshotRemoval.remove' | t }}
+    </button>
+  </div>
+</app-ui-dialog>

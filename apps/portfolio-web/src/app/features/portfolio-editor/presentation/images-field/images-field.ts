@@ -37,6 +37,8 @@ export class ImagesField {
   readonly description = input<string>();
   /** How many images the list may hold. */
   readonly max = input.required<number>();
+  /** Asked before an image is removed, `false` keeps it. Without it the image goes right away. */
+  readonly confirmRemove = input<(image: ImageForm) => Promise<boolean>>();
 
   private readonly _injector = inject(Injector);
   private readonly _id = `images-field-${nextId++}`;
@@ -74,9 +76,13 @@ export class ImagesField {
     this.field()().value.update((images) => moveItem(images, index, offset));
   }
 
-  /** Nothing is lost before the section is saved, so there is no confirmation. */
-  private _remove(index: number): void {
+  /** Nothing is lost before the section is saved, so the field itself does not ask. */
+  private async _remove(index: number): Promise<void> {
     const state = this.field()();
+    const confirm = this.confirmRemove();
+    if (confirm && !(await confirm(state.value()[index]))) {
+      return;
+    }
     state.value.update((images) => images.filter((_image, position) => position !== index));
     state.markAsTouched();
     // The removed image took the focus with it. After the render, because a full list has kept

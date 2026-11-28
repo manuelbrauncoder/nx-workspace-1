@@ -93,7 +93,7 @@ export class PortfolioEditorStore {
     const deleted = await this._deleteMutation.run(
       this._useCase.deleteMedia(id).pipe(map(() => true)),
     );
-    if (deleted) {
+    if (deleted && this._mediaRequested()) {
       patchResource(this._media, (existing) => existing.filter((media) => media.id !== id));
     }
     return deleted !== undefined;
