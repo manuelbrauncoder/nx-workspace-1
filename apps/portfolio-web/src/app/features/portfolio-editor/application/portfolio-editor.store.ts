@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { asyncState } from '@core/state/async-state';
 import { mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
+import { map } from 'rxjs';
 import { Media, PortfolioSectionName, PortfolioSections } from '../domain/portfolio';
 import { PortfolioEditorUseCase } from '../domain/portfolio-editor.usecase';
 
@@ -27,6 +28,7 @@ export class PortfolioEditorStore {
   private readonly _mutation = mutation();
   // Uploads run while a form is open, so a failed upload must not look like a failed save.
   private readonly _uploadMutation = mutation();
+  private readonly _deleteMutation = mutation();
 
   // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
   readonly portfolio = computed(() =>
@@ -41,6 +43,8 @@ export class PortfolioEditorStore {
   readonly mutationState = this._mutation.state;
   /** State of the most recent upload. */
   readonly uploadState = this._uploadMutation.state;
+  /** State of the most recent deletion of an image. */
+  readonly deleteState = this._deleteMutation.state;
 
   reload(): void {
     this._content.reload();
@@ -65,6 +69,7 @@ export class PortfolioEditorStore {
   resetMutation(): void {
     this._mutation.reset();
     this._uploadMutation.reset();
+    this._deleteMutation.reset();
   }
 
   /** Loads the library, or loads it again when it is opened once more. */
@@ -82,5 +87,15 @@ export class PortfolioEditorStore {
       patchResource(this._media, (existing) => [media, ...existing]);
     }
     return media;
+  }
+
+  async deleteMedia(id: string): Promise<boolean> {
+    const deleted = await this._deleteMutation.run(
+      this._useCase.deleteMedia(id).pipe(map(() => true)),
+    );
+    if (deleted && this._mediaRequested()) {
+      patchResource(this._media, (existing) => existing.filter((media) => media.id !== id));
+    }
+    return deleted !== undefined;
   }
 }

@@ -137,5 +137,12 @@
     "description": "Description",
     "descriptionDescription": "The short text below the title in search results.",
     "ogImage": "Preview image for shared links"
+  },
+  "screenshotRemoval": {
+    "heading": "Remove screenshot?",
+    "description": "You can keep the image in the library or delete it there as well. It is only deleted once you save.",
+    "remove": "Remove from project only",
+    "delete": "Delete from library too",
+    "failed": "Saved, but an image was not deleted. It is still in the library."
   }
 }

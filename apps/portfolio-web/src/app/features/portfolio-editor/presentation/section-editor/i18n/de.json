@@ -137,5 +137,12 @@
     "description": "Beschreibung",
     "descriptionDescription": "Der kurze Text unter dem Titel in Suchergebnissen.",
     "ogImage": "Vorschaubild für geteilte Links"
+  },
+  "screenshotRemoval": {
+    "heading": "Screenshot entfernen?",
+    "description": "Du kannst das Bild in der Bibliothek behalten oder es auch dort löschen. Gelöscht wird es erst, wenn du speicherst.",
+    "remove": "Nur aus Projekt entfernen",
+    "delete": "Auch aus Bibliothek löschen",
+    "failed": "Gespeichert, aber ein Bild wurde nicht gelöscht. Es liegt weiter in der Bibliothek."
   }
 }

@@ -41,6 +41,15 @@ describe('MediaRepository', () => {
     expect((await media)[0].createdAt).toEqual(new Date(DTO.createdAt));
   });
 
+  it('deletes an image by its encoded id', async () => {
+    const deleted = firstValueFrom(repository.delete('a/b'));
+    const request = backend.expectOne('https://api.example.com/media/a%2Fb');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(request.request.method).toBe('DELETE');
+    await deleted;
+  });
+
   it('uploads one file in the field `file`', async () => {
     const file = new File(['a'], 'portrait.png', { type: 'image/png' });
     const media = firstValueFrom(repository.upload(file));

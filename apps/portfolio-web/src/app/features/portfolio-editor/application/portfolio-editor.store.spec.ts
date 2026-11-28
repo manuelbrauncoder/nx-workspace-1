@@ -46,6 +46,8 @@ class FakePortfolioEditorUseCase {
   );
   getMedia = vi.fn(() => of([media('m1')]));
 
+  deleteMedia = vi.fn(() => this._respond(() => undefined));
+
   get(): Observable<Portfolio> {
     return of(this.portfolio);
   }
@@ -114,6 +116,29 @@ describe('PortfolioEditorStore', () => {
     store.loadMedia();
     await stable();
 
+    expect(store.media().map((item) => item.id)).toEqual(['m1']);
+  });
+
+  it('takes a deleted image out of the library', async () => {
+    const store = setup();
+    store.loadMedia();
+    await stable();
+
+    expect(await store.deleteMedia('m1')).toBe(true);
+
+    expect(useCase.deleteMedia).toHaveBeenCalledWith('m1');
+    expect(store.media()).toEqual([]);
+  });
+
+  it('keeps an image the backend refuses to delete', async () => {
+    const store = setup();
+    store.loadMedia();
+    await stable();
+    useCase.failWith = new Failure('conflict', 'The image is used in the about section');
+
+    expect(await store.deleteMedia('m1')).toBe(false);
+
+    expect(store.deleteState().failure?.kind).toBe('conflict');
     expect(store.media().map((item) => item.id)).toEqual(['m1']);
   });
 
