@@ -36,6 +36,7 @@ describe('AppShell', () => {
             isAdmin: () => false,
             demo: signal(demo),
             isDemo: () => demo !== undefined,
+            signOutState: () => ({ loadingState: 'idle' }),
           },
         },
       ],
@@ -101,11 +102,11 @@ describe('AppShell', () => {
     );
   });
 
-  it('shows neither a navigation nor the menu button while there are no entries', async () => {
+  it('has no navigation in the header but always the menu button for the drawer', async () => {
     const { element } = await render();
 
     expect(element.querySelector('header nav')).toBeNull();
-    expect(element.querySelector('button[aria-label="Menü öffnen"]')).toBeNull();
+    expect(element.querySelector('button[aria-label="Menü öffnen"]')).not.toBeNull();
   });
 
   it('puts a page into the page container unless it asks for the full width', async () => {

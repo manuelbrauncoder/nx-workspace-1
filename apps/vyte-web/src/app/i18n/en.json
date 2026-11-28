@@ -13,19 +13,19 @@
     "signedOut": "You are signed out",
     "signOutFailed": "Signing out failed",
     "events": "Events",
-    "admin": "Manage accounts",
+    "admin": "Administration",
     "demo": {
       "label": "Demo",
       "banner": "Demo: everything you create will be deleted on {{ date }}.",
       "signOutHeading": "End the demo?",
       "signOutDescription": "Once you sign out, you cannot get back into the demo. It is deleted with everything you created.",
       "signOutConfirm": "Sign out"
-    }
+    },
+    "signingOut": "Signing out"
   },
   "layout": {
     "legalNavigation": "Legal",
-    "mainNavigation": "Main navigation",
-    "navigation": "Navigation",
+    "navigation": "Menu",
     "openMenu": "Open menu",
     "skipToContent": "Skip to content",
     "footer": {
@@ -34,11 +34,7 @@
       "accessibility": "Accessibility",
       "cookies": "Cookies"
     },
-    "guestFooter": "Made with vyte",
-    "nav": {
-      "events": "Events",
-      "accounts": "Administration"
-    }
+    "guestFooter": "Made with vyte"
   },
   "notFound": {
     "title": "Page not found",

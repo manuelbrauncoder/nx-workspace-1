@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -11,8 +11,11 @@ import { AuthStore } from '../../application/auth.store';
 import { SIGN_IN_PATH } from '../../application/return-url';
 
 /**
- * The account in the header: a link to the sign-in page, or a menu with the signed-in user, the
- * events, the accounts for admins and "sign out", which a demo account confirms first. Its texts are in the shared scope, because it is on every page.
+ * The account: a link to the sign-in page, or the signed-in user with the events, the
+ * administration for admins and "sign out", which a demo account confirms first. In the header a
+ * menu, in the mobile drawer a plain list (`layout="list"`), because a menu inside the drawer
+ * would be a popup inside a popup. Its texts are in the shared scope, because it is on every
+ * page.
  */
 @Component({
   selector: 'app-account-menu',
@@ -21,6 +24,9 @@ import { SIGN_IN_PATH } from '../../application/return-url';
   templateUrl: './account-menu.html',
 })
 export class AccountMenu {
+  /** `menu` opens from an icon button, `list` shows the user and the entries right away. */
+  readonly layout = input<'menu' | 'list'>('menu');
+
   private readonly _store = inject(AuthStore);
   private readonly _router = inject(Router);
   private readonly _toast = inject(UiToastService);
@@ -28,6 +34,9 @@ export class AccountMenu {
   private readonly _confirmDialog = inject(UiConfirmDialogService);
 
   private readonly _signInPath = SIGN_IN_PATH;
+  private readonly _signingOut = computed(
+    () => this._store.signOutState().loadingState === 'loading',
+  );
 
   private async _openEvents(): Promise<void> {
     await this._router.navigateByUrl('/events');
@@ -38,6 +47,9 @@ export class AccountMenu {
   }
 
   private async _signOut(): Promise<void> {
+    if (this._signingOut()) {
+      return;
+    }
     // A demo account has no password, after signing out nobody gets back into it.
     if (this._store.isDemo() && !(await this._confirmDemoSignOut())) {
       return;

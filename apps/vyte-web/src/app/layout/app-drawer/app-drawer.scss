@@ -1,0 +1,21 @@
+// As tall as the body of the panel, so the language can sit at its bottom.
+.app-drawer__content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+// Room between the logo in the header of the panel and the account.
+.app-drawer__account {
+  display: block;
+  margin-top: 2rem;
+}
+
+// At the bottom of the panel and centred, above the home indicator of a phone.
+.app-drawer__settings {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 2rem;
+  padding-bottom: env(safe-area-inset-bottom);
+}

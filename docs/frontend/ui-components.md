@@ -491,7 +491,7 @@ Methods: `success`, `info`, `warning`, `error`. Options: `description` for a sec
 
 An error stays until it is closed. Every message is also written into two live regions of the toaster, `role="status"` for confirmations and `role="alert"` for errors, so screen readers hear it even when the toast vanishes. The same text twice in a row is announced twice.
 
-`app-ui-toaster` is the outlet. It is placed exactly once, in [app.html](../../apps/angular-base/src/app/app.html) next to the outermost router outlet, bound to the resolved theme.
+`app-ui-toaster` is the outlet. It is placed exactly once, in [app.html](../../apps/angular-base/src/app/app.html) next to the outermost router outlet, bound to the resolved theme. In the browser it moves its two live regions to the end of `<body>`, with `aria-live` set: an open dialog or sheet hides every other child of `<body>` from assistive tech (CDK), but leaves elements with `aria-live` alone, so a toast is read out also while a dialog or the mobile drawer is open.
 
 A failure the user has to act on does not belong in a toast. It stays on screen in an `app-failure-alert`. See [Error handling](error-handling.md#showing-failures).
 

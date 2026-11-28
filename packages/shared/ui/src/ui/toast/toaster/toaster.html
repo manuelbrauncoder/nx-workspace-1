@@ -3,13 +3,14 @@
 <!--
   Live regions that are always there, so every message is read out, not only the ones that appear.
   The message is keyed by its id: the same text again replaces the node and is read out again.
+  In the browser they move to the end of <body>, see `UiToaster`.
 -->
-<p class="sr-only" role="status">
+<p class="sr-only" #status aria-live="polite" role="status">
   @for (message of _toasts.status() ? [_toasts.status()!] : []; track message.id) {
     <span>{{ message.text }}</span>
   }
 </p>
-<p class="sr-only" role="alert">
+<p class="sr-only" #alert aria-live="assertive" role="alert">
   @for (message of _toasts.alert() ? [_toasts.alert()!] : []; track message.id) {
     <span>{{ message.text }}</span>
   }

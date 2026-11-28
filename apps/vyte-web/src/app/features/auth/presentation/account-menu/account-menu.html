@@ -1,44 +1,103 @@
 @if (_store.me(); as me) {
-  <button
-    [appUiMenuTrigger]="menu"
-    [attr.aria-label]="'auth.account' | t"
-    appUiButton
-    variant="ghost"
-    size="icon"
-    type="button"
-    align="end"
-  >
-    <app-ui-icon name="user" />
-  </button>
-
-  <ng-template #menu>
-    <app-ui-menu class="w-56" [label]="'auth.account' | t">
-      <!-- A demo account has a made-up address, it is not shown. -->
-      @let identity = _store.isDemo() ? ('auth.demo.label' | t) : (me.name ?? me.email);
-      <div class="account-menu__identity">
+  <!-- A demo account has a made-up address, it is not shown. -->
+  @let identity = _store.isDemo() ? ('auth.demo.label' | t) : (me.name ?? me.email);
+  @if (layout() === 'list') {
+    <!-- A landmark in the drawer, where the pages of the app are reached. -->
+    <nav class="account-menu__list" [attr.aria-label]="'auth.account' | t">
+      <div class="account-menu__identity account-menu__identity--list">
+        <app-ui-icon class="account-menu__avatar" name="user" size="xxl" />
         <span class="account-menu__name">{{ identity }}</span>
         @if (me.name && !_store.isDemo()) {
           <span class="account-menu__email">{{ me.email }}</span>
         }
       </div>
-      <app-ui-menu-group [label]="identity">
-        <button (triggered)="_openEvents()" appUiMenuItem type="button">
-          <app-ui-icon name="calendar" />
-          {{ 'auth.events' | t }}
-        </button>
-        @if (_store.isAdmin()) {
-          <button (triggered)="_openAdmin()" appUiMenuItem type="button">
-            <app-ui-icon name="users" />
-            {{ 'auth.admin' | t }}
+      <a
+        class="account-menu__entry"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLink="/events"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        appUiButton
+        variant="ghost"
+      >
+        <app-ui-icon name="calendar" size="md" />
+        {{ 'auth.events' | t }}
+      </a>
+      @if (_store.isAdmin()) {
+        <a
+          class="account-menu__entry"
+          [ariaCurrentWhenActive]="true"
+          routerLink="/admin"
+          routerLinkActive
+          appUiButton
+          variant="ghost"
+        >
+          <app-ui-icon name="shield" size="md" />
+          {{ 'auth.admin' | t }}
+        </a>
+      }
+      <button
+        class="account-menu__entry"
+        [loading]="_signingOut()"
+        [loadingLabel]="'auth.signingOut' | t"
+        (click)="_signOut()"
+        appUiButton
+        variant="ghost"
+        type="button"
+      >
+        <app-ui-icon name="logOut" size="md" />
+        {{ 'auth.signOut' | t }}
+      </button>
+    </nav>
+  } @else {
+    <button
+      [appUiMenuTrigger]="menu"
+      [attr.aria-label]="'auth.account' | t"
+      appUiButton
+      variant="ghost"
+      size="icon"
+      type="button"
+      align="end"
+    >
+      <app-ui-icon name="user" />
+    </button>
+
+    <ng-template #menu>
+      <app-ui-menu class="w-56" [label]="'auth.account' | t">
+        <div class="account-menu__identity">
+          <span class="account-menu__name">{{ identity }}</span>
+          @if (me.name && !_store.isDemo()) {
+            <span class="account-menu__email">{{ me.email }}</span>
+          }
+        </div>
+        <app-ui-menu-group [label]="identity">
+          <button (triggered)="_openEvents()" appUiMenuItem type="button">
+            <app-ui-icon name="calendar" />
+            {{ 'auth.events' | t }}
           </button>
-        }
-        <button (triggered)="_signOut()" appUiMenuItem type="button">
-          <app-ui-icon name="logOut" />
-          {{ 'auth.signOut' | t }}
-        </button>
-      </app-ui-menu-group>
-    </app-ui-menu>
-  </ng-template>
+          @if (_store.isAdmin()) {
+            <button (triggered)="_openAdmin()" appUiMenuItem type="button">
+              <app-ui-icon name="shield" />
+              {{ 'auth.admin' | t }}
+            </button>
+          }
+          <button (triggered)="_signOut()" appUiMenuItem type="button">
+            <app-ui-icon name="logOut" />
+            {{ 'auth.signOut' | t }}
+          </button>
+        </app-ui-menu-group>
+      </app-ui-menu>
+    </ng-template>
+  }
+} @else if (layout() === 'list') {
+  <a
+    class="account-menu__sign-in"
+    [routerLink]="_signInPath"
+    routerLinkActive
+    ariaCurrentWhenActive="page"
+    appUiButton
+    >{{ 'auth.signIn' | t }}</a
+  >
 } @else {
   <a
     [routerLink]="_signInPath"
@@ -46,7 +105,6 @@
     ariaCurrentWhenActive="page"
     appUiButton
     variant="ghost"
-    size="sm"
     >{{ 'auth.signIn' | t }}</a
   >
 }

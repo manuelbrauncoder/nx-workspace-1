@@ -7,13 +7,12 @@
 >
   <!-- A click on the logo on the start page triggers no navigation that would close the drawer. -->
   <app-logo (click)="open.set(false)" appUiSheetHeader />
-  <div class="flex flex-col gap-4">
-    <app-ui-icon class="mx-auto" name="user" size="xxl" />
-
-    <app-ui-nav-menu
-      [items]="_items()"
-      [label]="'layout.mainNavigation' | t"
-      orientation="vertical"
-    />
+  <!-- A column as tall as the panel: the language sits at its bottom. -->
+  <div class="app-drawer__content">
+    <!-- A link to the page that is open triggers no navigation either. -->
+    <app-account-menu class="app-drawer__account" (click)="_closeOnLink($event)" layout="list" />
+    <div class="app-drawer__settings">
+      <app-language-toggle size="lg" />
+    </div>
   </div>
 </app-ui-sheet>
