@@ -17,10 +17,8 @@
   gap: 0.5rem;
 }
 
-// Below `md` the links move into the drawer, opened by the menu button.
-.app-header__nav,
-.app-header__lang-toggle,
-.app-header__theme-toggle {
+// Below `md` language and account move into the drawer, opened by the menu button.
+.app-header__wide {
   display: none;
 
   @include up(md) {

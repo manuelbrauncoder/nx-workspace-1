@@ -13,19 +13,19 @@
     "signedOut": "Du bist abgemeldet",
     "signOutFailed": "Abmelden fehlgeschlagen",
     "events": "Events",
-    "admin": "Konten verwalten",
+    "admin": "Administration",
     "demo": {
       "label": "Demo-Zugang",
       "banner": "Demo-Zugang: Alles, was du anlegst, wird am {{ date }} gelöscht.",
       "signOutHeading": "Demo beenden?",
       "signOutDescription": "Nach dem Abmelden kommst du nicht mehr an deinen Demo-Zugang. Er wird mit allem, was du angelegt hast, gelöscht.",
       "signOutConfirm": "Abmelden"
-    }
+    },
+    "signingOut": "Wird abgemeldet"
   },
   "layout": {
     "legalNavigation": "Rechtliches",
-    "mainNavigation": "Hauptnavigation",
-    "navigation": "Navigation",
+    "navigation": "Menü",
     "openMenu": "Menü öffnen",
     "skipToContent": "Zum Inhalt springen",
     "footer": {
@@ -34,11 +34,7 @@
       "accessibility": "Barrierefreiheit",
       "cookies": "Cookies"
     },
-    "guestFooter": "Erstellt mit vyte",
-    "nav": {
-      "events": "Events",
-      "accounts": "Verwaltung"
-    }
+    "guestFooter": "Erstellt mit vyte"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

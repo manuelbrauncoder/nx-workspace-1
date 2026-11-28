@@ -16,3 +16,42 @@
   color: var(--muted-foreground);
   overflow-wrap: anywhere;
 }
+
+// In the drawer: the user on top with the avatar, the actions below as rows.
+// 8px between the rows, each of them a target of its own
+.account-menu__list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.account-menu__identity--list {
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0 0.75rem 1.5rem;
+  border-bottom: 0;
+  margin-bottom: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.account-menu__avatar {
+  margin-bottom: 0.5rem;
+}
+
+.account-menu__entry {
+  justify-content: flex-start;
+  width: 100%;
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+}
+
+.account-menu__sign-in {
+  width: 100%;
+}
+
+// The page that is open, visible as well, not only for screen readers.
+.account-menu__entry[aria-current] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}

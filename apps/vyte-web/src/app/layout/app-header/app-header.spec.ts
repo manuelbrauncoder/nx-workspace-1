@@ -24,6 +24,7 @@ describe('AppHeader', () => {
             isSignedIn: () => me() !== undefined,
             isAdmin: () => me()?.role === 'admin',
             isDemo: () => false,
+            signOutState: () => ({ loadingState: 'idle' }),
           },
         },
       ],
@@ -31,46 +32,34 @@ describe('AppHeader', () => {
     const fixture = TestBed.createComponent(Host);
     host = fixture.componentInstance;
     await fixture.whenStable();
-    // The drawer renders into an overlay, so look at the whole document.
-    return document.body;
+    return fixture.nativeElement as HTMLElement;
   }
 
-  const links = (root: HTMLElement) =>
-    Array.from(root.querySelectorAll('nav a')).map((link) => link.getAttribute('href'));
+  it('has no navigation of its own, the account menu holds the pages', async () => {
+    const element = await render('admin');
 
-  it('shows neither navigation nor menu button to a visitor', async () => {
-    const root = await render(undefined);
-
-    expect(root.querySelector('header nav')).toBeNull();
-    expect(root.querySelector('button[aria-label="Menü öffnen"]')).toBeNull();
+    expect(element.querySelector('header nav')).toBeNull();
+    expect(element.querySelector('app-account-menu button[aria-label="Konto"]')).not.toBeNull();
   });
 
-  it('shows the events and the menu button to a user', async () => {
-    const root = await render('user');
+  it('offers the language and the sign-in link to a visitor', async () => {
+    const element = await render(undefined);
 
-    expect(links(root)).toContain('/events');
-    expect(links(root)).not.toContain('/admin');
-    expect(root.querySelector('button[aria-label="Menü öffnen"]')).not.toBeNull();
+    expect(element.querySelector('app-language-toggle')).not.toBeNull();
+    expect(element.querySelector('app-account-menu a')?.getAttribute('href')).toBe('/sign-in');
   });
 
-  it('shows the accounts to an admin', async () => {
-    const root = await render('admin');
+  it('has the menu button for the drawer, also for a visitor', async () => {
+    const element = await render(undefined);
 
-    expect(links(root)).toEqual(expect.arrayContaining(['/events', '/admin']));
-    expect(root.querySelector('header nav')?.textContent).toContain('Verwaltung');
-  });
-
-  it('opens the drawer from the menu button', async () => {
-    const root = await render('user');
-
-    root.querySelector<HTMLButtonElement>('button[aria-label="Menü öffnen"]')!.click();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Menü öffnen"]')!.click();
 
     expect(host.open()).toBe(true);
   });
 
-  it('has no accessibility violations with the navigation of an admin', async () => {
-    await render('admin');
+  it('has no accessibility violations for an admin', async () => {
+    const element = await render('admin');
 
-    await expect(document.querySelector('app-header')!).toBeAccessible();
+    await expect(element).toBeAccessible();
   });
 });
