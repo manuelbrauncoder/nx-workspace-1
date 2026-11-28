@@ -1,3 +1,10 @@
+## 2.12.0 (2026-11-28)
+
+### 🚀 Features
+
+- **portfolio-web:** ask on removing a screenshot whether to delete it ([9ff7527](https://github.com/manuelbrauncoder/nx-workspace-1/commit/9ff7527))
+- **portfolio-web:** image library in the editor ([87aabe8](https://github.com/manuelbrauncoder/nx-workspace-1/commit/87aabe8))
+
 ## 2.11.0 (2026-11-27)
 
 ### 🚀 Features
