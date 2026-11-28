@@ -38,4 +38,8 @@ export class PortfolioEditorUseCase {
   upload(file: File): Observable<Media> {
     return this._media.upload(file);
   }
+
+  deleteMedia(id: string): Observable<void> {
+    return this._media.delete(id);
+  }
 }

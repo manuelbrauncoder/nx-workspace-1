@@ -1,0 +1,61 @@
+@use 'styles/abstracts' as *;
+
+:host {
+  display: block;
+}
+
+.media-library__upload,
+.media-library__images {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.media-library__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.media-library__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.media-library__image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  background-color: var(--muted);
+  object-fit: contain;
+}
+
+.media-library__date,
+.media-library__usage {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.media-library__usages {
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+// At the bottom of the tile, so the buttons of a row line up.
+.media-library__delete {
+  margin-top: auto;
+}

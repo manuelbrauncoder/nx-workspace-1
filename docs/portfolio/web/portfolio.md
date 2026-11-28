@@ -50,6 +50,7 @@ Light by default: `DEFAULT_THEME_MODE` is `light` in `app.config.ts`, and the in
 | Path                        | Page              | What it does                                                    |
 | --------------------------- | ----------------- | --------------------------------------------------------------- |
 | `/admin/portfolio`          | `SectionOverview` | A card per section with whether it exists yet                   |
+| `/admin/portfolio/media`    | `MediaLibrary`    | Every image: upload several, delete unused ones                 |
 | `/admin/portfolio/:section` | `SectionEditor`   | The form of one section. `canMatch` answers 404 for other names |
 
 - `PortfolioEditorUseCase` combines the portfolio and the media API. `PortfolioEditorStore.save(name, value)` creates a section that does not exist yet (`POST`) and replaces an existing one (`PATCH`), then updates the loaded content with the answer
@@ -63,6 +64,12 @@ Light by default: `DEFAULT_THEME_MODE` is `light` in `app.config.ts`, and the in
 A section points to an uploaded image by `{ id, alt }`. In the editor `ImageField` either uploads a file right away (`POST /media`, field `file`, JPEG/PNG/WebP/AVIF/GIF up to 10 MB) or opens `MediaPickerDialog` with the library (`GET /media`, loaded on first use). The section only points to the image once it is saved. The alt text is required in both languages as soon as an image is chosen.
 
 A dialog does not see the providers of the feature routes, so the picker gets the list and its state as dialog data instead of injecting the store.
+
+`MediaLibrary` shows every upload with the places that use it. `mediaUsages()` ([media-usage.ts](../../../apps/portfolio-web/src/app/features/portfolio-editor/domain/media-usage.ts)) reads them from the loaded content, drafts included, so a new kind of image reference has to be added there. Only an unused image offers `Delete` (`DELETE /media/{id}`, asks first), a 409 still means a section references it by now. An image uploaded in a form that was never saved counts as unused.
+
+Several images are chosen or dropped into `app-form-files` (up to 20) and uploaded one request after the other. The first failure stops the run, the files not yet sent stay selected.
+
+Removing an image from a section does not delete it, that happens in the library.
 
 ### Projects
 

@@ -1,0 +1,132 @@
+<app-ui-breadcrumb [items]="_breadcrumb" />
+<h1 class="mt-2" appUiText="h1">{{ 'mediaLibrary.heading' | t }}</h1>
+<p class="mt-2" appUiText="lead">{{ 'mediaLibrary.lead' | t }}</p>
+
+<section class="media-library__upload" aria-labelledby="media-library-upload">
+  <h2 id="media-library-upload" appUiText="heading">{{ 'mediaLibrary.upload.heading' | t }}</h2>
+  <app-form-files
+    [(value)]="_files"
+    [accept]="_accept"
+    [description]="'mediaLibrary.upload.hint' | t: { size: _maxMegabytes }"
+    [disabled]="_uploading()"
+    [label]="'mediaLibrary.upload.label' | t"
+    [maxFileSize]="_maxBytes"
+    [maxFiles]="_maxSelection"
+  />
+  @if (_store.uploadState().failure; as failure) {
+    <app-failure-alert
+      [failure]="failure"
+      [heading]="'mediaLibrary.upload.failed' | t"
+      [headingLevel]="3"
+    />
+  }
+  <button
+    class="self-start"
+    [disabled]="_files().length === 0"
+    [loading]="_uploading()"
+    [loadingLabel]="'mediaLibrary.upload.uploading' | t"
+    (click)="_upload()"
+    appUiButton
+    type="button"
+  >
+    @if (!_uploading()) {
+      <app-ui-icon name="upload" />
+    }
+    {{ 'mediaLibrary.upload.submit' | t }}
+  </button>
+</section>
+
+<section class="media-library__images" aria-labelledby="media-library-images">
+  <h2 id="media-library-images" #libraryHeading appUiText="heading" tabindex="-1">
+    {{ 'mediaLibrary.library.heading' | t }}
+  </h2>
+  @if (_store.deleteState().failure; as failure) {
+    <app-failure-alert
+      [failure]="failure"
+      [heading]="'mediaLibrary.delete.failed' | t"
+      [headingLevel]="3"
+      [message]="failure.kind === 'conflict' ? ('mediaLibrary.delete.inUse' | t) : undefined"
+    />
+  }
+  <app-async-content
+    [state]="_state()"
+    [failureHeading]="'mediaLibrary.library.loadFailed' | t"
+    [failureHeadingLevel]="3"
+    [loadingLabel]="'mediaLibrary.library.loading' | t"
+    (retry)="_retry()"
+    retryable
+  >
+    <ng-template>
+      @if (_items().length === 0) {
+        <app-ui-empty
+          [heading]="'mediaLibrary.library.empty' | t"
+          [headingLevel]="3"
+          icon="image"
+        />
+      } @else {
+        <ul class="media-library__grid" role="list">
+          @for (item of _items(); track item.media.id) {
+            <li class="media-library__item">
+              <img
+                class="media-library__image"
+                [height]="item.media.height"
+                [src]="item.media.url"
+                [width]="item.media.width"
+                alt=""
+                loading="lazy"
+              />
+              <p appUiText="item">
+                {{ 'mediaLibrary.library.item' | t: { number: item.number } }}
+              </p>
+              <p class="media-library__date">{{ item.media.createdAt | localDate: 'dateTime' }}</p>
+              @if (item.usages.length > 0) {
+                <p class="media-library__usage">{{ 'mediaLibrary.library.usedIn' | t }}</p>
+                <ul class="media-library__usages" role="list">
+                  @for (usage of item.usages; track $index) {
+                    <li>
+                      @switch (usage.section) {
+                        @case ('projects') {
+                          {{ 'mediaLibrary.library.project' | t: { title: usage.project } }}
+                        }
+                        @case ('about') {
+                          {{ 'portfolioEditor.sections.about' | t }}
+                        }
+                        @case ('seo') {
+                          {{ 'portfolioEditor.sections.seo' | t }}
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span appUiBadge>{{ 'mediaLibrary.library.unused' | t }}</span>
+                <button
+                  class="media-library__delete"
+                  [attr.aria-label]="
+                    'mediaLibrary.delete.named'
+                      | t
+                        : {
+                            number: item.number,
+                            date: item.media.createdAt | localDate: 'dateTime',
+                          }
+                  "
+                  [loading]="_deletingId() === item.media.id"
+                  [loadingLabel]="'mediaLibrary.delete.deleting' | t"
+                  (click)="_delete(item.media, item.number)"
+                  appUiButton
+                  variant="outline"
+                  type="button"
+                >
+                  @if (_deletingId() !== item.media.id) {
+                    <app-ui-icon name="trash" />
+                  }
+                  {{ 'mediaLibrary.delete.action' | t }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </ng-template>
+  </app-async-content>
+</section>

@@ -32,4 +32,9 @@ export class MediaRepository {
       .post<MediaResponseDto>(this._url, body)
       .pipe(map((response) => this._mapper.toModel(response.media)));
   }
+
+  /** Removes an image with its file. The backend refuses one a section still shows (409). */
+  delete(id: string): Observable<void> {
+    return this._http.delete<void>(`${this._url}/${encodeURIComponent(id)}`);
+  }
 }

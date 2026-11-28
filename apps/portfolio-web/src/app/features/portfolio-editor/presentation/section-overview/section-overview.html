@@ -4,9 +4,15 @@
     <h1 class="mt-2" appUiText="h1">{{ 'sectionOverview.heading' | t }}</h1>
     <p class="mt-2" appUiText="lead">{{ 'sectionOverview.lead' | t }}</p>
   </div>
-  <a appUiButton variant="outline" routerLink="/">
-    {{ 'sectionOverview.viewSite' | t }}
-  </a>
+  <div class="section-overview__links">
+    <a appUiButton variant="outline" routerLink="media">
+      <app-ui-icon name="images" />
+      {{ 'sectionOverview.library' | t }}
+    </a>
+    <a appUiButton variant="outline" routerLink="/">
+      {{ 'sectionOverview.viewSite' | t }}
+    </a>
+  </div>
 </div>
 
 <app-async-content
