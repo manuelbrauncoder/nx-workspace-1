@@ -1,3 +1,9 @@
+## 0.0.7 (2026-11-28)
+
+### 🚀 Features
+
+- **vyte-web:** account menu instead of the header navigation ([8168b93](https://github.com/manuelbrauncoder/nx-workspace-1/commit/8168b93))
+
 ## 0.0.6 (2026-11-28)
 
 ### 🚀 Features
