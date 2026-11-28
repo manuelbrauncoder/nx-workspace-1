@@ -10,7 +10,7 @@ import { Guest } from '../../domain/guest';
 /**
  * One guest as a row of the list: name, answer as a dot and its word, how many they may bring,
  * their message and the note of the hosts. Copying the personal link sits on the row, everything
- * else in a menu.
+ * else (sharing it, its QR code, editing …) in a menu.
  */
 @Component({
   selector: 'app-guest-row',
@@ -32,6 +32,8 @@ export class GuestRow {
 
   readonly copyLink = output<void>();
   readonly shareLink = output<void>();
+  /** Shows the personal link as a QR code, for a guest standing next to the host. */
+  readonly showQr = output<void>();
   readonly edit = output<void>();
   readonly answer = output<void>();
   readonly renewLink = output<void>();

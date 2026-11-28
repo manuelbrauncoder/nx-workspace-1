@@ -211,6 +211,23 @@ describe('GuestRow', () => {
     expect(share).toHaveBeenCalledTimes(1);
   });
 
+  it('offers the QR code of the link in the menu', async () => {
+    const { fixture, element } = await render();
+    const showQr = vi.fn();
+    fixture.componentInstance.showQr.subscribe(showQr);
+
+    button(element, 'Aktionen für Ada Lovelace')!.click();
+    await fixture.whenStable();
+    const item = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+      (candidate) => candidate.textContent?.includes('QR-Code zeigen'),
+    );
+    expect(item).toBeDefined();
+    item!.click();
+    await fixture.whenStable();
+
+    expect(showQr).toHaveBeenCalledTimes(1);
+  });
+
   it('hides the actions of a readonly row but keeps the content', async () => {
     const { element } = await render({ message: 'Hallo' }, { readonly: true, canShare: true });
 

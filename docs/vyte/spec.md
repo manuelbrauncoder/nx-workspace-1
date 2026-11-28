@@ -234,7 +234,7 @@ A demo account lets someone try vyte for a presentation without sign-up. Its rul
 
 1. Hosts add a guest with name, allowance of companions and an optional note
 2. Or they paste a list, one name per line (empty lines ignored, up to 100), with one allowance for all. Each name becomes a guest; allowances are adjusted per guest afterwards
-3. Each guest card has "Link kopieren" and, where the device offers it, "Teilen" (Web Share API with the link and a short text, e.g. "Du bist eingeladen: <Titel> am <Datum>". The final wording comes with the design, this example applies until then)
+3. Each guest card has "Link kopieren" and, where the device offers it, "Teilen" (Web Share API with the link and a short text, e.g. "Du bist eingeladen: <Titel> am <Datum>". The final wording comes with the design, this example applies until then). Its menu also has "QR-Code zeigen": a dialog with the personal link as a large QR code, for a guest the host meets in person, who scans it with the camera
 4. "Link erneuern" replaces the token after a confirmation; the old link stops working. For a link that went to the wrong person
 5. "Antwort eintragen" lets a host set answer and companions for a guest who answered in person. The guest can still change it through the link
 6. Editing name, note or allowance never changes the answer. Removing a guest asks first and ends their link

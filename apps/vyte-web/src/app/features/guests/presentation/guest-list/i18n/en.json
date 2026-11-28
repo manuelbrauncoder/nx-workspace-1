@@ -94,7 +94,8 @@
     "remove": "Remove",
     "renewPhoto": "Renew photo link",
     "allowanceShort": "up to +{{ count }}",
-    "allowanceNone": "No companions"
+    "allowanceNone": "No companions",
+    "qr": "Show QR code"
   },
   "form": {
     "addHeading": "Add guest",
@@ -148,5 +149,11 @@
     "confirm": "Create new photo link",
     "done": "New photo link created for {{ name }}"
   },
-  "more": "More actions of the guest list"
+  "more": "More actions of the guest list",
+  "qr": {
+    "heading": "QR code for {{ name }}",
+    "description": "{{ name }} scans the code with the camera and lands right on the invitation. Without a camera, the link below works too.",
+    "label": "QR code of the invitation for {{ name }}",
+    "link": "Link"
+  }
 }

@@ -94,6 +94,10 @@
           {{ 'guestList.card.share' | t }}
         </button>
       }
+      <button (triggered)="showQr.emit()" appUiMenuItem type="button">
+        <app-ui-icon name="qrCode" />
+        {{ 'guestList.card.qr' | t }}
+      </button>
       <button (triggered)="edit.emit()" appUiMenuItem type="button">
         <app-ui-icon name="pencil" />
         {{ 'guestList.card.edit' | t }}
