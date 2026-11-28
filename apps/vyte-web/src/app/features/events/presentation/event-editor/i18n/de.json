@@ -61,5 +61,6 @@
   "save": "Speichern",
   "saving": "Wird gespeichert",
   "saved": "Event gespeichert",
-  "saveFailed": "Speichern fehlgeschlagen"
+  "saveFailed": "Speichern fehlgeschlagen",
+  "demoLimit": "Im Demo-Zugang kannst du nur ein Event anlegen. Bearbeite dein Event, oder lösch es und leg ein neues an."
 }

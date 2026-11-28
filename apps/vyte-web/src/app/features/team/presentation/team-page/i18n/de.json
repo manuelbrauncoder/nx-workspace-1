@@ -58,7 +58,8 @@
     "revokeConfirm": "Zurückziehen",
     "revoked": "Link zurückgezogen",
     "failed": "Der Link konnte nicht erstellt oder zurückgezogen werden",
-    "conflict": "Es sind schon 10 Links offen. Zieh einen zurück, bevor du einen neuen erstellst."
+    "conflict": "Es sind schon 10 Links offen. Zieh einen zurück, bevor du einen neuen erstellst.",
+    "demo": "Im Demo-Zugang kannst du keine Mitplaner einladen."
   },
   "leave": {
     "sectionHeading": "Event verlassen",

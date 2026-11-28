@@ -1,10 +1,15 @@
 <div class="events-header">
   <h1 appUiText="page">{{ 'eventsList.heading' | t }}</h1>
-  <a appUiButton routerLink="new">
-    <app-ui-icon name="plus" />
-    {{ 'eventsList.new' | t }}
-  </a>
+  @if (_canCreate()) {
+    <a appUiButton routerLink="new">
+      <app-ui-icon name="plus" />
+      {{ 'eventsList.new' | t }}
+    </a>
+  }
 </div>
+@if (_demoLimitReached()) {
+  <p class="events-demo-limit" appUiText="muted">{{ 'eventsList.demoLimit' | t }}</p>
+}
 
 <app-async-content
   class="events-body"

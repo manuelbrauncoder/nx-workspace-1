@@ -5,4 +5,5 @@ export { AuthStore } from './application/auth.store';
 export { sessionExpiredInterceptor } from './application/session-expired.interceptor';
 export type { Me, MeRole } from './domain/me';
 export { AccountMenu } from './presentation/account-menu/account-menu';
+export { DemoBanner } from './presentation/demo-banner/demo-banner';
 export { provideAuth } from './provide-auth';

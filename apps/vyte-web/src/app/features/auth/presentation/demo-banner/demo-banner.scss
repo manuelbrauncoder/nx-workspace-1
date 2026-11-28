@@ -1,0 +1,16 @@
+// A block between header and main area, full width below the header.
+:host {
+  display: block;
+}
+
+// Yellow ground of the brand with ink, like the other hints of vyte.
+.demo-banner {
+  border-bottom: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.demo-banner__text {
+  padding-block: 0.75rem;
+  line-height: 1.4;
+}

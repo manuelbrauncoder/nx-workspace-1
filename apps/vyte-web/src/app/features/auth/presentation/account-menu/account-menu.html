@@ -12,14 +12,16 @@
   </button>
 
   <ng-template #menu>
-    <app-ui-menu class="w-56">
+    <app-ui-menu class="w-56" [label]="'auth.account' | t">
+      <!-- A demo account has a made-up address, it is not shown. -->
+      @let identity = _store.isDemo() ? ('auth.demo.label' | t) : (me.name ?? me.email);
       <div class="account-menu__identity">
-        <span class="account-menu__name">{{ me.name ?? me.email }}</span>
-        @if (me.name) {
+        <span class="account-menu__name">{{ identity }}</span>
+        @if (me.name && !_store.isDemo()) {
           <span class="account-menu__email">{{ me.email }}</span>
         }
       </div>
-      <app-ui-menu-group [attr.aria-label]="me.name ?? me.email">
+      <app-ui-menu-group [label]="identity">
         <button (triggered)="_openEvents()" appUiMenuItem type="button">
           <app-ui-icon name="calendar" />
           {{ 'auth.events' | t }}

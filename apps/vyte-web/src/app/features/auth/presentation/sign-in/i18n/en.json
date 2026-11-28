@@ -15,5 +15,14 @@
   "signedIn": "You are signed in",
   "failed": "Signing in failed",
   "invalidCredentials": "The email address or the password is wrong.",
-  "noAccount": "No account yet? Accounts are created by an admin, you get a link for it."
+  "noAccount": "No account yet? Accounts are created by an admin, you get a link for it.",
+  "demo": {
+    "heading": "Try it without an account",
+    "description": "Create an event, invite guests and answer through their link yourself. After a few days we delete the demo with everything you created.",
+    "start": "Start demo",
+    "starting": "Starting the demo",
+    "started": "Your demo is ready. It will be deleted on {{ date }}.",
+    "failed": "The demo could not start",
+    "full": "All demos are taken right now. Please try again later."
+  }
 }

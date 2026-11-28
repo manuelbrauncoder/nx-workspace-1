@@ -104,7 +104,7 @@ docker run -p 4000:4000 \
 | `NG_ALLOWED_HOSTS`       | Host names the app is reached under, separated by commas                          |
 | `NG_TRUST_PROXY_HEADERS` | `X-Forwarded-*` headers to accept from a reverse proxy, separated by commas       |
 
-- **Config**: the image contains the local `config/app-config.json` of the app as a placeholder. A deployment mounts its own file with the real `apiBaseUrl` and `siteUrl`. `allowIndexing` is `true` in production only, see [SEO](frontend/seo.md#indexing). `allowSignUp` must match `auth.signUpEnabled` of the API, it is `true` when missing
+- **Config**: the image contains the local `config/app-config.json` of the app as a placeholder. A deployment mounts its own file with the real `apiBaseUrl` and `siteUrl`. `allowIndexing` is `true` in production only, see [SEO](frontend/seo.md#indexing). `allowSignUp` must match `auth.signUpEnabled` of the API, it is `true` when missing. `allowDemo` must match `demo.enabled` of `vyte-api`, it is `false` when missing
 - **Allowed hosts**: Angular checks the `Host` header of every request against a list and answers with 400 when the host is not on it, which protects against forged host headers. The `project.json` of the app only lists `localhost` (`security.allowedHosts`), the variable adds the hosts of the deployment
 - **Proxy headers**: behind a reverse proxy that terminates TLS, e.g. Traefik, the app only knows it is reached over `https` when it may read `x-forwarded-proto`. Angular drops every `X-Forwarded-*` header that is not listed and logs a warning for it on each request. List the headers your proxy sends. The container must then only be reachable through the proxy
 - **Requests to itself**: while rendering, the server loads `/config/app-config.json`, and the API as long as `apiBaseUrl` is relative, through the host name of the incoming request. The container therefore has to reach the app under its public host name, and a local test needs the same port outside and inside (`-p 4000:4000`)
@@ -167,6 +167,7 @@ In the production config file:
 - [ ] `session.secureCookie` is `true`
 - [ ] `cors.origins` contains the exact origin of the frontend
 - [ ] `auth.signUpEnabled` is `false`, unless visitors should be able to create accounts
+- [ ] `vyte-api` only: `demo.enabled` is `false`, unless demo accounts should be offered (then `allowDemo` of the web config is `true`, see [vyte-web](apps/vyte-web.md))
 - [ ] `docs.enabled` is set deliberately. `true` makes the API reference public at `/docs`, it shows the endpoints, not data
 - [ ] `logLevel` is `info`
 - [ ] `admin.email` and `admin.password` are set to real values before the first start. The API refuses to start with a placeholder or a password under 16 characters, see [Configuration](backend/configuration.md#the-admin-password)

@@ -5,6 +5,7 @@ import { conflict, notFound } from '@server/core/errors';
 import { EVENT_EDITORS_MAX } from '@vyte/contracts/events-limits';
 import type { InviteSignUpInput } from '@vyte/contracts/team';
 import { and, count, eq } from 'drizzle-orm';
+import { requireRegularAccount } from '../demo/demo.service.js';
 import type { Executor } from '../events/events.service.js';
 import { eventMembers, events } from '../events/events.table.js';
 import { isPast } from '../events/events.time.js';
@@ -84,6 +85,9 @@ async function joinAsEditor(
  * event; the link stays open for the person it was meant for.
  */
 export async function acceptInvite(userId: string, token: string) {
+  // an event handed over to a demo account would be deleted with it
+  await requireRegularAccount(userId);
+
   // the editor who used this link opens it again: they land on the event
   const [used] = await db
     .select({ eventId: editorInvites.eventId })

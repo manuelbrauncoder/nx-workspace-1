@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Failure } from '@core/failure/failure';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { AsyncState, failed, loading, success } from '@core/state/async-state';
+import { AuthStore } from '@features/auth/public-api';
 import { EventsStore } from '../../application/events.store';
 import { VyteEvent } from '../../domain/event';
 import { EventsList } from './events-list';
@@ -31,7 +32,7 @@ describe('EventsList', () => {
   const reload = vi.fn();
   const loadList = vi.fn();
 
-  async function render(state: AsyncState, events: VyteEvent[] = []) {
+  async function render(state: AsyncState, events: VyteEvent[] = [], demo = false) {
     const all = signal(events);
     TestBed.configureTestingModule({
       providers: [
@@ -47,6 +48,7 @@ describe('EventsList', () => {
             loadList,
           },
         },
+        { provide: AuthStore, useValue: { isDemo: signal(demo) } },
       ],
     });
     await loadI18nScopes(eventsListI18n);
@@ -132,5 +134,45 @@ describe('EventsList', () => {
     const element = await render(success());
 
     await expect(element).toBeAccessible();
+  });
+
+  describe('of a demo account', () => {
+    const newLink = (element: HTMLElement) => element.querySelector('.events-header a');
+
+    it('offers a new event while it has none', async () => {
+      const element = await render(success(), [], true);
+
+      expect(newLink(element)?.getAttribute('href')).toBe('/new');
+      expect(element.querySelector('.events-demo-limit')).toBeNull();
+    });
+
+    it('replaces the button with a hint once it has its event', async () => {
+      const element = await render(success(), [event('e1', 'Sommerfest')], true);
+
+      expect(newLink(element)).toBeNull();
+      expect(element.querySelector('.events-demo-limit')?.textContent?.trim()).toBe(
+        'Im Demo-Zugang kannst du ein Event anlegen. Zum Ausprobieren kannst du es bearbeiten oder löschen und neu anlegen.',
+      );
+    });
+
+    it('offers no new event while the list loads, so the link cannot vanish under the focus', async () => {
+      const element = await render(loading(), [], true);
+
+      expect(newLink(element)).toBeNull();
+      expect(element.querySelector('.events-demo-limit')).toBeNull();
+    });
+
+    it('keeps the button for a regular account with events', async () => {
+      const element = await render(success(), [event('e1', 'Sommerfest')]);
+
+      expect(newLink(element)?.getAttribute('href')).toBe('/new');
+      expect(element.querySelector('.events-demo-limit')).toBeNull();
+    });
+
+    it('has no accessibility violations with the hint', async () => {
+      const element = await render(success(), [event('e1', 'Sommerfest')], true);
+
+      await expect(element).toBeAccessible();
+    });
   });
 });

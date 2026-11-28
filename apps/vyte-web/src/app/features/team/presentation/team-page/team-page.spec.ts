@@ -5,6 +5,7 @@ import { AppConfigService } from '@core/config/app-config';
 import { Failure } from '@core/failure/failure';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { AuthStore } from '@features/auth/public-api';
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
 import { UiToastService } from '@shared/ui/toast/toast.service';
 import { TeamStore } from '../../application/team.store';
@@ -64,6 +65,8 @@ describe('TeamPage', () => {
     invitesState?: AsyncState;
     memberMutationState?: AsyncState;
     inviteMutationState?: AsyncState;
+    /** The signed-in account is a demo. */
+    demo?: boolean;
   }
 
   async function render(options: Options = {}) {
@@ -92,6 +95,7 @@ describe('TeamPage', () => {
         { provide: AppConfigService, useValue: { siteUrl: 'https://vyte.example.com' } },
         { provide: UiConfirmDialogService, useValue: { confirm } },
         { provide: UiToastService, useValue: toast },
+        { provide: AuthStore, useValue: { isDemo: signal(options.demo ?? false) } },
       ],
     });
     await loadI18nScopes(teamPageI18n);
@@ -643,5 +647,23 @@ describe('TeamPage', () => {
     const { element } = await render({ event: { ...EVENT, past: true } as VyteEvent });
 
     await expect(element).toBeAccessible();
+  });
+
+  describe('as owner of a demo account', () => {
+    it('says that a demo cannot invite, without the button or the links', async () => {
+      const { element } = await render({ demo: true });
+
+      expect(element.querySelector('.team-page__demo')?.textContent?.trim()).toBe(
+        'Im Demo-Zugang kannst du keine Mitplaner einladen.',
+      );
+      expect(buttonWith(element, 'Einladungslink erstellen')).toBeUndefined();
+      expect(element.querySelector('app-editor-invite-item')).toBeNull();
+    });
+
+    it('has no accessibility violations', async () => {
+      const { element } = await render({ demo: true });
+
+      await expect(element).toBeAccessible();
+    });
   });
 });

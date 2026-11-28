@@ -15,5 +15,14 @@
   "signedIn": "Du bist angemeldet",
   "failed": "Anmeldung fehlgeschlagen",
   "invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch.",
-  "noAccount": "Noch kein Konto? Konten legt ein Admin an, du bekommst dafür einen Link."
+  "noAccount": "Noch kein Konto? Konten legt ein Admin an, du bekommst dafür einen Link.",
+  "demo": {
+    "heading": "Ohne Konto ausprobieren",
+    "description": "Leg ein Event an, lade Gäste ein und sag über ihren Link selbst zu. Nach ein paar Tagen löschen wir den Demo-Zugang mit allem, was du angelegt hast.",
+    "start": "Demo starten",
+    "starting": "Demo wird gestartet",
+    "started": "Dein Demo-Zugang ist bereit. Er wird am {{ date }} gelöscht.",
+    "failed": "Demo konnte nicht starten",
+    "full": "Gerade sind alle Demo-Zugänge vergeben. Versuch es später noch einmal."
+  }
 }

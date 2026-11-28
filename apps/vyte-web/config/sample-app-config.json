@@ -4,5 +4,6 @@
   "logLevel": "debug",
   "siteUrl": "http://localhost:4300",
   "allowIndexing": false,
-  "allowSignUp": false
+  "allowSignUp": false,
+  "allowDemo": false
 }

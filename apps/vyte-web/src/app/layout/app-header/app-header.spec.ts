@@ -23,6 +23,7 @@ describe('AppHeader', () => {
             me,
             isSignedIn: () => me() !== undefined,
             isAdmin: () => me()?.role === 'admin',
+            isDemo: () => false,
           },
         },
       ],

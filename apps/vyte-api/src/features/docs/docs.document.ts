@@ -4,6 +4,7 @@ import { registerAuthDocs } from '@server/auth/auth.openapi';
 import { buildOpenApiDocument, type OpenApiDocument } from '@server/core/openapi';
 import packageJson from '../../../package.json';
 import { apiPrefix } from '../../shared/api.js';
+import { registerDemoDocs } from '../demo/demo.openapi.js';
 import { registerEventsDocs } from '../events/events.openapi.js';
 import { registerGuestsDocs } from '../guests/guests.openapi.js';
 import { registerInvitesDocs } from '../invites/invites.openapi.js';
@@ -37,6 +38,7 @@ export function buildDocs(): OpenApiDocument {
       registerAuthDocs,
       registerAccountInviteDocs,
       registerAdminDocs,
+      registerDemoDocs,
       registerEventsDocs,
       registerGuestsDocs,
       registerRsvpDocs,

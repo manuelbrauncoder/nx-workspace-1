@@ -98,4 +98,17 @@ describe('sanitizeRichText', () => {
     );
     expect(sanitizeRichText('<a target="_blank">x</a>')).toBe('<a>x</a>');
   });
+
+  it('keeps the text of every link without the link when links are off', () => {
+    expect(
+      sanitizeRichText(
+        '<p>Mehr <a href="https://example.com">hier</a> und <strong>fett</strong></p>',
+        'text',
+        { links: false },
+      ),
+    ).toBe('<p>Mehr hier und <strong>fett</strong></p>');
+    expect(
+      sanitizeRichText('<p onclick="x()">a<script>b</script></p>', 'text', { links: false }),
+    ).toBe('<p>a</p>');
+  });
 });

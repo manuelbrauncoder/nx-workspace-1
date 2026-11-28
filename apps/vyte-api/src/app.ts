@@ -8,6 +8,7 @@ import { sessionMiddleware } from '@server/auth/auth.session';
 import { onUserDeleted } from '@server/auth/user-deletion';
 import { createServer } from '@server/core/server';
 import packageJson from '../package.json';
+import { demoRouter } from './features/demo/demo.routes.js';
 import { buildDocs } from './features/docs/docs.document.js';
 import { eventsRouter } from './features/events/events.routes.js';
 import { removeEventsOfUser } from './features/events/events.user-deletion.js';
@@ -40,6 +41,7 @@ export function createApp() {
       '/admin/account-invites': accountInvitesAdminRouter,
       '/auth': authRouter,
       '/admin': adminRouter,
+      '/demo': demoRouter,
       '/events/:id/guests': guestsRouter,
       '/events/:id/save-the-date': saveTheDateSettingsRouter,
       '/events/:id/photos': photosRouter,

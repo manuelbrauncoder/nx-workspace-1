@@ -37,25 +37,26 @@ The targets are those of [express-api-base](express-api-base.md#running-it). The
 
 All under `/api/v1`, only `/health` and `/docs` are at the root.
 
-| Path                                         | From          | Content                                                                                                 |
-| -------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `/auth/…`                                    | `server-auth` | Sign-in, sign-out, `/auth/me`; `POST /auth/sign-up` answers 403 while closed                            |
-| `/auth/account-invites/:token`               | `server-auth` | Account links: read the name, create the account and sign in (public)                                   |
-| `/admin/…`                                   | `server-auth` | Users for admins: list, change role, delete, revoke sessions                                            |
-| `/admin/account-invites`                     | `server-auth` | Account links for admins: list open ones, create, revoke                                                |
-| `/events/…`                                  | `vyte-api`    | Events and their images, see [Events](#events)                                                          |
-| `/events/:id/guests/…`                       | `vyte-api`    | The guest list for the hosts, see [Guests](#guests)                                                     |
-| `/events/:id/members`, `/owner`, `/invites…` | `vyte-api`    | The team: members, hand-over and editor invites, see [Team](#team)                                      |
-| `/rsvp/:token…`                              | `vyte-api`    | The personal link of a guest: read and answer, public, see [Guest links](#guest-links)                  |
-| `/invites/:token…`                           | `vyte-api`    | The link of an editor invite: read, accept, or sign up through it, see [Team](#team)                    |
-| `/events/:id/save-the-date…`                 | `vyte-api`    | Save the date of an event, turned on, off and renewed by the hosts, see [Save the date](#save-the-date) |
-| `/save-the-date/:token…`                     | `vyte-api`    | The public save-the-date link: page, calendar file and cover, see [Save the date](#save-the-date)       |
-| `/photos/:token…`                            | `vyte-api`    | The photo link of a guest (place card): upload and see or delete own photos, see [Photos](#photos)      |
-| `/stand/:token…`                             | `vyte-api`    | The photo stand (shared QR code): device cookie, upload and own photos, see [Photos](#photos)           |
-| `/events/:id/photos…`, `/photo-stand…`       | `vyte-api`    | Host gallery with ZIP, and the photo stand turned on, off and renewed, see [Photos](#photos)            |
-| `/legal/…`                                   | `vyte-api`    | The legal pages: public HTML per language, read and saved by admins, see [Legal pages](#legal-pages)    |
-| `/health`                                    | `server-core` | `{ "status": "ok", "version": "…" }` with the version of `package.json`                                 |
-| `/docs`                                      | `server-core` | OpenAPI document and Swagger UI, when `docs.enabled` is set                                             |
+| Path                                         | From          | Content                                                                                                              |
+| -------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/auth/…`                                    | `server-auth` | Sign-in, sign-out, `/auth/me`; `POST /auth/sign-up` answers 403 while closed                                         |
+| `/auth/account-invites/:token`               | `server-auth` | Account links: read the name, create the account and sign in (public)                                                |
+| `/admin/…`                                   | `server-auth` | Users for admins: list, change role, delete, revoke sessions                                                         |
+| `/admin/account-invites`                     | `server-auth` | Account links for admins: list open ones, create, revoke                                                             |
+| `/demo`                                      | `vyte-api`    | Demo accounts: start one without sign-up (public), read the demo of the session, see [Demo accounts](#demo-accounts) |
+| `/events/…`                                  | `vyte-api`    | Events and their images, see [Events](#events)                                                                       |
+| `/events/:id/guests/…`                       | `vyte-api`    | The guest list for the hosts, see [Guests](#guests)                                                                  |
+| `/events/:id/members`, `/owner`, `/invites…` | `vyte-api`    | The team: members, hand-over and editor invites, see [Team](#team)                                                   |
+| `/rsvp/:token…`                              | `vyte-api`    | The personal link of a guest: read and answer, public, see [Guest links](#guest-links)                               |
+| `/invites/:token…`                           | `vyte-api`    | The link of an editor invite: read, accept, or sign up through it, see [Team](#team)                                 |
+| `/events/:id/save-the-date…`                 | `vyte-api`    | Save the date of an event, turned on, off and renewed by the hosts, see [Save the date](#save-the-date)              |
+| `/save-the-date/:token…`                     | `vyte-api`    | The public save-the-date link: page, calendar file and cover, see [Save the date](#save-the-date)                    |
+| `/photos/:token…`                            | `vyte-api`    | The photo link of a guest (place card): upload and see or delete own photos, see [Photos](#photos)                   |
+| `/stand/:token…`                             | `vyte-api`    | The photo stand (shared QR code): device cookie, upload and own photos, see [Photos](#photos)                        |
+| `/events/:id/photos…`, `/photo-stand…`       | `vyte-api`    | Host gallery with ZIP, and the photo stand turned on, off and renewed, see [Photos](#photos)                         |
+| `/legal/…`                                   | `vyte-api`    | The legal pages: public HTML per language, read and saved by admins, see [Legal pages](#legal-pages)                 |
+| `/health`                                    | `server-core` | `{ "status": "ok", "version": "…" }` with the version of `package.json`                                              |
+| `/docs`                                      | `server-core` | OpenAPI document and Swagger UI, when `docs.enabled` is set                                                          |
 
 ## Events
 
@@ -83,7 +84,8 @@ Rules in short:
 - **Images**: up to 6 per event, `position` 0 is the cover. All-or-nothing: one invalid file or a passed limit stores nothing. More than 6 in total answers 409, and so does a request with 7 files. A request with 8 or more files is cut off by multer before the service runs and answers 400. Each file goes through `processImage()` and `saveImage()` of `server-core`, stored as WebP. Deleting an image renumbers the rest.
 - **Description**: sanitized with `sanitizeRichText()` of `@server/core/rich-text` to `RICH_TEXT_TAGS`; a link keeps its `href` only if `isAllowedRichTextHref(…, 'text')` of `@contracts/rich-text` allows it (absolute `http`, `https` or `mailto`).
 - **Counts**: every event answer carries `counts` (`invited`, `coming`, `declined`, `pending`, `atMost`), computed from the guest list in one query per list, see section 5 of the [specification](../vyte/spec.md#5-guest-list-overview). `coming` is the accepted guests plus their companions, `atMost` all guests plus all allowances
-- **Deleting a user**: `events.user-deletion.ts` registers an `onUserDeleted()` hook. The hook runs in the transaction that deletes the user and gets it. It locks every event the user is a member of, then deletes the events the user owns, and removes their files (images and photos) after the commit. Memberships as editor go with the user. If the hook throws, the deletion is rolled back. See [Authentication](../backend/authentication.md#deleting-a-user).
+- **Deleting a user**: `events.user-deletion.ts` registers an `onUserDeleted()` hook. The hook runs in the transaction that deletes the user and gets it. It locks every event the user is a member of, then deletes the events the user owns, and removes their files (images and photos) after the commit. Memberships as editor go with the user. If the hook throws, the deletion is rolled back. See [Authentication](../backend/authentication.md#deleting-a-user). Expired demo accounts go the same way, see [Demo accounts](#demo-accounts).
+- **One event for a demo account**: `createEvent()` locks the demo row and answers 409 for the second event (`DEMO_EVENTS_MAX` of [vyte-contracts](../libs/vyte-contracts.md#contents)). Deleting the event frees the place.
 
 ## Guests
 
@@ -158,6 +160,7 @@ Rules in short:
 - **Hand-over**: owner only, upcoming events only (409 on a past one), 409 when handing over to oneself, 404 when the target is no member. The target's row is locked. The old owner becomes an editor first, so the single-owner index holds at every step. Anything but one row changed on each side rolls the hand-over back.
 - **Invites**: owner only. A link works once and for 7 days. An event has at most 10 open invites (409 beyond); used, expired and revoked ones do not count. Creating one for a past event answers 409. Revoking takes an unused invite; a used one stays as the record of who joined through it.
 - **Accepting**: the first use makes the caller an editor, up to 10 editors (409 beyond, the link stays open). A member who opens the link gets the event and the link stays open. The editor who used the link gets the event again while they are a member; after they left, the link answers 404.
+- **Demo accounts**: a demo account cannot create an invite (403, after the owner and upcoming checks) and cannot accept one (403, checked before the link is read), so no event goes to an account that is deleted after `demo.days`. Its link stays open for the person it was meant for.
 - **Sign-up through a link**: works while sign-up is closed, the link is the permission. The link is checked before the password is hashed, and checked again inside the transaction. A taken email answers 409 and leaves the link open. The name is optional.
 - **Same 404 for every dead link**: unknown, malformed, used, expired, revoked, or one to a past event. The body is the same on all three routes.
 - **Rate limit**: accepting and signing up count against the sign-up limit of `server-auth`. Reading the link has none.
@@ -245,6 +248,25 @@ Rules in short:
 - **Creating**: a page that does not exist yet is created by a `PATCH` with both languages. With one language only, the page has to exist (404 otherwise).
 - **Access**: the public reads need no session and have no rate limit, because the web app renders the pages on the server. `GET /legal` and `PATCH` use `requireAdmin`, which reads the role from the database on every request.
 
+## Demo accounts
+
+Code in [src/features/demo](../../apps/vyte-api/src/features/demo): `demo.table.ts` (table `demo_accounts`: `user_id`, `expires_at`, `created_at`, cascade with the user), `demo.routes.ts` (mounted at `/demo`), `demo.service.ts`, `demo.cleanup.ts` (the timer), `demo.openapi.ts`. The schemas are in [vyte-contracts](../libs/vyte-contracts.md#contents) (`demo.ts`). The demo is the way for a presentation to try vyte without sign-up, see [section 4](../vyte/spec.md#demo-account) of the specification.
+
+| Method and path | Who     | Content                                                                                                                                                                         |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /demo`    | public  | 201, `{ user, demo }`: creates the account and sets the session cookie; 403 while `demo.enabled` is off, 409 while `demo.maxActive` demo accounts exist or someone is signed in |
+| `GET /demo`     | session | `{ demo }`: `{ expiresAt }` for a demo account, `null` for a regular one                                                                                                        |
+| `DELETE /demo`  | session | 204: signs the demo out and deletes it with everything it created, clears the cookie; 403 for a regular account                                                                 |
+
+Rules in short:
+
+- **Account**: email `demo-<uuid>@demo.invalid` (the `.invalid` domain is reserved), name "Demo", a random password nobody knows. Sign-in with a password never works, the session of the start is the only way in. Every start creates a new account. A start while someone is signed in answers 409, so it never replaces the session of a host.
+- **Closed**: `demo.enabled` is read per request and answers 403 before the rate limit counts, so a closed demo costs no quota.
+- **Limit**: `demo.maxActive` counts every row of `demo_accounts`, also one whose time is up but that the cleanup has not taken yet. A cheap count before the slow password hash refuses a full demo early; the check that decides and the insert run under one advisory lock, so two parallel starts cannot both take the last place.
+- **Lifetime**: `expires_at` is `demo.days` after the start. `scheduleDemoCleanup()` in [src/index.ts](../../apps/vyte-api/src/index.ts) deletes the expired accounts once at start and then every hour, through `deleteUserAccount()` of [server-auth](../libs/server-auth.md#in-an-app): sessions, events with guests, members, invites, photos and files, like an admin deletes an account. The timer is started outside `createApp()`, so the tests run without it. A failing run is logged and tried again on the next hour. Signing out in the web app calls `DELETE /demo`, which deletes the account the same way right away and frees its place.
+- **Rate limit**: starts are limited per client IP with `rateLimit.demoWindowMinutes` and `rateLimit.demoMaxRequests` (429 when exceeded).
+- **Other limits**: one event (`DEMO_EVENTS_MAX`), no editor invites and no accepting of invites, see [Events](#events) and [Team](#team). The event of a demo (`isDemoEvent()`: its owner has a row in `demo_accounts`) has at most `demo.maxGuests` guests (default 20) and `demo.maxPhotos` photos (default 30, stand and photo links together), both 409, checked under the lock of the event. Its description loses every link on create and update (`sanitizeRichText(html, 'text', { links: false })`), so anonymous demos cannot put phishing links on public pages under the domain of vyte. Everything else works as for a host: guest links, answers, save the date, photos.
+
 ## Calendar files
 
 Code in [src/features/events/events.calendar.ts](../../apps/vyte-api/src/features/events/events.calendar.ts): `calendarFile()` builds the file, `fullLocation()` joins place name and address. The guest link ([Guest links](#guest-links)) and the save the date ([Save the date](#save-the-date)) use it. The file is served as `event.ics` with `text/calendar; charset=utf-8` and `no-store`.
@@ -258,11 +280,11 @@ Code in [src/features/events/events.calendar.ts](../../apps/vyte-api/src/feature
 ## Differences to express-api-base
 
 - **Route prefix**: `createServer({ prefix: '/api/v1' })`, the OpenAPI document adds the same prefix
-- **Sign-up closed**: `auth.signUpEnabled` is `false` in development and production. The shared sign-up route stays and answers 403. Accounts come from account links of an admin, see [server-auth](../libs/server-auth.md#in-an-app). Both account link routers are mounted here. Links work once and for 7 days, see [Authentication](../backend/authentication.md#account-links)
+- **Sign-up closed**: `auth.signUpEnabled` is `false` in development and production. The shared sign-up route stays and answers 403. Accounts come from account links of an admin, see [server-auth](../libs/server-auth.md#in-an-app), or from a demo start, see [Demo accounts](#demo-accounts). Both account link routers are mounted here. Links work once and for 7 days, see [Authentication](../backend/authentication.md#account-links)
 - **Cookie**: `sid` in development, `__Host-sid` in production (`session.cookieName`). The `__Host-` prefix requires `Secure`, which production sets
 - **Docs off in production**: `docs.enabled` is `false` in [production.example.json](../../apps/vyte-api/config/production.example.json), so `/docs` is not mounted there
 - **Port**: 3300 locally, 3000 in the container, so all products run side by side
 - **Uploads**: the events and the guest photos store their files in the `uploads` folder of the base config, the Dockerfile and the stack provide it
 - **Legal pages**: not built into the web app as in `angular-base`. The texts are rows of `legal_pages`, edited by admins, the seed in [seed/legal](../../apps/vyte-api/seed/legal) only supplies the start content, see [Legal pages](#legal-pages)
 - **Cookie**: the photo stand sets its own cookie `vyte_stand_device`, see [Photos](#photos). It is not the session
-- **Config**: own keys in [src/config/index.ts](../../apps/vyte-api/src/config/index.ts), merged into the shared `rateLimit`: `rateLimit.rsvpWindowMinutes` (default 15) and `rateLimit.rsvpMaxRequests` (default 60); the development and production files set these values, `test.json` uses 1000 for the tests. `rateLimit.uploadWindowMinutes` (default 15) and `rateLimit.uploadMaxRequests` (default 200) have defaults too, as have `rateLimit.previewWindowMinutes` (15) and `rateLimit.previewMaxRequests` (300; `test.json` 10000). Every key of this app's own config has a default, so an older config stays valid. The `photos.*` keys (limits of the guest photos) have defaults too, the values are in [section 3](../vyte/spec.md#3-domain-model) of the spec and in [Photos](#photos)
+- **Config**: own keys in [src/config/index.ts](../../apps/vyte-api/src/config/index.ts), merged into the shared `rateLimit`: `rateLimit.rsvpWindowMinutes` (default 15) and `rateLimit.rsvpMaxRequests` (default 60); the development and production files set these values, `test.json` uses 1000 for the tests. `rateLimit.uploadWindowMinutes` (default 15) and `rateLimit.uploadMaxRequests` (default 200) have defaults too, as have `rateLimit.previewWindowMinutes` (15) and `rateLimit.previewMaxRequests` (300; `test.json` 10000). Every key of this app's own config has a default, so an older config stays valid. The `photos.*` keys (limits of the guest photos) have defaults too, the values are in [section 3](../vyte/spec.md#3-domain-model) of the spec and in [Photos](#photos). The `demo.*` keys (`enabled` default `false`, `days` 3, `maxActive` 50) and `rateLimit.demoWindowMinutes` (60) and `rateLimit.demoMaxRequests` (5; `development.json` 20, `test.json` 1000) work the same way. `demo.enabled` is `true` in development and test, `false` in [production.example.json](../../apps/vyte-api/config/production.example.json). The web app must set `allowDemo` to match, see [vyte-web](vyte-web.md)

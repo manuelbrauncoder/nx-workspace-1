@@ -4,6 +4,7 @@ import { conflict, notFound } from '@server/core/errors';
 import { EVENT_EDITORS_MAX } from '@vyte/contracts/events-limits';
 import { and, asc, count, eq, gt, isNull, sql } from 'drizzle-orm';
 import { newToken } from '../../shared/token.js';
+import { requireRegularAccount } from '../demo/demo.service.js';
 import { membership, requireOwner, requireUpcoming } from '../events/events.service.js';
 import { eventMembers } from '../events/events.table.js';
 import { editorInvites } from './team.table.js';
@@ -54,6 +55,8 @@ export function createInvite(userId: string, eventId: string) {
     const { event, role } = await membership(userId, eventId, tx, true);
     requireOwner(role);
     requireUpcoming(event);
+    // whoever opens the link could create an account through it
+    await requireRegularAccount(userId, tx);
 
     const [open] = await tx
       .select({ value: count() })

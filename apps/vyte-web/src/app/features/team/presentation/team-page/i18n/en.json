@@ -58,7 +58,8 @@
     "revokeConfirm": "Revoke",
     "revoked": "Link revoked",
     "failed": "The link could not be created or revoked",
-    "conflict": "10 links are open already. Revoke one before you create a new one."
+    "conflict": "10 links are open already. Revoke one before you create a new one.",
+    "demo": "A demo cannot invite co-hosts."
   },
   "leave": {
     "sectionHeading": "Leave the event",

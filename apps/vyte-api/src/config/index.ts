@@ -16,7 +16,24 @@ export const config = extendConfig({
     // the server rendering, so this one read is limited. Generous: a 429 only loses a preview
     previewWindowMinutes: z.number().positive().default(15),
     previewMaxRequests: z.number().int().positive().default(300),
+    // starting a demo account, per client IP; each start creates an account
+    demoWindowMinutes: z.number().positive().default(60),
+    demoMaxRequests: z.number().int().positive().default(5),
   }),
+  // demo accounts for a presentation, see docs/vyte/spec.md section 4; off unless switched on
+  demo: z
+    .object({
+      enabled: z.boolean(),
+      // days until the account is deleted with everything it created
+      days: z.number().positive(),
+      // demo accounts that may exist at a time, a cap against mass sign-ups
+      maxActive: z.number().int().positive(),
+      // guests and photos of the one event of a demo, far below the limits of real events, so
+      // anonymous demos cannot fill the disk or the processing of photos
+      maxGuests: z.number().int().positive(),
+      maxPhotos: z.number().int().positive(),
+    })
+    .default({ enabled: false, days: 3, maxActive: 50, maxGuests: 20, maxPhotos: 30 }),
   // guest photos, see docs/vyte/spec.md section 3; defaults so a config without them stays valid
   photos: z
     .object({

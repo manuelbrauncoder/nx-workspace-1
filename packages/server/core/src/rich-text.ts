@@ -36,13 +36,25 @@ const options: Record<RichTextProfile, sanitizeHtml.IOptions> = {
   page: optionsFor('page'),
 };
 
+// every link loses its tag, its text stays
+const withoutLinks: sanitizeHtml.IOptions = {
+  allowedTags: RICH_TEXT_TAGS.filter((tag) => tag !== 'a'),
+  allowedAttributes: {},
+};
+
 /**
  * Reduces untrusted rich text to the formats of `@contracts/rich-text` before it is stored:
  * unknown tags are dropped (their text stays), and a link keeps its `href` only if
  * `isAllowedRichTextHref(href, profile)` accepts it. `text` (notes, descriptions) allows absolute
  * http(s) and mailto links, `page` (pages of the site such as legal pages) also paths of the site
  * and `tel:`. External links get `target` and `rel`, the same rule as the display in the frontend.
+ * `links: false` keeps the text of every link without the link, e.g. for content of untrusted
+ * authors that is shown on public pages.
  */
-export function sanitizeRichText(html: string, profile: RichTextProfile = 'text'): string {
-  return sanitizeHtml(html, options[profile]);
+export function sanitizeRichText(
+  html: string,
+  profile: RichTextProfile = 'text',
+  { links = true }: { links?: boolean } = {},
+): string {
+  return sanitizeHtml(html, links ? options[profile] : withoutLinks);
 }

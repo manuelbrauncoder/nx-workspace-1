@@ -16,6 +16,7 @@ import {
 } from '@vyte/contracts/events';
 import { EVENT_IMAGES_MAX } from '@vyte/contracts/events-limits';
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { assertDemoCanCreateEvent, isDemoEvent } from '../demo/demo.service.js';
 import { guests } from '../guests/guests.table.js';
 import { eventPhotos } from '../photos/photos.table.js';
 import { eventImages, eventMembers, events } from './events.table.js';
@@ -159,11 +160,20 @@ export async function getEvent(userId: string, eventId: string) {
   return toEvent(event, role, images, counts);
 }
 
+/**
+ * The stored description. A demo event loses its links: anyone can start a demo, and its public
+ * pages must not carry links to phishing or spam under the domain of vyte.
+ */
+function describe(html: string, demo: boolean) {
+  return sanitizeRichText(html, 'text', { links: !demo });
+}
+
 export async function createEvent(userId: string, input: CreateEventInput) {
   return db.transaction(async (tx) => {
+    const demo = await assertDemoCanCreateEvent(userId, tx);
     const [event] = await tx
       .insert(events)
-      .values({ ...input, description: sanitizeRichText(input.description) })
+      .values({ ...input, description: describe(input.description, demo) })
       .returning();
     await tx.insert(eventMembers).values({ eventId: event!.id, userId, role: 'owner' });
     return toEvent(event!, 'owner', new Map());
@@ -179,12 +189,13 @@ export async function updateEvent(userId: string, eventId: string, input: Update
     const error = eventTimesError(merged);
     if (error) throw badRequest('Validation failed', [error]);
 
+    const demo = input.description !== undefined && (await isDemoEvent(tx, eventId));
     await tx
       .update(events)
       .set({
         ...input,
         description:
-          input.description === undefined ? undefined : sanitizeRichText(input.description),
+          input.description === undefined ? undefined : describe(input.description, demo),
         updatedAt: new Date(),
       })
       .where(eq(events.id, eventId));
