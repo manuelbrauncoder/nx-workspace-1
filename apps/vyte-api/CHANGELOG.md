@@ -1,3 +1,9 @@
+## 0.0.5 (2026-11-28)
+
+### 🚀 Features
+
+- **vyte-api:** demo accounts for presentations ([cbdbf9e](https://github.com/manuelbrauncoder/nx-workspace-1/commit/cbdbf9e))
+
 ## 0.0.4 (2026-11-26)
 
 ### 🚀 Features

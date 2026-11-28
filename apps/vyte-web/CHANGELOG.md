@@ -1,3 +1,10 @@
+## 0.0.6 (2026-11-28)
+
+### 🚀 Features
+
+- **vyte-web:** show the guest link as a QR code in the guest list ([699944a](https://github.com/manuelbrauncoder/nx-workspace-1/commit/699944a))
+- **vyte-api:** demo accounts for presentations ([cbdbf9e](https://github.com/manuelbrauncoder/nx-workspace-1/commit/cbdbf9e))
+
 ## 0.0.5 (2026-11-26)
 
 ### 🚀 Features
