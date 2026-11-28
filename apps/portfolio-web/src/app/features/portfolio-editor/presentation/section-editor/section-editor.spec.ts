@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
+import { UiDialogService } from '@shared/ui/dialog/dialog.service';
 import { UiToastService } from '@shared/ui/toast/toast.service';
 import { Observable, of } from 'rxjs';
 import { PortfolioEditorStore } from '../../application/portfolio-editor.store';
@@ -75,6 +76,8 @@ const EMPTY: Portfolio = {
 describe('SectionEditor', () => {
   const toast = { success: vi.fn(), error: vi.fn() };
   const confirm = vi.fn();
+  const openDialog = vi.fn();
+  const deleteMedia = vi.fn(() => of(undefined));
   const createSection = vi.fn(
     <K extends PortfolioSectionName>(_name: K, value: PortfolioSections[K]) => of(value),
   );
@@ -82,7 +85,10 @@ describe('SectionEditor', () => {
     <K extends PortfolioSectionName>(_name: K, value: PortfolioSections[K]) => of(value),
   );
 
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    openDialog.mockReturnValue({ closed: Promise.resolve('remove') });
+  });
 
   async function render(section: PortfolioSectionName, portfolio: Portfolio = EMPTY) {
     TestBed.configureTestingModule({
@@ -96,10 +102,12 @@ describe('SectionEditor', () => {
             createSection,
             updateSection,
             getMedia: () => of([]),
+            deleteMedia,
           },
         },
         { provide: UiToastService, useValue: toast },
         { provide: UiConfirmDialogService, useValue: { confirm } },
+        { provide: UiDialogService, useValue: { open: openDialog } },
       ],
     });
     await loadI18nScopes(sectionEditorI18n);
@@ -352,6 +360,57 @@ describe('SectionEditor', () => {
       expect(element.querySelector('app-images-field')?.textContent).toContain(
         'Ein Projekt braucht mindestens einen Screenshot.',
       );
+    });
+
+    describe('removing a screenshot', () => {
+      const remove = async (element: HTMLElement, number: number) => {
+        element
+          .querySelector<HTMLButtonElement>(`button[aria-label="Screenshot ${number} entfernen"]`)!
+          .click();
+        await settle();
+      };
+      const screenshots = (element: HTMLElement) =>
+        element.querySelectorAll('app-images-field app-image-field').length;
+
+      it('deletes the file only after the section is saved', async () => {
+        openDialog.mockReturnValue({ closed: Promise.resolve('delete') });
+        const element = await render('projects', { ...EMPTY, projects: PROJECTS });
+
+        await remove(element, 2);
+        expect(screenshots(element)).toBe(1);
+        expect(deleteMedia).not.toHaveBeenCalled();
+        await submit(element);
+
+        expect(deleteMedia).toHaveBeenCalledExactlyOnceWith('m2');
+      });
+
+      it('keeps the file when it is only taken out of the project', async () => {
+        const element = await render('projects', { ...EMPTY, projects: PROJECTS });
+
+        await remove(element, 2);
+        await submit(element);
+
+        expect(updateSection).toHaveBeenCalledOnce();
+        expect(deleteMedia).not.toHaveBeenCalled();
+      });
+
+      it('keeps the screenshot when the dialog is closed', async () => {
+        openDialog.mockReturnValue({ closed: Promise.resolve(undefined) });
+        const element = await render('projects', { ...EMPTY, projects: PROJECTS });
+
+        await remove(element, 2);
+
+        expect(screenshots(element)).toBe(2);
+      });
+
+      it('does not ask for an image another section shows', async () => {
+        const element = await render('projects', { ...EMPTY, about: ABOUT, projects: PROJECTS });
+
+        await remove(element, 1);
+
+        expect(openDialog).not.toHaveBeenCalled();
+        expect(screenshots(element)).toBe(1);
+      });
     });
 
     it('does not save a new project whose image has no file', async () => {

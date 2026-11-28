@@ -69,7 +69,7 @@ A dialog does not see the providers of the feature routes, so the picker gets th
 
 Several images are chosen or dropped into `app-form-files` (up to 20) and uploaded one request after the other. The first failure stops the run, the files not yet sent stay selected.
 
-Removing an image from a section does not delete it, that happens in the library.
+Removing an image from a section does not delete it, that happens in the library. The one exception are screenshots of a project: removing one opens `ScreenshotRemoveDialog` (keep it in the library or delete it too). A deletion waits until the section is saved, because the API refuses a referenced image, and is dropped with unsaved changes. There is no question for an empty slot or an image that another screenshot or section shows. Removing a whole project deletes nothing.
 
 ### Projects
 
