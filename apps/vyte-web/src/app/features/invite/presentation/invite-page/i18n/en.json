@@ -39,5 +39,6 @@
     "passwordRequired": "Please enter a password.",
     "passwordTooShort": "The password must be at least {{ min }} characters long.",
     "passwordTooLong": "The password can be at most {{ max }} characters long."
-  }
+  },
+  "demo": "A demo cannot join an event. Sign out in the account menu at the top and sign in with your account."
 }

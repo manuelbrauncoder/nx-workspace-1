@@ -66,57 +66,64 @@
         <p class="team-page__section-lead" appUiText="muted">
           {{ 'teamPage.invites.description' | t }}
         </p>
-        <button
-          class="team-page__create"
-          [loading]="_creating()"
-          [loadingLabel]="'teamPage.invites.creating' | t"
-          (click)="_createInvite()"
-          appUiButton
-          type="button"
-        >
-          <app-ui-icon name="link" />
-          {{ 'teamPage.invites.create' | t }}
-        </button>
-        @if (_store.inviteMutationState().failure; as failure) {
-          <!-- 409: ten links are open already. -->
-          <app-failure-alert
-            class="team-page__failure"
-            [failure]="failure"
-            [heading]="'teamPage.invites.failed' | t"
-            [headingLevel]="3"
-            [message]="failure.kind === 'conflict' ? ('teamPage.invites.conflict' | t) : undefined"
-          />
+        @if (_isDemo()) {
+          <!-- Whoever opens an invite link could create an account through it. -->
+          <p class="team-page__demo" appUiText="muted">{{ 'teamPage.invites.demo' | t }}</p>
+        } @else {
+          <button
+            class="team-page__create"
+            [loading]="_creating()"
+            [loadingLabel]="'teamPage.invites.creating' | t"
+            (click)="_createInvite()"
+            appUiButton
+            type="button"
+          >
+            <app-ui-icon name="link" />
+            {{ 'teamPage.invites.create' | t }}
+          </button>
+          @if (_store.inviteMutationState().failure; as failure) {
+            <!-- 409: ten links are open already. -->
+            <app-failure-alert
+              class="team-page__failure"
+              [failure]="failure"
+              [heading]="'teamPage.invites.failed' | t"
+              [headingLevel]="3"
+              [message]="
+                failure.kind === 'conflict' ? ('teamPage.invites.conflict' | t) : undefined
+              "
+            />
+          }
+          <app-async-content
+            class="team-page__body"
+            [state]="_store.invitesState()"
+            [failureHeading]="'teamPage.invites.loadFailed' | t"
+            [failureHeadingLevel]="3"
+            [loadingLabel]="'teamPage.invites.loading' | t"
+            (retry)="_store.reloadInvites()"
+            retryable
+          >
+            <ng-template>
+              @if (_store.invites().length === 0) {
+                <p appUiText="muted">{{ 'teamPage.invites.empty' | t }}</p>
+              } @else {
+                <ul appUiList>
+                  @for (invite of _store.invites(); track invite.id) {
+                    <li appUiListItem>
+                      <app-editor-invite-item
+                        [invite]="invite"
+                        [url]="_url(invite)"
+                        [canShare]="_canShare()"
+                        (copyLink)="_copy(invite)"
+                        (shareLink)="_share(invite)"
+                        (revoke)="_revoke(invite)"
+                      />
+                    </li>
+                  }
+                </ul>
+              }
+            </ng-template>
+          </app-async-content>
         }
-        <app-async-content
-          class="team-page__body"
-          [state]="_store.invitesState()"
-          [failureHeading]="'teamPage.invites.loadFailed' | t"
-          [failureHeadingLevel]="3"
-          [loadingLabel]="'teamPage.invites.loading' | t"
-          (retry)="_store.reloadInvites()"
-          retryable
-        >
-          <ng-template>
-            @if (_store.invites().length === 0) {
-              <p appUiText="muted">{{ 'teamPage.invites.empty' | t }}</p>
-            } @else {
-              <ul appUiList>
-                @for (invite of _store.invites(); track invite.id) {
-                  <li appUiListItem>
-                    <app-editor-invite-item
-                      [invite]="invite"
-                      [url]="_url(invite)"
-                      [canShare]="_canShare()"
-                      (copyLink)="_copy(invite)"
-                      (shareLink)="_share(invite)"
-                      (revoke)="_revoke(invite)"
-                    />
-                  </li>
-                }
-              </ul>
-            }
-          </ng-template>
-        </app-async-content>
       </section>
     }
 

@@ -8,7 +8,9 @@ import type {
 } from '@vyte/contracts/guests';
 import { EVENT_GUESTS_MAX } from '@vyte/contracts/guests-limits';
 import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { config } from '../../config/index.js';
 import { newToken } from '../../shared/token.js';
+import { isDemoEvent } from '../demo/demo.service.js';
 import { type Executor, membership, requireUpcoming } from '../events/events.service.js';
 import { requireUploadsNotClosed } from '../photos/photos.service.js';
 import { exportFileName, type ExportLanguage, guestsCsv } from './guests.export.js';
@@ -51,6 +53,9 @@ async function requireRoom(tx: Executor, eventId: string, adding: number) {
     .where(eq(guests.eventId, eventId));
   if ((existing?.value ?? 0) + adding > EVENT_GUESTS_MAX) {
     throw conflict(`An event can have at most ${EVENT_GUESTS_MAX} guests`);
+  }
+  if ((existing?.value ?? 0) + adding > config.demo.maxGuests && (await isDemoEvent(tx, eventId))) {
+    throw conflict(`A demo event can have at most ${config.demo.maxGuests} guests`);
   }
 }
 

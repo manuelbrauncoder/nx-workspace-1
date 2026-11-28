@@ -19,6 +19,7 @@ describe('AppDrawer', () => {
             me,
             isSignedIn: () => me() !== undefined,
             isAdmin: () => me()?.role === 'admin',
+            isDemo: () => false,
           },
         },
       ],

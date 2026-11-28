@@ -52,6 +52,7 @@ import {
   toGuestSort,
 } from '../../domain/guest-list';
 import { GuestFormDialog, GuestFormDialogData } from '../guest-form-dialog/guest-form-dialog';
+import { GuestQrDialog, GuestQrDialogData } from '../guest-qr-dialog/guest-qr-dialog';
 import { GuestRow } from '../guest-row/guest-row';
 import { GuestsBulkDialog, GuestsBulkDialogData } from '../guests-bulk-dialog/guests-bulk-dialog';
 import { HostAnswerDialog, HostAnswerDialogData } from '../host-answer-dialog/host-answer-dialog';
@@ -284,6 +285,15 @@ export class GuestList {
       if (guests) {
         this._toast.success(this._i18n.translate('guestList.addedMany', { count: guests.length }));
       }
+    });
+  }
+
+  /** Nothing to save, the dialog only shows; closing gives the focus back to the menu. */
+  private _showQr(guest: Guest): void {
+    this._dialog.open<void, GuestQrDialogData>(GuestQrDialog, {
+      data: { name: guest.name, url: this._link(guest) },
+      // its footer has "Schließen", a second button of the same name would only repeat it
+      closeButton: false,
     });
   }
 

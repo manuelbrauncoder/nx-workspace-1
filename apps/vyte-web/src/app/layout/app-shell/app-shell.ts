@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { injectShellLayout } from '@core/layout/shell-layout';
+import { DemoBanner } from '@features/auth/public-api';
 import { filter } from 'rxjs';
 import { AppDrawer } from '../app-drawer/app-drawer';
 import { AppFooter } from '../app-footer/app-footer';
@@ -21,10 +22,13 @@ function pathOf(url: string): string {
   return url.split(/[?#]/)[0] ?? url;
 }
 
-/** Frame around every page: header, main area with the routed page, footer and mobile drawer. */
+/**
+ * Frame around every page: header, the hint of a demo account, main area with the routed page,
+ * footer and mobile drawer.
+ */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, TranslatePipe, AppDrawer, AppFooter, AppHeader],
+  imports: [RouterOutlet, TranslatePipe, DemoBanner, AppDrawer, AppFooter, AppHeader],
   styleUrl: './app-shell.scss',
   templateUrl: './app-shell.html',
 })

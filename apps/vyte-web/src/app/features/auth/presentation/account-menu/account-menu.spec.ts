@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
 import { UiToastService } from '@shared/ui/toast/toast.service';
 import { AuthStore } from '../../application/auth.store';
 import { Me } from '../../domain/me';
@@ -22,18 +23,25 @@ function signOutItem(menu: HTMLElement): HTMLButtonElement {
 describe('AccountMenu', () => {
   const signOut = vi.fn();
   const toast = { success: vi.fn(), error: vi.fn() };
+  const confirm = vi.fn();
 
   beforeEach(() => vi.clearAllMocks());
 
-  async function render(me: Me | undefined) {
+  async function render(me: Me | undefined, demo = false) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {
           provide: AuthStore,
-          useValue: { me: signal(me), isAdmin: signal(me?.role === 'admin'), signOut },
+          useValue: {
+            me: signal(me),
+            isAdmin: signal(me?.role === 'admin'),
+            isDemo: signal(demo),
+            signOut,
+          },
         },
         { provide: UiToastService, useValue: toast },
+        { provide: UiConfirmDialogService, useValue: { confirm } },
       ],
     });
     const fixture = TestBed.createComponent(AccountMenu);
@@ -41,8 +49,8 @@ describe('AccountMenu', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
-  async function openMenu(me: Me) {
-    const rendered = await render(me);
+  async function openMenu(me: Me, demo = false) {
+    const rendered = await render(me, demo);
     rendered.element.querySelector<HTMLButtonElement>('button[aria-label="Konto"]')!.click();
     await rendered.fixture.whenStable();
     return { ...rendered, menu: document.querySelector<HTMLElement>('[role="menu"]')! };
@@ -93,6 +101,63 @@ describe('AccountMenu', () => {
 
     expect(toast.error).toHaveBeenCalledWith('Abmelden fehlgeschlagen');
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('signs out a regular account without asking', async () => {
+    signOut.mockResolvedValue(true);
+    const { fixture, menu } = await openMenu(ME);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    signOutItem(menu).click();
+    await fixture.whenStable();
+
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  describe('of a demo account', () => {
+    const DEMO: Me = { ...ME, email: 'demo-1@demo.invalid', name: 'Demo' };
+
+    it('says it is a demo and hides the made-up address', async () => {
+      const { menu } = await openMenu(DEMO, true);
+
+      expect(menu.querySelector('.account-menu__name')?.textContent?.trim()).toBe('Demo-Zugang');
+      expect(menu.textContent).not.toContain('demo-1@demo.invalid');
+      expect(menu.querySelector('app-ui-menu-group')?.getAttribute('aria-label')).toBe(
+        'Demo-Zugang',
+      );
+    });
+
+    it('asks before signing out and signs out once confirmed', async () => {
+      confirm.mockResolvedValue(true);
+      signOut.mockResolvedValue(true);
+      const { fixture, menu } = await openMenu(DEMO, true);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      signOutItem(menu).click();
+      await fixture.whenStable();
+
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ heading: 'Demo beenden?', confirmLabel: 'Abmelden' }),
+      );
+      expect(signOut).toHaveBeenCalledOnce();
+      expect(navigate).toHaveBeenCalledWith('/sign-in');
+    });
+
+    it('stays signed in when the question is cancelled', async () => {
+      confirm.mockResolvedValue(false);
+      const { fixture, menu } = await openMenu(DEMO, true);
+
+      signOutItem(menu).click();
+      await fixture.whenStable();
+
+      expect(signOut).not.toHaveBeenCalled();
+    });
+
+    it('has no accessibility violations with the menu open', async () => {
+      await openMenu(DEMO, true);
+
+      await expect(document.querySelector<HTMLElement>('[role="menu"]')!).toBeAccessible();
+    });
   });
 
   it('has no accessibility violations for a visitor', async () => {

@@ -9,5 +9,6 @@
   "empty": {
     "heading": "Noch keine Events",
     "description": "Lege dein erstes Event an und lade danach deine Gäste ein."
-  }
+  },
+  "demoLimit": "Im Demo-Zugang kannst du ein Event anlegen. Zum Ausprobieren kannst du es bearbeiten oder löschen und neu anlegen."
 }

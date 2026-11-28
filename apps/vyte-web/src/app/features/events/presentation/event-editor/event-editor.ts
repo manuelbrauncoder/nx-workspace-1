@@ -20,8 +20,10 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { Failure } from '@core/failure/failure';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { AuthStore } from '@features/auth/public-api';
 import { AsyncContent } from '@shared/async-content/async-content';
 import { FailureAlert } from '@shared/failure-alert/failure-alert';
 import { FormDate } from '@shared/form-controls/form-date/form-date';
@@ -94,6 +96,7 @@ export class EventEditor {
   readonly id = input<string>();
 
   private readonly _store = inject(EventsStore);
+  private readonly _auth = inject(AuthStore);
   private readonly _router = inject(Router);
   private readonly _toast = inject(UiToastService);
   private readonly _confirmDialog = inject(UiConfirmDialogService);
@@ -222,6 +225,11 @@ export class EventEditor {
 
   constructor() {
     effect(() => this._store.select(this.id()));
+  }
+
+  /** Creating a second event as a demo account; without a demo a 409 keeps the general text. */
+  private _demoLimit(failure: Failure): boolean {
+    return failure.kind === 'conflict' && !this._isEdit() && this._auth.isDemo();
   }
 
   private async _save(): Promise<void> {

@@ -14,7 +14,7 @@ import { AppShell } from './app-shell';
 class Page {}
 
 describe('AppShell', () => {
-  async function render() {
+  async function render(demo?: { expiresAt: Date }) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -30,7 +30,13 @@ describe('AppShell', () => {
         // The header shows the account menu, which reads who is signed in.
         {
           provide: AuthStore,
-          useValue: { me: signal(undefined), isSignedIn: () => false, isAdmin: () => false },
+          useValue: {
+            me: signal(undefined),
+            isSignedIn: () => false,
+            isAdmin: () => false,
+            demo: signal(demo),
+            isDemo: () => demo !== undefined,
+          },
         },
       ],
     });
@@ -49,6 +55,29 @@ describe('AppShell', () => {
     expect(logo?.getAttribute('src')).toBe('/logo-full.svg');
     expect(main.querySelector('h1')?.textContent).toBe('Seite');
     expect(element.querySelector('footer')?.textContent).toContain('Vyte');
+  });
+
+  it('shows no demo hint for a regular account', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('app-demo-banner aside')).toBeNull();
+  });
+
+  it('says when a demo account is deleted, between header and main area', async () => {
+    const { element } = await render({ expiresAt: new Date('2026-12-01T09:30:00.000Z') });
+
+    const banner = element.querySelector('app-demo-banner aside');
+    expect(banner?.getAttribute('aria-label')).toBe('Demo-Zugang');
+    expect(banner?.textContent?.trim()).toMatch(
+      /^Demo-Zugang: Alles, was du anlegst, wird am 01\.12\.2026, \d\d:30 gelöscht\.$/,
+    );
+    expect(element.querySelector('app-header + app-demo-banner + main')).not.toBeNull();
+  });
+
+  it('has no accessibility violations with the demo hint', async () => {
+    const { element } = await render({ expiresAt: new Date('2026-12-01T09:30:00.000Z') });
+
+    await expect(element).toBeAccessible();
   });
 
   it('links to the legal pages in the footer', async () => {

@@ -61,5 +61,6 @@
   "save": "Save",
   "saving": "Saving",
   "saved": "Event saved",
-  "saveFailed": "Saving failed"
+  "saveFailed": "Saving failed",
+  "demoLimit": "A demo can have one event only. Edit your event, or delete it and create a new one."
 }

@@ -15,6 +15,7 @@ import { AppConfigService } from '@core/config/app-config';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { injectPageSeo } from '@core/seo/inject-page-seo';
+import { AuthStore } from '@features/auth/public-api';
 import { AsyncContent } from '@shared/async-content/async-content';
 import { FailureAlert } from '@shared/failure-alert/failure-alert';
 import { UiAlert } from '@shared/ui/alert/alert';
@@ -56,6 +57,7 @@ export class TeamPage {
   readonly id = input.required<string>();
 
   private readonly _store = inject(TeamStore);
+  private readonly _auth = inject(AuthStore);
   private readonly _config = inject(AppConfigService);
   private readonly _i18n = inject(I18nService);
   private readonly _toast = inject(UiToastService);
@@ -73,6 +75,8 @@ export class TeamPage {
   private readonly _past = computed(() => this._store.event()?.past ?? false);
   /** Inviting, handing over and removing editors end with the event, leaving does not. */
   private readonly _manages = computed(() => this._store.isOwner() && !this._past());
+  /** A demo account cannot invite editors, the API refuses it. */
+  private readonly _isDemo = this._auth.isDemo;
   // Revoking runs through the same state in the store, the button must not spin then.
   private readonly _creating = signal(false);
   private readonly _leaving = signal(false);

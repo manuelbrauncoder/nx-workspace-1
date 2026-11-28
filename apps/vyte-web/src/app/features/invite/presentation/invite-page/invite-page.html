@@ -37,7 +37,10 @@
             }}</time>
           </p>
 
-          @if (_auth.isSignedIn()) {
+          @if (_auth.isDemo()) {
+            <!-- The API refuses it: the event would go when the demo account is deleted. -->
+            <p class="invite-page__signed-in" appUiText="muted">{{ 'invitePage.demo' | t }}</p>
+          } @else if (_auth.isSignedIn()) {
             @if (_store.mutationState().failure; as failure) {
               <!-- 409: the team is full. 404: the link went meanwhile. -->
               <app-failure-alert

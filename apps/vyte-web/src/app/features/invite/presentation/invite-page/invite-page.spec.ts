@@ -29,6 +29,7 @@ describe('InvitePage', () => {
 
   interface Options {
     me?: { id: string; name?: string; email: string };
+    demo?: boolean;
     preview?: InvitePreview;
     previewState?: AsyncState;
     mutationState?: AsyncState;
@@ -50,7 +51,14 @@ describe('InvitePage', () => {
             mutationState: signal(options.mutationState ?? idle()),
           },
         },
-        { provide: AuthStore, useValue: { me, isSignedIn: () => me() !== undefined } },
+        {
+          provide: AuthStore,
+          useValue: {
+            me,
+            isSignedIn: () => me() !== undefined,
+            isDemo: () => options.demo ?? false,
+          },
+        },
         { provide: UiToastService, useValue: toast },
       ],
     });
@@ -154,6 +162,30 @@ describe('InvitePage', () => {
 
     it('has no accessibility violations', async () => {
       const { element } = await render(gone());
+
+      await expect(element).toBeAccessible();
+    });
+  });
+
+  describe('signed in with a demo account', () => {
+    it('says that a demo cannot join, without an accept button or a form', async () => {
+      const { element } = await render({
+        me: { id: 'u1', name: 'Demo', email: 'd@demo.invalid' },
+        demo: true,
+      });
+
+      expect(element.querySelector('.invite-page__signed-in')?.textContent?.trim()).toBe(
+        'Mit einem Demo-Zugang kannst du keinem Event beitreten. Melde dich oben im Konto-Menü ab und mit deinem Konto wieder an.',
+      );
+      expect(buttonWith(element, 'Einladung annehmen')).toBeUndefined();
+      expect(element.querySelector('form')).toBeNull();
+    });
+
+    it('has no accessibility violations', async () => {
+      const { element } = await render({
+        me: { id: 'u1', name: 'Demo', email: 'd@demo.invalid' },
+        demo: true,
+      });
 
       await expect(element).toBeAccessible();
     });

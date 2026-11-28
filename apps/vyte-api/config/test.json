@@ -18,10 +18,19 @@
     "uploadWindowMinutes": 15,
     "uploadMaxRequests": 1000,
     "previewWindowMinutes": 15,
-    "previewMaxRequests": 10000
+    "previewMaxRequests": 10000,
+    "demoWindowMinutes": 60,
+    "demoMaxRequests": 1000
   },
   "auth": {
     "signUpEnabled": true
+  },
+  "demo": {
+    "enabled": true,
+    "days": 3,
+    "maxActive": 3,
+    "maxGuests": 3,
+    "maxPhotos": 2
   },
   "admin": {
     "email": "admin@mail.dev",

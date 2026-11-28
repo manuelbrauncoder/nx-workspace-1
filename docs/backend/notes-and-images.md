@@ -84,4 +84,4 @@ If a file cannot be removed from disk, a warning is logged and the request still
 - **No replace:** an image cannot be swapped in place. Delete it and upload the new one; the new image gets a new id.
 - **No explicit order:** images are returned in upload order. Reordering would need a `position` column.
 - **One size:** only the scaled original is stored, no thumbnails.
-- **Files of deleted users:** the database cascade only removes rows. When an admin deletes a user (`DELETE /admin/users/:id`), the hook registered with `onUserDeleted()` removes their image files after the deletion
+- **Files of deleted users:** the database cascade only removes rows. When an admin deletes a user (`DELETE /admin/users/:id`) or an app deletes an account with `deleteUserAccount()`, the hook registered with `onUserDeleted()` removes their image files after the deletion

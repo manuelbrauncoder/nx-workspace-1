@@ -94,7 +94,8 @@
     "remove": "Entfernen",
     "renewPhoto": "Foto-Link erneuern",
     "allowanceShort": "bis +{{ count }}",
-    "allowanceNone": "Ohne Begleitung"
+    "allowanceNone": "Ohne Begleitung",
+    "qr": "QR-Code zeigen"
   },
   "form": {
     "addHeading": "Gast hinzufügen",
@@ -148,5 +149,11 @@
     "confirm": "Neuen Foto-Link erstellen",
     "done": "Neuer Foto-Link für {{ name }} erstellt"
   },
-  "more": "Weitere Aktionen der Gästeliste"
+  "more": "Weitere Aktionen der Gästeliste",
+  "qr": {
+    "heading": "QR-Code für {{ name }}",
+    "description": "{{ name }} scannt den Code mit der Kamera und landet direkt bei der Einladung. Ohne Kamera geht es über den Link darunter.",
+    "label": "QR-Code der Einladung für {{ name }}",
+    "link": "Link"
+  }
 }

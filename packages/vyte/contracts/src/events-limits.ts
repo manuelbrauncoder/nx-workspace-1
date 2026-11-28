@@ -12,3 +12,6 @@ export const SAVE_THE_DATE_NOTE_MAX_LENGTH = 500;
 export const EVENT_IMAGES_MAX = 6;
 /** Editors besides the owner. */
 export const EVENT_EDITORS_MAX = 10;
+
+/** Events a demo account may create, see section 4 of docs/vyte/spec.md. */
+export const DEMO_EVENTS_MAX = 1;

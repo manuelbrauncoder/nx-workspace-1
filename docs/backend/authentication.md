@@ -124,7 +124,7 @@ At every start the API checks whether an admin exists. If none does, it creates 
 
 ### Deleting a user
 
-`deleteUser()` in [`admin.service.ts`](../../packages/server/auth/src/admin.service.ts) runs in this order:
+`deleteUser()` in [`admin.service.ts`](../../packages/server/auth/src/admin.service.ts) hands over to `deleteUserAccount(userId)` in [`user-deletion.ts`](../../packages/server/auth/src/user-deletion.ts), which runs in this order. An app that removes accounts on its own (e.g. expired demo accounts in `vyte-api`) calls the same function:
 
 1. Revokes the user's sessions, so the user cannot write anything while the hooks run.
 2. Opens one transaction. The hooks registered with `onUserDeleted()` ([`user-deletion.ts`](../../packages/server/auth/src/user-deletion.ts)) run inside it, one after another, each with the transaction as its second argument (`(userId, tx)`). A hook removes what the database cascade does not cover, e.g. the events the user owns in `vyte-api`, which the hook deletes in that transaction. Hooks may read and write through `tx`, so what they decide still holds when the user is gone.

@@ -16,13 +16,18 @@ export interface AppConfig {
   allowIndexing: boolean;
   /** Whether visitors may create an account. Must match `auth.signUpEnabled` of the backend. */
   allowSignUp: boolean;
+  /** Whether visitors may try the app with a demo account. Must match `demo.enabled` of the backend. */
+  allowDemo: boolean;
 }
 
 /**
  * The file as a deployment mounts it. Keys added later are optional, so the file of an existing
  * deployment stays valid. `normalizeAppConfig()` fills in their defaults.
  */
-export type AppConfigFile = Omit<AppConfig, 'allowSignUp'> & { allowSignUp?: boolean };
+export type AppConfigFile = Omit<AppConfig, 'allowSignUp' | 'allowDemo'> & {
+  allowSignUp?: boolean;
+  allowDemo?: boolean;
+};
 
 export const APP_CONFIG_URL = '/config/app-config.json';
 
@@ -39,7 +44,8 @@ export const isAppConfig = (value: unknown): value is AppConfigFile =>
   typeof value.siteUrl === 'string' &&
   'allowIndexing' in value &&
   typeof value.allowIndexing === 'boolean' &&
-  (!('allowSignUp' in value) || typeof value.allowSignUp === 'boolean');
+  (!('allowSignUp' in value) || typeof value.allowSignUp === 'boolean') &&
+  (!('allowDemo' in value) || typeof value.allowDemo === 'boolean');
 
 /** Removes trailing slashes, so URLs can be joined with a path that starts with one. */
 const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, '');
@@ -48,6 +54,7 @@ const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, '');
 export const normalizeAppConfig = (config: AppConfigFile): AppConfig => ({
   ...config,
   allowSignUp: config.allowSignUp ?? true,
+  allowDemo: config.allowDemo ?? false,
   apiBaseUrl: withoutTrailingSlash(config.apiBaseUrl),
   siteUrl: withoutTrailingSlash(config.siteUrl),
 });
@@ -85,6 +92,10 @@ export class AppConfigService {
     return this._loaded.allowSignUp;
   }
 
+  get allowDemo(): boolean {
+    return this._loaded.allowDemo;
+  }
+
   /**
    * Whether a request goes to the backend. `false` while the config is still loading, so
    * interceptors can ask before the first render.
@@ -114,7 +125,7 @@ export class AppConfigService {
     if (!isAppConfig(raw)) {
       throw new Error(
         `${APP_CONFIG_URL} is invalid: "apiBaseUrl", "environment" and "siteUrl" must be strings, ` +
-          `"allowIndexing" (and "allowSignUp" if set) booleans, "logLevel" one of ${LOG_LEVELS.join(', ')}.`,
+          `"allowIndexing" (and "allowSignUp", "allowDemo" if set) booleans, "logLevel" one of ${LOG_LEVELS.join(', ')}.`,
       );
     }
     this._config = normalizeAppConfig(raw);

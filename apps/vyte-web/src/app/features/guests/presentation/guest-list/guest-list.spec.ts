@@ -573,6 +573,20 @@ describe('GuestList', () => {
       }
     });
 
+    it('opens the QR code of the personal link of the guest', async () => {
+      open.mockReturnValue({ closed: Promise.resolve(undefined) });
+      const { element } = await render();
+
+      await pick(element, 'Ben Müller', 'QR-Code zeigen');
+
+      expect(open).toHaveBeenCalledOnce();
+      expect(open.mock.calls[0]![1]).toEqual({
+        data: { name: 'Ben Müller', url: 'https://vyte.example.com/rsvp/token-g2' },
+        closeButton: false,
+      });
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
     it('opens the edit dialog for the guest and toasts the saved name', async () => {
       store.update.mockResolvedValue(undefined);
       open.mockReturnValue({ closed: Promise.resolve(guest('g2', 'Benedikt')) });

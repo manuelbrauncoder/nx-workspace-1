@@ -9,5 +9,6 @@
   "empty": {
     "heading": "No events yet",
     "description": "Create your first event, then invite your guests."
-  }
+  },
+  "demoLimit": "A demo can have one event. To try things out, edit it, or delete it and create a new one."
 }

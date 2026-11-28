@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 import packageJson from '../../../package.json';
 import { apiPrefix } from '../../shared/api.js';
 import { adminAgent, app, signedUpAgent } from '../../test/helpers.js';
+import { demoRouter } from '../demo/demo.routes.js';
 import { eventsRouter } from '../events/events.routes.js';
 import { events } from '../events/events.table.js';
 import { guestsRouter } from '../guests/guests.routes.js';
@@ -92,6 +93,7 @@ describe('docs', () => {
       ...routesOf(`${apiPrefix}/admin/account-invites`, accountInvitesAdminRouter),
       ...routesOf(`${apiPrefix}/auth`, authRouter),
       ...routesOf(`${apiPrefix}/admin`, adminRouter),
+      ...routesOf(`${apiPrefix}/demo`, demoRouter),
       ...routesOf(`${apiPrefix}/events/{id}/guests`, guestsRouter),
       ...routesOf(`${apiPrefix}/events`, eventsRouter),
       ...routesOf(`${apiPrefix}/rsvp`, rsvpRouter),

@@ -27,3 +27,20 @@
 .sign-in__switch {
   margin-top: 1.5rem;
 }
+
+// Below the form and set apart by a line, so it does not read as part of signing in.
+.sign-in__demo {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.sign-in__demo-failure {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+.sign-in__demo-start {
+  width: 100%;
+  margin-top: 1.5rem;
+}

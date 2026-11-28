@@ -158,7 +158,12 @@
         }
 
         @if (_store.mutationState().failure; as failure) {
-          <app-failure-alert [failure]="failure" [heading]="'eventEditor.saveFailed' | t" />
+          <!-- 409 on create: a demo account has its one event already. -->
+          <app-failure-alert
+            [failure]="failure"
+            [heading]="'eventEditor.saveFailed' | t"
+            [message]="_demoLimit(failure) ? ('eventEditor.demoLimit' | t) : undefined"
+          />
         }
         @if (_store.imageMutationState().failure; as failure) {
           @switch (_imageAction()) {

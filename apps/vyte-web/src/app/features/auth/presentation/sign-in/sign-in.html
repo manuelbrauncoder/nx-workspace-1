@@ -35,4 +35,34 @@
   </form>
 
   <p class="sign-in__switch" appUiText="muted">{{ 'signIn.noAccount' | t }}</p>
+
+  @if (_allowDemo) {
+    <section class="sign-in__demo" aria-labelledby="sign-in-demo">
+      <h2 id="sign-in-demo" appUiText="heading">{{ 'signIn.demo.heading' | t }}</h2>
+      <p class="mt-2" appUiText="muted">{{ 'signIn.demo.description' | t }}</p>
+
+      @if (_store.demoState().failure; as failure) {
+        <!-- 409: all demo accounts are taken. -->
+        <app-failure-alert
+          class="sign-in__demo-failure"
+          [failure]="failure"
+          [heading]="'signIn.demo.failed' | t"
+          [headingLevel]="3"
+          [message]="failure.kind === 'conflict' ? ('signIn.demo.full' | t) : undefined"
+        />
+      }
+
+      <button
+        class="sign-in__demo-start"
+        [loading]="_startingDemo()"
+        [loadingLabel]="'signIn.demo.starting' | t"
+        (click)="_startDemo()"
+        appUiButton
+        variant="outline"
+        type="button"
+      >
+        {{ 'signIn.demo.start' | t }}
+      </button>
+    </section>
+  }
 </div>

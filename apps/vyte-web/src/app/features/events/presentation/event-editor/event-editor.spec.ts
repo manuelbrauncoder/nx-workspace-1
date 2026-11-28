@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { Failure } from '@core/failure/failure';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { AsyncState, failed, idle, success } from '@core/state/async-state';
+import { AuthStore } from '@features/auth/public-api';
 import { FormDate } from '@shared/form-controls/form-date/form-date';
 import { FormFiles } from '@shared/form-controls/form-files/form-files';
 import { FormSwitch } from '@shared/form-controls/form-switch/form-switch';
@@ -54,7 +55,9 @@ describe('EventEditor', () => {
 
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
-  async function render(options: { id?: string; event?: VyteEvent; state?: AsyncState } = {}) {
+  async function render(
+    options: { id?: string; event?: VyteEvent; state?: AsyncState; demo?: boolean } = {},
+  ) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -75,6 +78,7 @@ describe('EventEditor', () => {
         },
         { provide: UiToastService, useValue: toast },
         { provide: UiConfirmDialogService, useValue: { confirm } },
+        { provide: AuthStore, useValue: { isDemo: signal(options.demo ?? false) } },
       ],
     });
     await loadI18nScopes(eventEditorI18n);
@@ -359,6 +363,39 @@ describe('EventEditor', () => {
     await settle();
 
     expect(alertText(element)).toContain('Speichern fehlgeschlagen');
+  });
+
+  it('keeps the general text of a 409 for a regular account', async () => {
+    const { element, store } = await render();
+
+    store.mutationState.set(failed(new Failure('conflict', 'Over')));
+    await settle();
+
+    expect(alertText(element)).not.toContain('Im Demo-Zugang');
+  });
+
+  it('explains a 409 on creating as the one event of a demo', async () => {
+    const { element, store } = await render({ demo: true });
+
+    store.mutationState.set(failed(new Failure('conflict', 'A demo account can create 1 event')));
+    await settle();
+
+    expect(alertText(element)).toContain('Speichern fehlgeschlagen');
+    expect(alertText(element)).toContain('Im Demo-Zugang kannst du nur ein Event anlegen.');
+  });
+
+  it('keeps the general text of a 409 when a demo edits its event', async () => {
+    const { element, store } = await render({
+      id: 'e1',
+      event: EVENT,
+      state: success(),
+      demo: true,
+    });
+
+    store.mutationState.set(failed(new Failure('conflict', 'Over')));
+    await settle();
+
+    expect(alertText(element)).not.toContain('Im Demo-Zugang');
   });
 
   it('explains a rejected image upload and that the event is saved', async () => {

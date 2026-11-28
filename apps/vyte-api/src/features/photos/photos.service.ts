@@ -7,6 +7,7 @@ import type { Writable } from 'node:stream';
 import { config } from '../../config/index.js';
 import { newToken } from '../../shared/token.js';
 import { writeZip } from '../../shared/zip.js';
+import { isDemoEvent } from '../demo/demo.service.js';
 import { type Executor, membership, requireUpcoming } from '../events/events.service.js';
 import { events } from '../events/events.table.js';
 import { eventEnd } from '../events/events.time.js';
@@ -107,11 +108,12 @@ async function requireRoom(executor: Executor, uploader: Uploader) {
   if ((await countOf(executor, ownPhotos(uploader))) >= limitOf(uploader)) {
     throw conflict(`At most ${limitOf(uploader)} photos`);
   }
-  if (
-    (await countOf(executor, eq(eventPhotos.eventId, uploader.event.id))) >=
-    config.photos.maxPerEvent
-  ) {
+  const ofEvent = await countOf(executor, eq(eventPhotos.eventId, uploader.event.id));
+  if (ofEvent >= config.photos.maxPerEvent) {
     throw conflict('The event has no room for more photos');
+  }
+  if (ofEvent >= config.demo.maxPhotos && (await isDemoEvent(executor, uploader.event.id))) {
+    throw conflict('The demo event has no room for more photos');
   }
   if (
     uploader.kind === 'stand' &&

@@ -125,7 +125,9 @@ describe('AppConfigService', () => {
       allowSignUp: true,
     });
 
-    await expect(loaded).rejects.toThrow('"allowIndexing" (and "allowSignUp" if set) booleans');
+    await expect(loaded).rejects.toThrow(
+      '"allowIndexing" (and "allowSignUp", "allowDemo" if set) booleans',
+    );
   });
 
   it('allows sign-up when the flag is missing, so older config files stay valid', async () => {
@@ -140,6 +142,36 @@ describe('AppConfigService', () => {
     await loaded;
 
     expect(service.allowSignUp).toBe(true);
+    expect(service.allowDemo).toBe(false);
+  });
+
+  it('reads the demo flag', async () => {
+    const loaded = service.load();
+    backend.expectOne(APP_CONFIG_URL).flush({
+      apiBaseUrl: '/api',
+      environment: 'staging',
+      logLevel: 'info',
+      siteUrl: 'https://example.com',
+      allowIndexing: false,
+      allowDemo: true,
+    });
+    await loaded;
+
+    expect(service.allowDemo).toBe(true);
+  });
+
+  it('rejects a config whose demo flag is not a boolean', async () => {
+    const loaded = service.load();
+    backend.expectOne(APP_CONFIG_URL).flush({
+      apiBaseUrl: '/api',
+      environment: 'staging',
+      logLevel: 'info',
+      siteUrl: 'https://example.com',
+      allowIndexing: false,
+      allowDemo: 'yes',
+    });
+
+    await expect(loaded).rejects.toThrow('"allowSignUp", "allowDemo" if set');
   });
 
   it('rejects a config whose sign-up flag is not a boolean', async () => {
@@ -153,7 +185,7 @@ describe('AppConfigService', () => {
       allowSignUp: 'yes',
     });
 
-    await expect(loaded).rejects.toThrow('"allowSignUp" if set');
+    await expect(loaded).rejects.toThrow('"allowSignUp", "allowDemo" if set');
   });
 
   it('rejects when the config file cannot be loaded', async () => {

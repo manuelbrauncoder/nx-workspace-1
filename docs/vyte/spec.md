@@ -1,6 +1,6 @@
 # vyte: specification
 
-Status: **draft**, still being refined. The API is complete for v1: [apps/vyte-api](../../apps/vyte-api) holds the accounts, the admin, the legal pages (text per language in the database, the start content from a seed), the events, the guest list with its CSV export, the guest links, the team (members, hand-over, editor invites), the save the date and the guest photos, see [vyte-api](../apps/vyte-api.md). The web app is complete for v1 as well: [apps/vyte-web](../../apps/vyte-web) has the app shell, the sign-in, the legal pages `/imprint`, `/privacy`, `/accessibility` and `/cookies` (read from the API, edited by the admin under `/admin/legal`), the start page, the complete API layer, the event pages (list, form, detail), the guest list of the hosts, the guest page `/rsvp/:token`, the team with editor invites (`/events/:id/team`, `/invite/:token`), the save the date (tab `/events/:id/save-the-date`, `/save-the-date/:token`), the photos (`/events/:id/photos`, the photo stand in the tab `/events/:id/photo-stand`, the upload pages `/photos/:token` and `/stand/:token`), the print page with place cards and the stand card (`/events/:id/print`), the admin area with the accounts and the legal pages (tabs "Konten | Rechtsseiten"), the page of an account link and the events in the account menu, see [vyte-web](../apps/vyte-web.md).
+Status: **draft**, still being refined. The API is complete for v1: [apps/vyte-api](../../apps/vyte-api) holds the accounts, the admin, the legal pages (text per language in the database, the start content from a seed), the events, the guest list with its CSV export, the guest links, the team (members, hand-over, editor invites), the save the date, the guest photos and the demo accounts, see [vyte-api](../apps/vyte-api.md). The web app is complete for v1 as well: [apps/vyte-web](../../apps/vyte-web) has the app shell, the sign-in, the legal pages `/imprint`, `/privacy`, `/accessibility` and `/cookies` (read from the API, edited by the admin under `/admin/legal`), the start page, the complete API layer, the event pages (list, form, detail), the guest list of the hosts, the guest page `/rsvp/:token`, the team with editor invites (`/events/:id/team`, `/invite/:token`), the save the date (tab `/events/:id/save-the-date`, `/save-the-date/:token`), the photos (`/events/:id/photos`, the photo stand in the tab `/events/:id/photo-stand`, the upload pages `/photos/:token` and `/stand/:token`), the print page with place cards and the stand card (`/events/:id/print`), the admin area with the accounts and the legal pages (tabs "Konten | Rechtsseiten"), the page of an account link, the events in the account menu, the demo accounts (start on the sign-in page, banner, hints), see [vyte-web](../apps/vyte-web.md).
 
 ## 1. Overview
 
@@ -31,15 +31,18 @@ vyte plans an event and keeps its guest list. The host creates an event, adds th
 
 ## 2. Roles
 
-| Role    | Who                                                                  | Account |
-| ------- | -------------------------------------------------------------------- | ------- |
-| Admin   | Role `admin` of `server-auth`, creates accounts, edits legal pages   | yes     |
-| Owner   | Created the event or took it over, exactly one per event             | yes     |
-| Editor  | Joined through an invite link of the owner                           | yes     |
-| Guest   | Is on the guest list, has a personal link and a photo link           | no      |
-| Visitor | Has the save-the-date link or scans the photo stand, unknown to vyte | no      |
+| Role    | Who                                                                       | Account |
+| ------- | ------------------------------------------------------------------------- | ------- |
+| Admin   | Role `admin` of `server-auth`, creates accounts, edits legal pages        | yes     |
+| Owner   | Created the event or took it over, exactly one per event                  | yes     |
+| Editor  | Joined through an invite link of the owner                                | yes     |
+| Guest   | Is on the guest list, has a personal link and a photo link                | no      |
+| Visitor | Has the save-the-date link or scans the photo stand, unknown to vyte      | no      |
+| Demo    | Started on the sign-in page for a presentation, deleted after `demo.days` | yes     |
 
-Accounts are the shared accounts of `server-auth`. Sign-up is off (`auth.signUpEnabled: false`), accounts come from an account link of an admin (section 4) or from an editor invite. The admin role has no rights on events it is not a member of.
+Accounts are the shared accounts of `server-auth`. Sign-up is off (`auth.signUpEnabled: false`), accounts come from an account link of an admin (section 4), from an editor invite or from a demo start. The admin role has no rights on events it is not a member of.
+
+A demo account is an owner with limits: one event, and no editor invites, no accepting of invites. Section 4 has the details ("Demo account"); everything else in the table applies to it as to any owner.
 
 | Action                                                     | Owner | Editor |                  Guest (own link)                  |
 | ---------------------------------------------------------- | :---: | :----: | :------------------------------------------------: |
@@ -211,6 +214,16 @@ A page that is not created yet answers 404 on the public routes. The seed create
 3. An existing email answers with 409, as at sign-up. An expired or used link shows "Link ungültig" with status 404
 4. The admin sees open account links and revokes them
 
+### Demo account
+
+A demo account lets someone try vyte for a presentation without sign-up. Its rules are in the API ([vyte-api](../apps/vyte-api.md#demo-accounts)) and the web app ([vyte-web](../apps/vyte-web.md)).
+
+1. The sign-in page offers "Ohne Konto ausprobieren" with "Demo starten" while `allowDemo` is set in the web config, which must match `demo.enabled` of the API. The start creates the account, signs in and opens `/events/new`
+2. The account is named "Demo" and has a made-up address the app does not show. Nobody knows its password, so the session of the start is the only way in. Signing out ends the demo for good: the app asks first, then the API deletes the account with everything it created (`DELETE /demo`)
+3. A banner below the header shows until when the demo lasts. After `demo.days` (default 3) the account is deleted with everything it created: events, guests, photos and files, like an admin deletes an account. Expired accounts are deleted at start of the API and then every hour
+4. A demo account is a host with limits: one event (a second one answers 409, deleting the first one makes room for another), no editor invites or accepting of invites (403), at most `demo.maxGuests` guests (default 20) and `demo.maxPhotos` photos (default 30) on its event (409), and no links in the description (they are dropped, their text stays). Guest links, answers, save the date and photos work as for any host
+5. At most `demo.maxActive` (default 50) accounts exist at a time, an expired one counts until it is deleted. While all are taken the start answers 409 and the sign-in page says so. A start while someone is signed in also answers 409. Starts are limited per IP. With `demo.enabled` off, the API answers 403 to every start
+
 ### Event
 
 1. A signed-in user creates an event and becomes its owner. Only the title and the start are required, all-day switches the time fields off
@@ -221,7 +234,7 @@ A page that is not created yet answers 404 on the public routes. The seed create
 
 1. Hosts add a guest with name, allowance of companions and an optional note
 2. Or they paste a list, one name per line (empty lines ignored, up to 100), with one allowance for all. Each name becomes a guest; allowances are adjusted per guest afterwards
-3. Each guest card has "Link kopieren" and, where the device offers it, "Teilen" (Web Share API with the link and a short text, e.g. "Du bist eingeladen: <Titel> am <Datum>". The final wording comes with the design, this example applies until then)
+3. Each guest card has "Link kopieren" and, where the device offers it, "Teilen" (Web Share API with the link and a short text, e.g. "Du bist eingeladen: <Titel> am <Datum>". The final wording comes with the design, this example applies until then). Its menu also has "QR-Code zeigen": a dialog with the personal link as a large QR code, for a guest the host meets in person, who scans it with the camera
 4. "Link erneuern" replaces the token after a confirmation; the old link stops working. For a link that went to the wrong person
 5. "Antwort eintragen" lets a host set answer and companions for a guest who answered in person. The guest can still change it through the link
 6. Editing name, note or allowance never changes the answer. Removing a guest asks first and ends their link
@@ -270,10 +283,11 @@ For hosts, `/events/:id/photos` shows all photos as a grid with the name of the 
 1. On the team page the owner creates an invite link and copies or shares it
 2. The invited person opens `/invite/:token`. The page says who invites them to which event
 3. Signed in: "Einladung annehmen" makes them an editor and opens the event. A member opening the link just gets the event, and the link stays open for the person it was meant for. The editor who used the link lands on the event again, as long as they are a member
-4. Signed out: two ways. "Anmelden" leads to sign-in with `returnUrl` back to the invite. "Konto erstellen" asks for email and password, and optionally a name, right on the page, creates the account, signs in and makes them an editor. The editor invite is the only way besides the admin link to get an account
+4. Signed out: two ways. "Anmelden" leads to sign-in with `returnUrl` back to the invite. "Konto erstellen" asks for email and password, and optionally a name, right on the page, creates the account, signs in and makes them an editor. Apart from the admin link and the demo start, the editor invite is the only way to get an account
 5. The owner sees editors and open invites, removes editors and revokes open invites
 6. The owner hands the event to an editor after a confirmation, while the event is upcoming: that editor becomes owner, the old owner becomes editor
 7. An editor can leave an event, also after it is over; it then disappears from their list
+8. A demo account cannot accept an invite (403) and cannot create one (403), see [Demo account](#demo-account)
 
 ### Past events
 
@@ -290,6 +304,8 @@ For hosts, `/events/:id/photos` shows all photos as a grid with the name of the 
 ### Deleting an account
 
 `vyte-api` registers an `onUserDeleted()` hook. It runs in the transaction that deletes the account: it locks every event the user is a member of and deletes the events the user owns, with their guests, members and invites. Their images are removed after the commit. Memberships as editor go with the cascade. If the hook fails, the deletion is rolled back and the account stays. The account page tells an owner to hand over events first.
+
+Demo accounts are deleted the same way once `demo.days` have passed, see [Demo account](#demo-account).
 
 ## 5. Guest list overview
 
@@ -323,6 +339,16 @@ Routes under `/api/v1` like `dartomat-api`, `/health` and `/docs` at the root. A
 | `POST /auth/account-invites/{token}` | public | `{ email, password, name? }` (without a name the account takes the one of the link), creates the account and signs in, `{ user }`. 409 for a taken email |
 
 Creating the account reuses `hashPassword()`, `insertUser()` and `startSession()` of `server-auth`: the password is hashed first, then the user is inserted and the link marked used in one transaction with the link locked. Both ignore `auth.signUpEnabled`.
+
+### Demo accounts (`vyte-api`)
+
+| Method and path | Who     | Content                                                                                                                                                                              |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /demo`    | public  | 201, `{ user, demo }`: creates the demo account and signs it in. 403 while `demo.enabled` is off, 409 while `demo.maxActive` demo accounts exist or someone is signed in, 429 per IP |
+| `GET /demo`     | session | `{ demo }`: `{ expiresAt }` for a demo account, `null` for a regular one                                                                                                             |
+| `DELETE /demo`  | session | 204: signs out and deletes the demo account with everything it created. 403 for a regular account                                                                                    |
+
+A demo account cannot create an editor invite or accept one (403). The rules are in [Demo account](#demo-account).
 
 ### Events (session required)
 
@@ -453,7 +479,7 @@ Built like `angular-base`: SSR, app shell with header and footer, sign-in of the
 | `/admin/users`                                       | `admin`         | `adminGuard` | Accounts, open account links, "Konto anlegen", tabs to the legal pages                                                                                                      |
 | `/admin/legal`                                       | `legal-editor`  | `adminGuard` | Legal pages with the time of the last change, edit or create each one                                                                                                       |
 | `/admin/legal/:page`                                 | `legal-editor`  | `adminGuard` | Editor of one legal page: German and English as rich text, save, view                                                                                                       |
-| `/sign-in`                                           | `auth`          | `guestGuard` | from `angular-base`                                                                                                                                                         |
+| `/sign-in`                                           | `auth`          | `guestGuard` | from `angular-base`, plus "Demo starten" while `allowDemo` is set, then `/events/new`                                                                                       |
 | `/imprint`, `/privacy`, `/accessibility`, `/cookies` | `legal`         | –            | The legal pages from the API, in the language of the page                                                                                                                   |
 
 - `/` is the only page in the sitemap; every other route has `index: false`
@@ -504,6 +530,7 @@ Direction **Konfetti**: bright, cheerful and clear, a little playful but not lou
 - Photo stand: the device cookie is a random id, set once by `POST /stand/{token}/device`, http-only, `SameSite=Lax`, path `/api/v1/stand`, 30 days, `Secure` where the session cookie is. It is needed for the upload limit and to show own photos, so it is strictly necessary and needs no consent banner. Clearing it gets a new allowance, which `photos.maxPerEvent` and the rate limit cap
 - Photos show people: they are personal data, a section in the privacy policy, deleted with the event. `processImage()` drops EXIF and GPS. Hidden photos are not in the ZIP
 - Cookies (`/cookies`, editable like the other legal pages): the session cookie `__Host-sid` (sign-in, seven days), the device cookie `vyte_stand_device` of the photo stand (30 days), the language cookie `lang` (one year, only after a change), and the colour scheme in the local storage of the browser, which never leaves it. No analytics, advertising or third-party cookies, so no banner. The page names these; a change of the cookies changes the page too
+- Demo accounts: the start is limited per IP and answers 403 before the limit counts while the demo is off. The account has a made-up address that the app does not show. It and all its data are deleted after `demo.days` or when it signs out, see [Demo account](#demo-account). Anyone can be a host through it, so its event has small limits for guests and photos (storage, processing of photos) and its description keeps no links (no phishing on public pages under the domain of vyte). Nothing else changes for them: no new cookie, the session is the same
 - Storage: 1000 photos of about 0.5 MB as WebP make about 500 MB per event at most, on `/mnt/data/vyte-api`
 
 ## 9. Technical frame
@@ -514,8 +541,9 @@ Direction **Konfetti**: bright, cheerful and clear, a little playful but not lou
 | Tags                  | `type:app` / `type:api-app` / `type:contract`, each with `scope:vyte`                                                                                                                                                                                                                                                        |
 | Libs                  | web: `core`, `ui`, `styles`, `contracts`, `vyte-contracts`; API: `server-core`, `server-auth`, `contracts`, `vyte-contracts`                                                                                                                                                                                                 |
 | Shared change         | account links in `server-auth` and `contracts` (table, service, routes, OpenAPI, tests). `db:generate` of every API app and of `server-auth`. Released as a feature of the other API apps too, which only gain the table                                                                                                     |
-| Config                | `auth.signUpEnabled: false`, `photos.*` (section 3) and own rate limits for the token routes through `extendConfig()`                                                                                                                                                                                                        |
+| Config                | `auth.signUpEnabled: false`, `photos.*` (section 3), `demo.*` (section 4) and own rate limits for the token routes and the demo start through `extendConfig()`                                                                                                                                                               |
 | Shared change, images | `processImage()` of `server-core` gets an optional maximum width and height, the photos use `photos.maxImageWidth` on both sides                                                                                                                                                                                             |
+| Shared change, demo   | `allowDemo` in `AppConfig` of `core` (must match `demo.enabled`). `deleteUserAccount()` in `server-auth`, which the admin delete uses too. `db:generate` of `vyte-api` only, table `demo_accounts`                                                                                                                           |
 | Shared change, QR     | `UiQrCode` in `ui` with a QR library (e.g. `qrcode`), entry on the showcase page                                                                                                                                                                                                                                             |
 | Dependencies          | none for the photos: no ZIP library. The archive is written by `apps/vyte-api/src/shared/zip.ts` (store-only, CRC-32 from `node:zlib`, no ZIP64), so `package.json` gets no new package                                                                                                                                      |
 | Ports                 | API 3300, web 4300, so all products run side by side                                                                                                                                                                                                                                                                         |
@@ -531,32 +559,33 @@ Reference projects: `express-api-base` for the API with auth and images, `angula
 
 ## 10. Decisions
 
-| Question             | Decision                                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Invitation of guests | one personal link per guest, no account                                                                                                     |
-| Collaboration        | invite link of the owner, role editor; owner keeps deleting and the team                                                                    |
-| Sending links        | copy or share, no email                                                                                                                     |
-| Companions           | a number only, no names                                                                                                                     |
-| Couples and families | one guest with an allowance, one answer                                                                                                     |
-| Adding guests        | one by one or as a pasted list                                                                                                              |
-| Answers by hosts     | allowed, marked "Von euch eingetragen"                                                                                                      |
-| Questions to guests  | only the message, with a hint about food wishes                                                                                             |
-| All-day events       | switch `allDay`, dates only                                                                                                                 |
-| Location             | text plus a link to OpenStreetMap, no embedded map                                                                                          |
-| Images               | up to 6, ordered, the first is the cover, the rest a gallery                                                                                |
-| After the event      | archive, read-only, guest links say it is over, nothing deleted automatically                                                               |
-| Ownership            | the owner can hand the event to an editor                                                                                                   |
-| Sign-up              | closed; admin creates an account by name and shares a link, the person sets email and password. An editor invite can also create an account |
-| Export               | CSV in v1                                                                                                                                   |
-| Save the date        | one link per event, no names, can be turned off and renewed                                                                                 |
-| Guest photos         | optional, 6 per guest by default, config of the API                                                                                         |
-| Place card QR        | its own photo link per guest, separate from the invitation link                                                                             |
-| Without fixed seats  | a photo stand with one shared QR code, anonymous with an optional name, 6 per device                                                        |
-| Who sees photos      | hosts all of them, a guest or device only its own                                                                                           |
-| Look                 | Konfetti: yellow ground, ink borders, blue primary, Unbounded and DM Sans (see 7)                                                           |
-| Account links        | valid 7 days, no renewing: the admin revokes a link and creates a new one                                                                   |
-| Share text           | comes with the design, until then "Du bist eingeladen: <Titel> am <Datum>"                                                                  |
-| Domain               | `vyte.manuel-braun.net` for web and API, the API under `/api/`                                                                              |
+| Question             | Decision                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invitation of guests | one personal link per guest, no account                                                                                                                             |
+| Collaboration        | invite link of the owner, role editor; owner keeps deleting and the team                                                                                            |
+| Sending links        | copy or share, no email                                                                                                                                             |
+| Companions           | a number only, no names                                                                                                                                             |
+| Couples and families | one guest with an allowance, one answer                                                                                                                             |
+| Adding guests        | one by one or as a pasted list                                                                                                                                      |
+| Answers by hosts     | allowed, marked "Von euch eingetragen"                                                                                                                              |
+| Questions to guests  | only the message, with a hint about food wishes                                                                                                                     |
+| All-day events       | switch `allDay`, dates only                                                                                                                                         |
+| Location             | text plus a link to OpenStreetMap, no embedded map                                                                                                                  |
+| Images               | up to 6, ordered, the first is the cover, the rest a gallery                                                                                                        |
+| After the event      | archive, read-only, guest links say it is over, nothing deleted automatically                                                                                       |
+| Ownership            | the owner can hand the event to an editor                                                                                                                           |
+| Sign-up              | closed; admin creates an account by name and shares a link, the person sets email and password. An editor invite can also create an account                         |
+| Demo                 | for presentations: a demo account without password, one event, no invites, deleted after `demo.days`. Off unless `demo.enabled`, at most `demo.maxActive` at a time |
+| Export               | CSV in v1                                                                                                                                                           |
+| Save the date        | one link per event, no names, can be turned off and renewed                                                                                                         |
+| Guest photos         | optional, 6 per guest by default, config of the API                                                                                                                 |
+| Place card QR        | its own photo link per guest, separate from the invitation link                                                                                                     |
+| Without fixed seats  | a photo stand with one shared QR code, anonymous with an optional name, 6 per device                                                                                |
+| Who sees photos      | hosts all of them, a guest or device only its own                                                                                                                   |
+| Look                 | Konfetti: yellow ground, ink borders, blue primary, Unbounded and DM Sans (see 7)                                                                                   |
+| Account links        | valid 7 days, no renewing: the admin revokes a link and creates a new one                                                                                           |
+| Share text           | comes with the design, until then "Du bist eingeladen: <Titel> am <Datum>"                                                                                          |
+| Domain               | `vyte.manuel-braun.net` for web and API, the API under `/api/`                                                                                                      |
 
 ## 11. Open questions
 

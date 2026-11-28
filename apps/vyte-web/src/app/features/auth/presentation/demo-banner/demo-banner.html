@@ -1,0 +1,7 @@
+@if (_store.demo(); as demo) {
+  <aside class="demo-banner" [attr.aria-label]="'auth.demo.label' | t">
+    <p class="demo-banner__text page-container">
+      {{ 'auth.demo.banner' | t: { date: (demo.expiresAt | localDate: 'dateTime') } }}
+    </p>
+  </aside>
+}

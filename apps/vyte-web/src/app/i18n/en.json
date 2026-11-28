@@ -13,7 +13,14 @@
     "signedOut": "You are signed out",
     "signOutFailed": "Signing out failed",
     "events": "Events",
-    "admin": "Manage accounts"
+    "admin": "Manage accounts",
+    "demo": {
+      "label": "Demo",
+      "banner": "Demo: everything you create will be deleted on {{ date }}.",
+      "signOutHeading": "End the demo?",
+      "signOutDescription": "Once you sign out, you cannot get back into the demo. It is deleted with everything you created.",
+      "signOutConfirm": "Sign out"
+    }
   },
   "layout": {
     "legalNavigation": "Legal",

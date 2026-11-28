@@ -1,0 +1,22 @@
+// As large as the dialog allows on a phone, so a camera reads it from arm's length; the code
+// brings its own white ground and quiet zone.
+.guest-qr-dialog__code {
+  width: 100%;
+  max-width: 18rem;
+  margin-inline: auto;
+}
+
+.guest-qr-dialog__link {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+  // the token is one long word, it must not widen the dialog on a narrow screen
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.guest-qr-dialog__link-label {
+  display: block;
+  color: var(--foreground);
+  font-weight: 500;
+}

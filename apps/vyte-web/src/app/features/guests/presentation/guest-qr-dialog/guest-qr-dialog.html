@@ -1,0 +1,20 @@
+<app-ui-dialog
+  [heading]="'guestList.qr.heading' | t: { name: _data.name }"
+  [description]="'guestList.qr.description' | t: { name: _data.name }"
+>
+  <app-ui-qr-code
+    class="guest-qr-dialog__code"
+    [value]="_data.url"
+    [label]="'guestList.qr.label' | t: { name: _data.name }"
+  />
+  <!-- The same address as text: for screen readers and for a guest who cannot scan. -->
+  <p class="guest-qr-dialog__link">
+    <span class="guest-qr-dialog__link-label">{{ 'guestList.qr.link' | t }}</span>
+    {{ _data.url }}
+  </p>
+  <div appUiDialogFooter>
+    <button (click)="_dialogRef.close()" appUiButton variant="outline" type="button">
+      {{ 'common.close' | t }}
+    </button>
+  </div>
+</app-ui-dialog>
