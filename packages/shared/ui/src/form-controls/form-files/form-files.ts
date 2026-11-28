@@ -1,14 +1,18 @@
 import { _IdGenerator } from '@angular/cdk/a11y';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormValueControl } from '@angular/forms/signals';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -66,6 +70,9 @@ export class FormFiles implements FormValueControl<File[]> {
   readonly touch = output<void>();
 
   private readonly _i18n = inject(I18nService);
+  private readonly _injector = inject(Injector);
+  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _fileInput = viewChild.required<ElementRef<HTMLInputElement>>('control');
   private readonly _id = inject(_IdGenerator).getId('form-files-');
   private readonly _errorMessages = computed(() =>
     visibleErrorMessages(this.errors(), this.touched()),
@@ -188,7 +195,20 @@ export class FormFiles implements FormValueControl<File[]> {
   }
 
   private _remove(file: File): void {
+    const index = this.value().indexOf(file);
     this._rejections.set([]);
     this.value.update((existing) => existing.filter((candidate) => candidate !== file));
+    // The remove button goes with its tile. The focus moves to the one that took its place, to
+    // the one before at the end of the list, and to the file input once the list is empty.
+    afterNextRender(
+      () => {
+        const buttons = this._host.nativeElement.querySelectorAll<HTMLButtonElement>(
+          '.form-files__list button',
+        );
+        const next = buttons[Math.min(index, buttons.length - 1)];
+        (next ?? this._fileInput().nativeElement).focus();
+      },
+      { injector: this._injector },
+    );
   }
 }

@@ -9,6 +9,21 @@
   }
 }
 
+// Small to look at, 44px to hit: the invisible area around it belongs to the button.
+.ui-attachment__remove {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+  }
+}
+
 .ui-attachment__remove:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;

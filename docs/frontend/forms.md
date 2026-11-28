@@ -196,7 +196,7 @@ A drop zone. Files are dropped onto it or chosen through the file dialog, which 
 - `maxFiles` (default 10) is how many files the control holds. Once reached, the zone is locked until a file is removed
 - `accept` is a list of MIME types, empty allows every type. `maxFileSize` is in bytes
 - A file of the wrong type, one that is too large and files beyond `maxFiles` are left out, a message below the zone says why. These are not form errors: the value never contains such a file
-- Chosen files are listed as `app-ui-attachment` tiles with name, size and a remove button, images with a preview
+- Chosen files are listed as `app-ui-attachment` tiles with name, size and a remove button, images with a preview. After a removal the focus moves to the remove button that took its place, at the end of the list to the one before, and to the file input once the list is empty
 
 ### `FormDate`
 

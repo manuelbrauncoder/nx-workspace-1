@@ -111,6 +111,28 @@ describe('FormFiles', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:a.png');
   });
 
+  it('keeps the focus in the control while files are removed', async () => {
+    const { element, fixture, input, choose } = await render();
+    document.body.append(element);
+    await choose(file('a.png'), file('b.png'), file('c.png'));
+    const button = (name: string) =>
+      element.querySelector<HTMLButtonElement>(`button[aria-label="Entfernen: ${name}"]`)!;
+    const remove = async (name: string) => {
+      button(name).click();
+      await fixture.whenStable();
+    };
+
+    await remove('b.png');
+    expect(document.activeElement).toBe(button('c.png'));
+
+    await remove('c.png');
+    expect(document.activeElement).toBe(button('a.png'));
+
+    await remove('a.png');
+    expect(document.activeElement).toBe(input);
+    element.remove();
+  });
+
   it('takes nothing while disabled', async () => {
     const { input, drop, names } = await render({ disabled: true });
 

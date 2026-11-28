@@ -260,6 +260,7 @@ A file or an image as a tile. Import `UiAttachmentImports`.
 | `state`                    | `done` (default), `idle`, `uploading`, `processing`, `error`                  |
 
 - The link and the remove button have no visible text, so `linkLabel` and `removeLabel` are needed whenever they are shown
+- The remove button looks small and takes taps on 44 × 44px around its center
 - `appUiAttachmentGroup` lays tiles out in a row that scrolls sideways. Give it `role="list"` and the tiles `role="listitem"`
 - To let the user choose files, use `app-form-files`, see [Forms](forms.md#formfiles)
 
