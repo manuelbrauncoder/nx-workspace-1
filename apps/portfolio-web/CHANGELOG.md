@@ -1,3 +1,10 @@
+## 2.13.0 (2026-11-29)
+
+### 🚀 Features
+
+- **portfolio-api:** keep only known sources of a referrer ([3149ff6](https://github.com/manuelbrauncoder/nx-workspace-1/commit/3149ff6))
+- **portfolio-web:** analytics page and page view tracker ([dea0a6c](https://github.com/manuelbrauncoder/nx-workspace-1/commit/dea0a6c))
+
 ## 2.12.0 (2026-11-28)
 
 ### 🚀 Features

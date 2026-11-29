@@ -1,3 +1,10 @@
+## 3.4.0 (2026-11-29)
+
+### 🚀 Features
+
+- **portfolio-api:** keep only known sources of a referrer ([3149ff6](https://github.com/manuelbrauncoder/nx-workspace-1/commit/3149ff6))
+- **portfolio-api:** own page view counter without cookies ([f772f33](https://github.com/manuelbrauncoder/nx-workspace-1/commit/f772f33))
+
 ## 3.3.0 (2026-11-24)
 
 ### 🚀 Features
