@@ -1,7 +1,7 @@
 {
   "title": "Administration",
   "heading": "Administration",
-  "lead": "Accounts, messages from the contact form and the content of the start page.",
+  "lead": "Accounts, messages from the contact form, analytics and the content of the start page.",
   "loading": "Loading the overview",
   "loadFailed": "The overview could not be loaded",
   "users": {
@@ -13,6 +13,11 @@
     "heading": "Messages",
     "count": "{{ count }} messages, {{ unread }} of them unread",
     "open": "Read messages"
+  },
+  "analytics": {
+    "heading": "Analytics",
+    "description": "Page views, referrers and sources of visits, counted without cookies",
+    "open": "View analytics"
   },
   "portfolio": {
     "heading": "Start page",

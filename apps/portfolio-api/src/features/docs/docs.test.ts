@@ -1,5 +1,6 @@
 import { userSchema } from '@contracts/auth';
 import { noteImageSchema, noteSchema } from '@contracts/notes';
+import { analyticsSummarySchema } from '@portfolio/contracts/analytics';
 import { contactMessageSchema } from '@portfolio/contracts/contact';
 import { legalPagesSchema } from '@portfolio/contracts/legal';
 import { mediaSchema } from '@portfolio/contracts/media';
@@ -18,6 +19,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import packageJson from '../../../package.json';
 import { adminAgent, app, signedUpAgent } from '../../test/helpers.js';
+import { analyticsRouter } from '../analytics/analytics.routes.js';
 import { contactRouter } from '../contact/contact.routes.js';
 import { legalRouter } from '../legal/legal.routes.js';
 import { seedLegal } from '../legal/legal.seed.js';
@@ -66,6 +68,7 @@ describe('docs', () => {
       ...routesOf('/api/v1/media', mediaRouter),
       ...routesOf('/api/v1/contact', contactRouter),
       ...routesOf('/api/v1/legal', legalRouter),
+      ...routesOf('/api/v1/analytics', analyticsRouter),
     ];
 
     expect(documented.sort()).toEqual(implemented.sort());
@@ -127,6 +130,19 @@ describe('docs', () => {
       .expect(204);
     const inbox = await admin.get('/api/v1/contact/messages').expect(200);
     expect(contactMessageSchema.strict().safeParse(inbox.body.messages[0]).error).toBeUndefined();
+  });
+
+  it('documents the analytics summary the API really returns', async () => {
+    await request(app)
+      .post('/api/v1/analytics/page-views')
+      .set('User-Agent', 'Mozilla/5.0 (iPhone) Mobile')
+      .send({ path: '/', entry: true, referrer: 'www.google.com', ref: 'cv', lang: 'en' })
+      .expect(204);
+
+    const admin = await adminAgent();
+    const res = await admin.get('/api/v1/analytics/summary?days=7').expect(200);
+    expect(analyticsSummarySchema.strict().safeParse(res.body.summary).error).toBeUndefined();
+    expect(res.body.summary.refs).toHaveLength(1);
   });
 
   it('documents the legal pages the API really returns', async () => {

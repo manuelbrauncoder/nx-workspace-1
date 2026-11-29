@@ -57,6 +57,13 @@
       "when": 1795244493640,
       "tag": "0007_hero_role_settings_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795977295686,
+      "tag": "0008_page_view_counts",
+      "breakpoints": true
     }
   ]
 }

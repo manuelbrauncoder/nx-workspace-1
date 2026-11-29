@@ -7,7 +7,7 @@ Configuration comes from two places:
 
 This split lets the JSON file live on the server as a plain mounted file, while secrets come from the stack's environment.
 
-The shared keys of every API app are described in [Configuration](../../backend/configuration.md). This page lists the whole file of `portfolio-api`, including its own keys (`publicUrl`, `rateLimit.contact*`, `mail`, `uploads.maxImagesPerNote`, Env `SMTP_PASSWORD`), which [`src/config/index.ts`](../../../apps/portfolio-api/src/config/index.ts) adds with `extendConfig()`.
+The shared keys of every API app are described in [Configuration](../../backend/configuration.md). This page lists the whole file of `portfolio-api`, including its own keys (`publicUrl`, `rateLimit.contact*`, `rateLimit.pageViews*`, `analytics`, `mail`, `uploads.maxImagesPerNote`, Env `SMTP_PASSWORD`), which [`src/config/index.ts`](../../../apps/portfolio-api/src/config/index.ts) adds with `extendConfig()`.
 
 Both are loaded and validated once at startup. If a value is missing or invalid, the process prints what is wrong and exits. The rest of the code imports the typed `config` object and never reads `process.env` itself.
 
@@ -29,36 +29,42 @@ Local development uses [`config/development.json`](../../../apps/portfolio-api/c
 
 To try settings without committing them, such as `mail.enabled: true` for a real mail, copy `development.json` to `config/development.local.json` (ignored by git) and set `CONFIG_PATH=config/development.local.json` in `.env`.
 
-| Setting                          | Type              | Meaning                                                                              |
-| -------------------------------- | ----------------- | ------------------------------------------------------------------------------------ |
-| `port`                           | number            | Port the API listens on                                                              |
-| `logLevel`                       | string            | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                       |
-| `trustProxy`                     | boolean or number | Express "trust proxy". `false` locally, `1` behind one reverse proxy such as Traefik |
-| `publicUrl`                      | string            | Where clients reach this API, e.g. `https://api.example.com`. Base of image URLs     |
-| `cors.origins`                   | string[]          | Frontend origins allowed to call the API, e.g. `https://app.example.com`             |
-| `session.cookieName`             | string            | Name of the session cookie                                                           |
-| `session.maxAgeDays`             | number            | Lifetime of a session                                                                |
-| `session.secureCookie`           | boolean           | Send the cookie over HTTPS only. `false` locally, `true` in production               |
-| `rateLimit.authWindowMinutes`    | number            | Time window for the sign-up/sign-in rate limit                                       |
-| `rateLimit.authMaxRequests`      | number            | Allowed sign-up/sign-in requests per IP in that window                               |
-| `rateLimit.contactWindowMinutes` | number            | Time window for the contact form rate limit                                          |
-| `rateLimit.contactMaxRequests`   | number            | Allowed contact messages per IP in that window                                       |
-| `auth.signUpEnabled`             | boolean           | Open `POST /auth/sign-up`. `false` in production: only the admin and existing users  |
-| `admin.email`                    | string            | Email of the first admin, created at startup while no admin exists                   |
-| `admin.password`                 | string            | Its password, 8 to 128 characters (16 in production). See the note below             |
-| `docs.enabled`                   | boolean           | Serve the API reference under `/docs`                                                |
-| `mail.enabled`                   | boolean           | Send mails. `false` locally and in tests: nothing leaves the process                 |
-| `mail.host`, `mail.port`         | string, number    | SMTP server                                                                          |
-| `mail.secure`                    | boolean           | `true` for TLS from the start (port 465), `false` for STARTTLS (port 587, default)   |
-| `mail.user`                      | string            | SMTP login; the password is `SMTP_PASSWORD`                                          |
-| `mail.from`                      | string            | Sender, e.g. `Portfolio <api@example.com>`                                           |
-| `mail.to`                        | string            | Where contact messages are forwarded                                                 |
-| `uploads.dir`                    | string            | Folder for image files, relative to the working directory or absolute                |
-| `uploads.maxFileSizeMb`          | number            | Maximum size of one uploaded file                                                    |
-| `uploads.maxImagesPerNote`       | number            | Maximum number of images per note                                                    |
-| `uploads.maxImageWidth`          | number            | Wider images are scaled down to this width in pixels                                 |
+| Setting                            | Type              | Meaning                                                                                                   |
+| ---------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `port`                             | number            | Port the API listens on                                                                                   |
+| `logLevel`                         | string            | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                                            |
+| `trustProxy`                       | boolean or number | Express "trust proxy". `false` locally, `1` behind one reverse proxy such as Traefik                      |
+| `publicUrl`                        | string            | Where clients reach this API, e.g. `https://api.example.com`. Base of image URLs                          |
+| `cors.origins`                     | string[]          | Frontend origins allowed to call the API, e.g. `https://app.example.com`                                  |
+| `session.cookieName`               | string            | Name of the session cookie                                                                                |
+| `session.maxAgeDays`               | number            | Lifetime of a session                                                                                     |
+| `session.secureCookie`             | boolean           | Send the cookie over HTTPS only. `false` locally, `true` in production                                    |
+| `rateLimit.authWindowMinutes`      | number            | Time window for the sign-up/sign-in rate limit                                                            |
+| `rateLimit.authMaxRequests`        | number            | Allowed sign-up/sign-in requests per IP in that window                                                    |
+| `rateLimit.contactWindowMinutes`   | number            | Time window for the contact form rate limit                                                               |
+| `rateLimit.contactMaxRequests`     | number            | Allowed contact messages per IP in that window                                                            |
+| `rateLimit.pageViewsWindowMinutes` | number            | Time window for the page view counter. Default `15`                                                       |
+| `rateLimit.pageViewsMaxRequests`   | number            | Allowed page views per IP in that window. Default `300`                                                   |
+| `auth.signUpEnabled`               | boolean           | Open `POST /auth/sign-up`. `false` in production: only the admin and existing users                       |
+| `admin.email`                      | string            | Email of the first admin, created at startup while no admin exists                                        |
+| `admin.password`                   | string            | Its password, 8 to 128 characters (16 in production). See the note below                                  |
+| `docs.enabled`                     | boolean           | Serve the API reference under `/docs`                                                                     |
+| `mail.enabled`                     | boolean           | Send mails. `false` locally and in tests: nothing leaves the process                                      |
+| `mail.host`, `mail.port`           | string, number    | SMTP server                                                                                               |
+| `mail.secure`                      | boolean           | `true` for TLS from the start (port 465), `false` for STARTTLS (port 587, default)                        |
+| `mail.user`                        | string            | SMTP login; the password is `SMTP_PASSWORD`                                                               |
+| `mail.from`                        | string            | Sender, e.g. `Portfolio <api@example.com>`                                                                |
+| `mail.to`                          | string            | Where contact messages are forwarded                                                                      |
+| `uploads.dir`                      | string            | Folder for image files, relative to the working directory or absolute                                     |
+| `uploads.maxFileSizeMb`            | number            | Maximum size of one uploaded file                                                                         |
+| `uploads.maxImagesPerNote`         | number            | Maximum number of images per note                                                                         |
+| `uploads.maxImageWidth`            | number            | Wider images are scaled down to this width in pixels                                                      |
+| `analytics.timeZone`               | string            | Time zone of the day a page view counts for. Default `Europe/Berlin`                                      |
+| `analytics.maxRowsPerDay`          | number            | New combinations of a day before referrer and ref are dropped. Default `5000`                             |
+| `analytics.retentionDays`          | number            | Days older than this are deleted, at least 366. Default `400`                                             |
+| `analytics.geoipDatabase`          | string, optional  | Path of a country database (MMDB). Without it the country stays unknown, see [Analytics](../analytics.md) |
 
-Every setting is required; there are no hidden defaults.
+Every setting is required, except `rateLimit.pageViews*` and `analytics`: they were added later and have defaults, so the file of a running deployment stays valid.
 
 ### The admin password
 

@@ -4,6 +4,7 @@ import { sessionMiddleware } from '@server/auth/auth.session';
 import { onUserDeleted } from '@server/auth/user-deletion';
 import { createServer } from '@server/core/server';
 import packageJson from '../package.json';
+import { analyticsRouter } from './features/analytics/analytics.routes.js';
 import { contactRouter } from './features/contact/contact.routes.js';
 import { buildDocs } from './features/docs/docs.document.js';
 import { legalRouter } from './features/legal/legal.routes.js';
@@ -27,8 +28,11 @@ export function createApp() {
       '/media': mediaRouter,
       '/contact': contactRouter,
       '/legal': legalRouter,
+      '/analytics': analyticsRouter,
     },
     docs: buildDocs,
+    // a request on every page change of every visitor; the log would keep their IP addresses
+    unloggedPaths: [`${apiPrefix}/analytics/page-views`],
     // Kept up to date by `nx release`, reported by /health.
     version: packageJson.version,
   });

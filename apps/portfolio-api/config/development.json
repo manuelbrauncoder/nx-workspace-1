@@ -15,7 +15,9 @@
     "authWindowMinutes": 15,
     "authMaxRequests": 20,
     "contactWindowMinutes": 60,
-    "contactMaxRequests": 20
+    "contactMaxRequests": 20,
+    "pageViewsWindowMinutes": 15,
+    "pageViewsMaxRequests": 300
   },
   "auth": {
     "signUpEnabled": true
@@ -41,5 +43,10 @@
     "maxFileSizeMb": 10,
     "maxImagesPerNote": 10,
     "maxImageWidth": 2000
+  },
+  "analytics": {
+    "timeZone": "Europe/Berlin",
+    "maxRowsPerDay": 5000,
+    "retentionDays": 400
   }
 }

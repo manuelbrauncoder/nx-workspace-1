@@ -1,7 +1,7 @@
 {
   "title": "Administration",
   "heading": "Administration",
-  "lead": "Konten, Nachrichten aus dem Kontaktformular und die Inhalte der Startseite.",
+  "lead": "Konten, Nachrichten aus dem Kontaktformular, die Statistik und die Inhalte der Startseite.",
   "loading": "Übersicht wird geladen",
   "loadFailed": "Die Übersicht konnte nicht geladen werden",
   "users": {
@@ -13,6 +13,11 @@
     "heading": "Nachrichten",
     "count": "{{ count }} Nachrichten, davon {{ unread }} ungelesen",
     "open": "Nachrichten lesen"
+  },
+  "analytics": {
+    "heading": "Statistik",
+    "description": "Seitenaufrufe, Herkunft und Quellen der Besuche, ohne Cookies gezählt",
+    "open": "Statistik ansehen"
   },
   "portfolio": {
     "heading": "Startseite",

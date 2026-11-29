@@ -1,0 +1,83 @@
+@use 'styles/abstracts' as *;
+
+:host {
+  display: block;
+}
+
+// four options share the width up to a comfortable size, each 44 px high to tap
+.analytics-overview__range {
+  display: block;
+  max-width: 32rem;
+  margin-top: 1.5rem;
+  --ui-toggle-group-item-height: 2.75rem;
+}
+
+.analytics-overview__body {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+// one below the other on a phone, so long numbers keep their room
+.analytics-overview__totals {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+
+  @include up(sm) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.analytics-overview__total {
+  padding: 1rem 1.25rem;
+}
+
+.analytics-overview__total-hint {
+  display: block;
+}
+
+.analytics-overview__total-value {
+  min-width: 0;
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-overview__chart,
+.analytics-overview__audience {
+  margin-top: 1rem;
+}
+
+// a step further away: a setting, not part of the numbers above
+.analytics-overview__device {
+  margin-top: 2rem;
+}
+
+.analytics-overview__grid {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include up(md) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.analytics-overview__audience-bars {
+  display: grid;
+  gap: 1.5rem;
+
+  @include up(md) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+// the pressed state shows on screen too, not only for screen readers: filled like a selected
+// option of a toggle group, with a check mark
+.analytics-overview__device-toggle[aria-pressed='true'] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}

@@ -1,0 +1,66 @@
+<figure class="daily-chart">
+  <figcaption class="daily-chart__caption" appUiText="muted">
+    <span>
+      {{ (byMonth() ? 'analyticsOverview.chart.byMonth' : 'analyticsOverview.chart.byDay') | t }}
+    </span>
+    <span class="daily-chart__peak">
+      {{ 'analyticsOverview.chart.peak' | t: { count: (_peak() | localNumber) } }}
+    </span>
+  </figcaption>
+
+  <!-- The table below carries the numbers, the bars only show their shape. -->
+  <div class="daily-chart__plot" aria-hidden="true">
+    <div class="daily-chart__bars">
+      @for (bucket of _buckets(); track bucket.key) {
+        <span
+          class="daily-chart__column"
+          [title]="bucket.label + ': ' + (bucket.views | localNumber)"
+        >
+          <span class="daily-chart__bar" [style.height.%]="bucket.share"></span>
+        </span>
+      }
+    </div>
+    @if (_buckets().length > 0) {
+      <div class="daily-chart__axis" appUiText="muted">
+        <span>{{ _buckets()[0].label }}</span>
+        <span>{{ _buckets()[_buckets().length - 1].label }}</span>
+      </div>
+    }
+  </div>
+
+  <details class="daily-chart__details">
+    <summary class="daily-chart__summary">
+      <app-ui-icon class="daily-chart__chevron" name="chevronDown" />
+      {{ 'analyticsOverview.chart.showTable' | t }}
+    </summary>
+    <!-- Scrolls with many rows, so it has to be reachable by keyboard. -->
+    <div
+      class="daily-chart__table-wrapper"
+      [attr.aria-label]="
+        (byMonth() ? 'analyticsOverview.chart.byMonth' : 'analyticsOverview.chart.byDay') | t
+      "
+      role="region"
+      tabindex="0"
+    >
+      <table class="daily-chart__table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'analyticsOverview.chart.period' | t }}</th>
+            <th scope="col">{{ 'analyticsOverview.totals.views' | t }}</th>
+            <th scope="col">{{ 'analyticsOverview.totals.visits' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- newest first, the most recent days are what one looks for -->
+          @for (bucket of _buckets().slice().reverse(); track bucket.key) {
+            <tr>
+              <th scope="row">{{ bucket.label }}</th>
+              <td>{{ bucket.views | localNumber }}</td>
+              <td>{{ bucket.visits | localNumber }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

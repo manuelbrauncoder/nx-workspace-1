@@ -13,6 +13,7 @@ import { AppErrorHandler } from '@core/log/app-error-handler';
 import { provideDeveloperGreeting } from '@core/log/provide-developer-greeting';
 import { provideSeo } from '@core/seo/provide-seo';
 import { DEFAULT_THEME_MODE } from '@core/theme/theme.service';
+import { provideAnalytics } from '@features/analytics/public-api';
 import { provideAuth, sessionExpiredInterceptor } from '@features/auth/public-api';
 import { uiI18n } from '@shared/i18n/ui.i18n';
 import packageJson from '../../package.json';
@@ -51,6 +52,8 @@ export const appConfig: ApplicationConfig = {
     // English unless the browser asks for German, or the visitor chose a language.
     provideI18n({ shared: [uiI18n, appI18n], defaultLanguage: 'en' }),
     provideSeo(),
+    // The own page view counter, without cookies. In the browser only.
+    provideAnalytics(),
     provideDeveloperGreeting(),
   ],
 };

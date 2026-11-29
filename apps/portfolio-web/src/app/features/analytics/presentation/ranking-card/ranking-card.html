@@ -1,0 +1,25 @@
+<article class="h-full" appUiCard>
+  <div appUiCardHeader>
+    <h2 appUiCardTitle>{{ heading() }}</h2>
+    <p appUiCardDescription>{{ description() }}</p>
+  </div>
+  <div appUiCardContent>
+    @if (_rows().length === 0) {
+      <p appUiText="muted">{{ emptyText() }}</p>
+    } @else {
+      <ul appUiList>
+        @for (row of _rows(); track row.label) {
+          <li appUiListItem>
+            <span class="ranking-card__row">
+              <span class="ranking-card__label" [class.ranking-card__label--code]="row.code">
+                {{ row.label }}
+              </span>
+              <span class="ranking-card__count">{{ row.count | localNumber }}</span>
+            </span>
+            <span class="ranking-card__bar" [style.width.%]="row.share" aria-hidden="true"></span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</article>

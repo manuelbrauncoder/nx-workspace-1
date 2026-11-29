@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { routeSeo } from '@core/seo/route-seo';
+import { countPageViews } from '@features/analytics/public-api';
 import { adminGuard, authGuard } from '@features/auth/public-api';
 import { AppShell } from './layout/app-shell/app-shell';
 
@@ -12,6 +13,8 @@ export const routes: Routes = [
         // The portfolio on the start page.
         path: '',
         pathMatch: 'full',
+        // Public pages opt in to the page view counter, see `PageViewTracker`.
+        data: countPageViews(),
         loadChildren: () =>
           import('./features/portfolio/portfolio.routes').then((m) => m.portfolioRoutes),
       },
@@ -27,7 +30,7 @@ export const routes: Routes = [
         loadChildren: () => import('./features/notes/notes.routes').then((m) => m.notesRoutes),
       },
       {
-        // The admin area: users, messages and the editors of the start page and the legal pages.
+        // The admin area: users, messages, analytics and the editors of the start page and the legal pages.
         // Guarded once here.
         path: 'admin',
         canActivate: [adminGuard],
@@ -38,6 +41,11 @@ export const routes: Routes = [
               import('./features/portfolio-editor/portfolio-editor.routes').then(
                 (m) => m.portfolioEditorRoutes,
               ),
+          },
+          {
+            path: 'analytics',
+            loadChildren: () =>
+              import('./features/analytics/analytics.routes').then((m) => m.analyticsRoutes),
           },
           {
             path: 'legal',
@@ -60,6 +68,7 @@ export const routes: Routes = [
       {
         // Legal pages sit at the top level, e.g. `/impressum`.
         path: '',
+        data: countPageViews(),
         loadChildren: () => import('./features/legal/legal.routes').then((m) => m.legalRoutes),
       },
       {

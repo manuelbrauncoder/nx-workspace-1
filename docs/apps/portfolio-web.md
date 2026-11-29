@@ -29,10 +29,11 @@ The ports differ from the base apps (4000, 3000), so both products run side by s
 | `/admin`, `/admin/users`, `/admin/messages`          | `admin`             | Hub, users and the inbox of the contact form, behind the admin guard |
 | `/admin/portfolio/…`                                 | `portfolio-editor`  | One form per section of the start page                               |
 | `/admin/legal/…`                                     | `legal-editor`      | The legal pages in both languages                                    |
+| `/admin/analytics`                                   | `analytics`         | Page views without cookies, the tracker runs on every public page    |
 | `/sign-in`, `/sign-up`                               | `auth`              | Sign-in. Sign-up only while `allowSignUp` is set                     |
 | `/notes`, `/showcase`                                | `notes`, `showcase` | Taken over from the base, not linked in the navigation               |
 
-Details: [Start page](../portfolio/web/portfolio.md), [Admin area](../portfolio/web/admin.md), [Legal pages](../portfolio/web/legal-pages.md).
+Details: [Start page](../portfolio/web/portfolio.md), [Admin area](../portfolio/web/admin.md), [Legal pages](../portfolio/web/legal-pages.md), [Analytics](../portfolio/analytics.md).
 
 ## Differences to angular-base
 

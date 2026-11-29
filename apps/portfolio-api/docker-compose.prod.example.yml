@@ -20,6 +20,8 @@ services:
       - /api-config/api/backend_config.json:/app/config/production.json:ro
       # must belong to uid 1000, the user of the image: sudo chown -R 1000:1000 /api-data/api/uploads
       - /api-data/api/uploads:/app/uploads
+      # optional: country database for the page view counter, see analytics.geoipDatabase
+      # - /api-data/api/geoip/country.mmdb:/app/geoip/country.mmdb:ro
     environment:
       NODE_ENV: production
       CONFIG_PATH: /app/config/production.json

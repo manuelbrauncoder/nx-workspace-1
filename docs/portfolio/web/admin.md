@@ -8,6 +8,7 @@ Everything under `/admin` is for admins only. One `adminGuard` on the parent rou
 /admin/messages     MessageList      feature admin
 /admin/portfolio/…  editor           feature portfolio-editor, see Portfolio
 /admin/legal/…      editor           feature legal-editor, see below
+/admin/analytics    AnalyticsOverview feature analytics, see Analytics
 ```
 
 The features hang below the same parent, none imports another. The hub links to the editors by their paths only.
@@ -53,6 +54,13 @@ The lists stay short, and cards read well on a phone without scrolling sideways.
 - `/admin/legal/:page` edits one page: German and English, each with `app-form-rich-text profile="page"`, so links may also point within the site (`/privacy`) or to a phone number. The route only matches the four pages (`legalPageMatch`), anything else is a 404
 - Saving sends both languages with `PATCH /legal/<page>`, which also creates a missing page. The heading of a page is not part of the text, the site renders it
 - `LegalEditorStore` loads all pages once through `GET /legal` and patches the saved page into the loaded list. See [Legal pages](legal-pages.md)
+
+## Analytics
+
+[src/app/features/analytics/](../../../apps/portfolio-web/src/app/features/analytics)
+
+- `/admin/analytics` shows the page views of 7, 30 or 90 days or 12 months: totals, a bar chart with a table below it for screen readers, the top pages, referrers, sources (`?ref=`) and countries, and devices and languages as stacked bars
+- "Do not count this device" leaves the browser out of the counter, see [Analytics](../analytics.md)
 
 ## Rules in short
 
