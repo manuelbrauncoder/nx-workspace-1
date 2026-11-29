@@ -80,6 +80,8 @@ There are two layers on purpose: **routes** know about HTTP, **services** know a
 8. **404 handler** for unknown routes.
 9. **Error handler**. A failed query is logged without its parameters.
 
+`createServer({ unloggedPaths })` leaves full paths out of the request log, e.g. a public counter called on every page view (portfolio-api does this for `/api/v1/analytics/page-views`): the log would otherwise keep the IP address and user agent of every visitor. Errors of these requests are still logged by the error handler.
+
 ## Validation
 
 Route handlers validate input with `parse()` from [`packages/server/core/src/validate.ts`](../../packages/server/core/src/validate.ts):

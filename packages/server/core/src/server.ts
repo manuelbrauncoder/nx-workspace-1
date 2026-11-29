@@ -25,6 +25,12 @@ export interface ServerOptions {
   docs?: () => OpenApiDocument;
   /** Version of the app, from its `package.json`. `/health` reports it. */
   version: string;
+  /**
+   * Full paths, prefix included, that the request log leaves out, e.g. a public counter called
+   * on every page view: the log would otherwise keep the IP and user agent of every visitor.
+   * Errors of these requests are still logged.
+   */
+  unloggedPaths?: string[];
 }
 
 /**
@@ -38,11 +44,18 @@ export function createServer({
   prefix,
   docs,
   version,
+  unloggedPaths = [],
 }: ServerOptions): Express {
   const app = express();
   app.set('trust proxy', config.trustProxy);
 
-  app.use(pinoHttp({ logger, serializers: { req: serializeRequest } }));
+  app.use(
+    pinoHttp({
+      logger,
+      serializers: { req: serializeRequest },
+      autoLogging: { ignore: (req) => unloggedPaths.includes((req.url ?? '').split('?')[0]!) },
+    }),
+  );
   // same-site lets the frontend on a sibling subdomain embed images served by this API
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(cors({ origin: config.cors.origins, credentials: true }));
