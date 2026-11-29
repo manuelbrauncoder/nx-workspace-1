@@ -3,9 +3,14 @@ import {
   ANALYTICS_RANGES,
   AnalyticsRange,
   PageViewDevice,
+  REFERRER_SOURCES,
+  ReferrerSource,
 } from '@portfolio/contracts/analytics-limits';
 
-export type { AnalyticsRange, PageViewDevice };
+export type { AnalyticsRange, PageViewDevice, ReferrerSource };
+
+/** The known sources a referrer is reduced to. */
+export { REFERRER_SOURCES };
 
 /** The periods the overview offers, in days. */
 export { ANALYTICS_RANGES };
@@ -25,8 +30,8 @@ export interface AnalyticsSummary {
   /** Every day of the period, oldest first. */
   daily: DailyCount[];
   pages: { path: string; views: number }[];
-  /** `null` is direct: no referrer or the site itself. */
-  referrers: { host: string | null; visits: number }[];
+  /** The known source of the referrer, `other` for any other site, `null` for direct visits. */
+  referrers: { source: ReferrerSource | null; visits: number }[];
   refs: { ref: string; visits: number }[];
   /** ISO 3166 code, `null` when unknown. */
   countries: { country: string | null; visits: number }[];

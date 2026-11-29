@@ -6,6 +6,7 @@ export {
   type AnalyticsSummary,
   type DailyCount,
   type PageViewDevice,
+  type ReferrerSource,
 } from '@api/analytics/analytics-summary';
 export {
   PAGE_VIEW_HOST_PATTERN,

@@ -11,8 +11,8 @@ const DTO: AnalyticsSummaryDto = {
   ],
   pages: [{ path: '/', views: 12 }],
   referrers: [
-    { host: null, visits: 3 },
-    { host: 'linkedin.com', visits: 2 },
+    { source: null, visits: 3 },
+    { source: 'linkedin', visits: 2 },
   ],
   refs: [{ ref: 'application', visits: 2 }],
   countries: [
@@ -35,7 +35,7 @@ describe('AnalyticsSummaryDtoMapper', () => {
     ]);
     expect(summary.languages).toEqual([{ language: 'en', visits: 5 }]);
     // direct visits and unknown countries stay null
-    expect(summary.referrers[0]!.host).toBeNull();
+    expect(summary.referrers[0]!.source).toBeNull();
     expect(summary.countries[1]!.country).toBeNull();
   });
 

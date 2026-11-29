@@ -74,7 +74,7 @@ describe('AnalyticsRepository', () => {
       visits: 3,
       daily: [{ day: '2026-11-29', views: 5, visits: 3 }],
       pages: [{ path: '/', views: 5 }],
-      referrers: [{ host: null, visits: 3 }],
+      referrers: [{ source: null, visits: 3 }],
       refs: [{ ref: 'cv', visits: 1 }],
       countries: [{ country: 'DE', visits: 3 }],
       devices: [{ device: 'mobile', visits: 3 }],

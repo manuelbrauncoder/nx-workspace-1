@@ -13,8 +13,39 @@ export const PAGE_VIEW_REF_PATTERN = /^[a-z0-9-]{1,40}$/;
 export const PAGE_VIEW_PATHS = ['/', '/imprint', '/privacy', '/accessibility', '/cookies'] as const;
 export type PageViewPath = (typeof PAGE_VIEW_PATHS)[number];
 
-/** The host of the page a visitor came from, e.g. "www.google.com" or "com.linkedin.android". */
+/**
+ * The host of the page a visitor came from as the site sends it, e.g. "google.com" or
+ * "com.linkedin.android". The API keeps only the source it stands for, see `REFERRER_SOURCES`.
+ */
 export const PAGE_VIEW_HOST_PATTERN = /^[a-z0-9.-]{1,100}$/;
+
+/**
+ * Where a visit came from, reduced from the host of the referrer to known sources. `other` is any
+ * site not listed, so a company tool or webmail never shows up by name.
+ */
+export const REFERRER_SOURCES = [
+  'google',
+  'bing',
+  'duckduckgo',
+  'ecosia',
+  'yahoo',
+  'ai-assistant',
+  'linkedin',
+  'xing',
+  'github',
+  'x',
+  'facebook',
+  'instagram',
+  'reddit',
+  'youtube',
+  'stackoverflow',
+  'whatsapp',
+  'slack',
+  'teams',
+  'email',
+  'other',
+] as const;
+export type ReferrerSource = (typeof REFERRER_SOURCES)[number];
 
 /** The periods the overview offers, in days, the current day included. */
 export const ANALYTICS_RANGES = [7, 30, 90, 365] as const;

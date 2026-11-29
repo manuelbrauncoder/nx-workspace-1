@@ -15,7 +15,7 @@ AnalyticsOverview ◀── GET /analytics/summary ─── summarize ◀──
 | Page views | every page change to a page with `countPageViews()`                 | total, per day (per month for 12 months) |
 | Visits     | the first counted page since the site was loaded (`entry`)          | total, per day                           |
 | Pages      | the path without query and fragment, one of `PAGE_VIEW_PATHS`       | top 10 by views                          |
-| Referrer   | host of `document.referrer` of the entry, without `www.`            | top 10 by visits, none is "direct"       |
+| Referrer   | host of `document.referrer` of the entry, reduced to a known source | top 10 by visits, none is "direct"       |
 | Source     | `?ref=` of the entry, else `?utm_source=`, a slug of up to 40 chars | top 20 by visits                         |
 | Country    | IP address of the request, looked up in a local GeoIP file          | top 10 by visits, unknown without a file |
 | Device     | user agent, only `mobile` or `desktop`                              | share of visits                          |
@@ -33,7 +33,7 @@ A reload counts as a new visit: nothing is stored on the device, so the site can
 
 ## What is stored
 
-`page_view_counts` holds totals, never single requests: one row per day and combination of path, entry, referrer host, ref, country, device and language, with a counter. There is no IP address, no hash, no time of day. The IP address is only used for the country lookup in the local file and is dropped afterwards. The day is the day in `analytics.timeZone`.
+`page_view_counts` holds totals, never single requests: one row per day and combination of path, entry, referrer source, ref, country, device and language, with a counter. There is no IP address, no hash, no time of day. The IP address is only used for the country lookup in the local file and is dropped afterwards. The day is the day in `analytics.timeZone`.
 
 The endpoint is public, so the table is protected against made-up values:
 
@@ -52,7 +52,7 @@ The tracker reads the source of the entry and removes `ref` and every `utm_*` pa
 
 Prefer sources that stand for many readers (`application`, `cv`, `linkedin`). A source per company makes the visits of one recruiter identifiable: that is personal data, needs a mention in the privacy policy and a deletion after the application process.
 
-The referrer host can do the same: a link opened from a company tool or a company webmail (`jira.firma-x.de`) shows up as that host, with one visit on one day. The overview is for the admin only, but keep it in mind before reading too much into a single visit.
+The referrer would do the same if it kept the host: a link opened from a company tool or a company webmail (`jira.firma-x.de`) names the company. The site sends the host, but the API only stores the source it stands for (`REFERRER_SOURCES` in the contracts, the domains in [analytics.referrers.ts](../../apps/portfolio-api/src/features/analytics/analytics.referrers.ts)): search engines, AI assistants, LinkedIn, XING, GitHub, social networks, messengers, `email` for known webmail, and `other` for every other site. A new source goes into both files and gets a label in the texts of `/admin/analytics`.
 
 ## Countries
 
@@ -62,7 +62,7 @@ The country needs a database file in the MaxMind format, e.g. "IP to Country Lit
 
 The counter sets no cookie and stores nothing on the visitor's device. The only thing it reads is the opt-out flag in `localStorage` that the owner sets on his own devices; for everyone else it is empty. It therefore needs no consent banner. It still processes the IP address briefly and belongs in the privacy policy, e.g.:
 
-> For a statistic of the page views, this site counts on its own server which page was opened, the site a visitor came from, the language, whether a mobile device was used and the country derived from the IP address. The IP address is not stored and not written to the server logs for this purpose, the values are only kept as daily totals for at most 400 days. No cookies are used. Links may carry a parameter such as `?ref=application` that names where the link was published. Legal basis is Art. 6 (1) (f) GDPR, our interest in knowing how the site is used.
+> For a statistic of the page views, this site counts on its own server which page was opened, the kind of site a visitor came from (e.g. a search engine or LinkedIn, other sites only as "other"), the language, whether a mobile device was used and the country derived from the IP address. The IP address is not stored and not written to the server logs for this purpose, the values are only kept as daily totals for at most 400 days. No cookies are used. Links may carry a parameter such as `?ref=application` that names where the link was published. Legal basis is Art. 6 (1) (f) GDPR, our interest in knowing how the site is used.
 
 The text is a suggestion, not legal advice. Edit the privacy policy in `/admin/legal/privacy`.
 

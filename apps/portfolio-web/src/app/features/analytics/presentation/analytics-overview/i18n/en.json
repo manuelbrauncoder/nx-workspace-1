@@ -31,9 +31,31 @@
   },
   "referrers": {
     "heading": "Referrers",
-    "description": "Visits per referring site",
+    "description": "Visits per source, other sites are not stored one by one",
     "direct": "Direct or unknown",
-    "empty": "No visits yet"
+    "empty": "No visits yet",
+    "sources": {
+      "google": "Google",
+      "bing": "Bing",
+      "duckduckgo": "DuckDuckGo",
+      "ecosia": "Ecosia",
+      "yahoo": "Yahoo",
+      "ai-assistant": "AI assistant (ChatGPT, Claude, …)",
+      "linkedin": "LinkedIn",
+      "xing": "XING",
+      "github": "GitHub",
+      "x": "X (Twitter)",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "reddit": "Reddit",
+      "youtube": "YouTube",
+      "stackoverflow": "Stack Overflow",
+      "whatsapp": "WhatsApp",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "email": "Email",
+      "other": "Other site"
+    }
   },
   "refs": {
     "heading": "Sources",

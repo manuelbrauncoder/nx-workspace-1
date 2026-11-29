@@ -55,10 +55,21 @@ describe('analytics', () => {
 
     const totals = await summary();
     expect(totals.referrers).toEqual([
-      { host: null, visits: 2 },
-      { host: 'www.linkedin.com', visits: 1 },
+      { source: null, visits: 2 },
+      { source: 'linkedin', visits: 1 },
     ]);
     expect(totals.refs).toEqual([{ ref: 'application', visits: 2 }]);
+  });
+
+  it('keeps only the source of a referrer, never a company host', async () => {
+    await view({ ...entry, referrer: 'jira.firma-x.de' }).expect(204);
+    await view({ ...entry, referrer: 'webmail.firma-x.de' }).expect(204);
+    await view({ ...entry, referrer: 'google.de' }).expect(204);
+
+    expect((await summary()).referrers).toEqual([
+      { source: 'other', visits: 2 },
+      { source: 'google', visits: 1 },
+    ]);
   });
 
   it('tells devices and languages apart', async () => {
@@ -158,7 +169,9 @@ describe('analytics', () => {
     expect(totals.visits).toBe(config.analytics.maxRowsPerDay + 2);
     expect(totals.refs).toContainEqual({ ref: 'ref-0', visits: 2 });
     expect(totals.refs.map((row: { ref: string }) => row.ref)).not.toContain('one-too-many');
-    expect(totals.referrers).toEqual([{ host: null, visits: config.analytics.maxRowsPerDay + 2 }]);
+    expect(totals.referrers).toEqual([
+      { source: null, visits: config.analytics.maxRowsPerDay + 2 },
+    ]);
   });
 
   it('deletes days older than the retention', async () => {

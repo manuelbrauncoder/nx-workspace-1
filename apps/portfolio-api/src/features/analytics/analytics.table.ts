@@ -1,3 +1,4 @@
+import { REFERRER_SOURCES } from '@portfolio/contracts/analytics-limits';
 import { boolean, date, index, integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 
 /**
@@ -14,7 +15,8 @@ export const pageViewCounts = pgTable(
     path: text().notNull(),
     // the first page of a visit; referrer and ref are only set on these
     entry: boolean().notNull(),
-    referrerHost: text('referrer_host'),
+    // the known source of the referrer, never the host itself; null is direct
+    referrer: text({ enum: REFERRER_SOURCES }),
     ref: text(),
     // ISO 3166 code, null when unknown or without a country database
     country: text(),
@@ -29,7 +31,7 @@ export const pageViewCounts = pgTable(
         table.day,
         table.path,
         table.entry,
-        table.referrerHost,
+        table.referrer,
         table.ref,
         table.country,
         table.device,

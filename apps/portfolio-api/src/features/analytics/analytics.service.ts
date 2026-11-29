@@ -1,11 +1,16 @@
 import type { AnalyticsSummary, RecordPageViewInput } from '@portfolio/contracts/analytics';
-import type { AnalyticsRange, PageViewDevice } from '@portfolio/contracts/analytics-limits';
+import type {
+  AnalyticsRange,
+  PageViewDevice,
+  ReferrerSource,
+} from '@portfolio/contracts/analytics-limits';
 import type { Language } from '@portfolio/contracts/portfolio';
 import { db } from '@server/core/db/db';
 import { and, desc, eq, gte, isNotNull, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { config } from '../../config/index.js';
 import { countryOf } from './analytics.geoip.js';
+import { referrerSource } from './analytics.referrers.js';
 import { pageViewCounts as views } from './analytics.table.js';
 
 // Crawlers that run JavaScript still announce themselves in the user agent. Mostly a safety net:
@@ -73,7 +78,7 @@ function sameCombination(combination: Combination) {
     same(views.day, combination.day),
     same(views.path, combination.path),
     same(views.entry, combination.entry),
-    same(views.referrerHost, combination.referrerHost),
+    same(views.referrer, combination.referrer),
     same(views.ref, combination.ref),
     same(views.country, combination.country),
     same(views.device, combination.device),
@@ -102,14 +107,14 @@ export async function recordPageView(input: RecordPageViewInput, client: PageVie
     day,
     path: input.path,
     entry: input.entry,
-    referrerHost: input.entry ? (input.referrer ?? null) : null,
+    referrer: input.entry && input.referrer ? referrerSource(input.referrer) : null,
     ref: input.entry ? (input.ref ?? null) : null,
     country,
     device: deviceOf(userAgent),
     lang: input.lang,
   };
 
-  const hasSource = combination.referrerHost !== null || combination.ref !== null;
+  const hasSource = combination.referrer !== null || combination.ref !== null;
   if (hasSource && (await dayIsFull(day))) {
     const counted = await db
       .update(views)
@@ -117,7 +122,7 @@ export async function recordPageView(input: RecordPageViewInput, client: PageVie
       .where(sameCombination(combination))
       .returning({ id: views.id });
     if (counted.length > 0) return;
-    combination = { ...combination, referrerHost: null, ref: null };
+    combination = { ...combination, referrer: null, ref: null };
   }
 
   await db
@@ -128,7 +133,7 @@ export async function recordPageView(input: RecordPageViewInput, client: PageVie
         views.day,
         views.path,
         views.entry,
-        views.referrerHost,
+        views.referrer,
         views.ref,
         views.country,
         views.device,
@@ -172,7 +177,7 @@ export async function summarize(days: AnalyticsRange): Promise<AnalyticsSummary>
       .groupBy(views.path)
       .orderBy(desc(viewCount), views.path)
       .limit(10),
-    visitsBy<string | null>(views.referrerHost, inRange, 10),
+    visitsBy<ReferrerSource | null>(views.referrer, inRange, 10),
     visitsBy<string>(views.ref, and(inRange, isNotNull(views.ref)), 20),
     visitsBy<string | null>(views.country, inRange, 10),
     visitsBy<PageViewDevice>(views.device, inRange, 2),
@@ -193,7 +198,7 @@ export async function summarize(days: AnalyticsRange): Promise<AnalyticsSummary>
     visits: daily.reduce((sum, row) => sum + row.visits, 0),
     daily,
     pages,
-    referrers: referrers.map((row) => ({ host: row.value, visits: row.visits })),
+    referrers: referrers.map((row) => ({ source: row.value, visits: row.visits })),
     refs: refs.map((row) => ({ ref: row.value, visits: row.visits })),
     countries: countries.map((row) => ({ country: row.value, visits: row.visits })),
     devices: devices.map((row) => ({ device: row.value, visits: row.visits })),

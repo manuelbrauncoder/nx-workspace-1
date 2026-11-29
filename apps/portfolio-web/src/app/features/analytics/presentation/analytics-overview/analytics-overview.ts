@@ -13,7 +13,7 @@ import { UiToastService } from '@shared/ui/toast/toast.service';
 import { UiToggleGroup, UiToggleGroupOption } from '@shared/ui/toggle-group/toggle-group';
 import { AnalyticsStore } from '../../application/analytics.store';
 import { DeviceOptOut } from '../../application/device-opt-out';
-import { ANALYTICS_RANGES, AnalyticsRange } from '../../domain/analytics';
+import { ANALYTICS_RANGES, AnalyticsRange, ReferrerSource } from '../../domain/analytics';
 import { DailyChart } from '../daily-chart/daily-chart';
 import { LocalNumberPipe } from '../local-number.pipe';
 import { RankingCard, RankingRow } from '../ranking-card/ranking-card';
@@ -24,6 +24,29 @@ const RANGE_LABELS = {
   90: 'analyticsOverview.range.90',
   365: 'analyticsOverview.range.365',
 } as const satisfies Record<AnalyticsRange, TranslationKey>;
+
+const REFERRER_LABELS = {
+  google: 'analyticsOverview.referrers.sources.google',
+  bing: 'analyticsOverview.referrers.sources.bing',
+  duckduckgo: 'analyticsOverview.referrers.sources.duckduckgo',
+  ecosia: 'analyticsOverview.referrers.sources.ecosia',
+  yahoo: 'analyticsOverview.referrers.sources.yahoo',
+  'ai-assistant': 'analyticsOverview.referrers.sources.ai-assistant',
+  linkedin: 'analyticsOverview.referrers.sources.linkedin',
+  xing: 'analyticsOverview.referrers.sources.xing',
+  github: 'analyticsOverview.referrers.sources.github',
+  x: 'analyticsOverview.referrers.sources.x',
+  facebook: 'analyticsOverview.referrers.sources.facebook',
+  instagram: 'analyticsOverview.referrers.sources.instagram',
+  reddit: 'analyticsOverview.referrers.sources.reddit',
+  youtube: 'analyticsOverview.referrers.sources.youtube',
+  stackoverflow: 'analyticsOverview.referrers.sources.stackoverflow',
+  whatsapp: 'analyticsOverview.referrers.sources.whatsapp',
+  slack: 'analyticsOverview.referrers.sources.slack',
+  teams: 'analyticsOverview.referrers.sources.teams',
+  email: 'analyticsOverview.referrers.sources.email',
+  other: 'analyticsOverview.referrers.sources.other',
+} as const satisfies Record<ReferrerSource, TranslationKey>;
 
 /** The page views of the site on `/admin/analytics`: totals, history, top lists. */
 @Component({
@@ -72,7 +95,9 @@ export class AnalyticsOverview {
 
   private readonly _referrers = computed<RankingRow[]>(() =>
     (this._store.summary()?.referrers ?? []).map((row) => ({
-      label: row.host ?? this._i18n.translate('analyticsOverview.referrers.direct'),
+      label: this._i18n.translate(
+        row.source ? REFERRER_LABELS[row.source] : 'analyticsOverview.referrers.direct',
+      ),
       count: row.visits,
     })),
   );

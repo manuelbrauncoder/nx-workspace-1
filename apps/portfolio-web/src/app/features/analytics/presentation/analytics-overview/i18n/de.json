@@ -31,9 +31,31 @@
   },
   "referrers": {
     "heading": "Herkunft",
-    "description": "Besuche je verweisender Seite",
+    "description": "Besuche je Quelle, andere Seiten werden nicht einzeln gespeichert",
     "direct": "Direkt oder unbekannt",
-    "empty": "Noch keine Besuche"
+    "empty": "Noch keine Besuche",
+    "sources": {
+      "google": "Google",
+      "bing": "Bing",
+      "duckduckgo": "DuckDuckGo",
+      "ecosia": "Ecosia",
+      "yahoo": "Yahoo",
+      "ai-assistant": "KI-Assistent (ChatGPT, Claude, …)",
+      "linkedin": "LinkedIn",
+      "xing": "XING",
+      "github": "GitHub",
+      "x": "X (Twitter)",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "reddit": "Reddit",
+      "youtube": "YouTube",
+      "stackoverflow": "Stack Overflow",
+      "whatsapp": "WhatsApp",
+      "slack": "Slack",
+      "teams": "Microsoft Teams",
+      "email": "E-Mail",
+      "other": "Andere Seite"
+    }
   },
   "refs": {
     "heading": "Quellen",

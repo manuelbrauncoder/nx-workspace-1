@@ -5,6 +5,7 @@ import {
   PAGE_VIEW_HOST_PATTERN,
   PAGE_VIEW_PATHS,
   PAGE_VIEW_REF_PATTERN,
+  REFERRER_SOURCES,
 } from './analytics-limits';
 import { languages } from './portfolio';
 
@@ -16,7 +17,7 @@ export const recordPageViewSchema = z.object({
   path: z.enum(PAGE_VIEW_PATHS),
   /** The first page of a visit, i.e. the first one counted after the site was loaded. */
   entry: z.boolean(),
-  /** Host of the page the visitor came from. Only read for an entry. */
+  /** Host of the page the visitor came from. Only read for an entry, kept as its source. */
   referrer: z.string().regex(PAGE_VIEW_HOST_PATTERN).optional(),
   /** The source from `?ref=` of the link. Only read for an entry. */
   ref: z.string().regex(PAGE_VIEW_REF_PATTERN).optional(),
@@ -39,7 +40,7 @@ export const analyticsSummarySchema = z.object({
   /** The pages with the most views, most first. */
   pages: z.array(z.object({ path: z.string(), views: count })),
   /** Where visits came from, most first. `null` is direct: no referrer or the site itself. */
-  referrers: z.array(z.object({ host: z.string().nullable(), visits: count })),
+  referrers: z.array(z.object({ source: z.enum(REFERRER_SOURCES).nullable(), visits: count })),
   /** Visits through a link with `?ref=`, most first. */
   refs: z.array(z.object({ ref: z.string(), visits: count })),
   /** ISO 3166 code of the country, `null` when unknown. */

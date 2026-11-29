@@ -25,8 +25,9 @@ const SUMMARY: AnalyticsSummary = {
     { path: '/imprint', views: 34 },
   ],
   referrers: [
-    { host: null, visits: 40 },
-    { host: 'linkedin.com', visits: 16 },
+    { source: null, visits: 40 },
+    { source: 'linkedin', visits: 16 },
+    { source: 'other', visits: 2 },
   ],
   refs: [{ ref: 'application', visits: 3 }],
   countries: [
@@ -82,7 +83,8 @@ describe('AnalyticsOverview', () => {
     expect(totals).toContain('Seitenaufrufe 1.234');
     expect(totals).toContain('Besuche');
     expect(element.textContent).toContain('Direkt oder unbekannt');
-    expect(element.textContent).toContain('linkedin.com');
+    expect(element.textContent).toContain('LinkedIn');
+    expect(element.textContent).toContain('Andere Seite');
     expect(element.textContent).toContain('application');
     expect(element.textContent).toContain('Deutschland');
     expect(element.textContent).toContain('Unbekannt');
