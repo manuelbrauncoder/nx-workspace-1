@@ -1,0 +1,67 @@
+{
+  "title": "Statistik",
+  "heading": "Statistik",
+  "lead": "Wie oft die Seite aufgerufen wird. Gezählt wird ohne Cookies und ohne Profile, deine eigenen Aufrufe als angemeldeter Admin zählen nicht.",
+  "loading": "Statistik wird geladen",
+  "loadFailed": "Die Statistik konnte nicht geladen werden",
+  "range": {
+    "label": "Zeitraum",
+    "7": "7 Tage",
+    "30": "30 Tage",
+    "90": "90 Tage",
+    "365": "1 Jahr"
+  },
+  "totals": {
+    "views": "Seitenaufrufe",
+    "visits": "Besuche",
+    "visitsHint": "Erste Seite nach dem Öffnen der Site"
+  },
+  "chart": {
+    "heading": "Aufrufe im Verlauf",
+    "byDay": "Seitenaufrufe pro Tag",
+    "byMonth": "Seitenaufrufe pro Monat",
+    "peak": "Höchstwert: {{ count }}",
+    "showTable": "Als Tabelle anzeigen",
+    "period": "Zeitraum"
+  },
+  "pages": {
+    "heading": "Seiten",
+    "description": "Seitenaufrufe je Seite",
+    "empty": "Noch keine Aufrufe"
+  },
+  "referrers": {
+    "heading": "Herkunft",
+    "description": "Besuche je verweisender Seite",
+    "direct": "Direkt oder unbekannt",
+    "empty": "Noch keine Besuche"
+  },
+  "refs": {
+    "heading": "Quellen",
+    "description": "Besuche über Links mit ?ref= oder ?utm_source=",
+    "empty": "Noch keine Besuche über einen Link mit Quelle"
+  },
+  "countries": {
+    "heading": "Länder",
+    "description": "Besuche je Land",
+    "unknown": "Unbekannt",
+    "empty": "Noch keine Besuche"
+  },
+  "audience": {
+    "heading": "Geräte und Sprache",
+    "devices": "Besuche nach Gerät",
+    "languages": "Besuche nach Sprache",
+    "mobile": "Mobil",
+    "desktop": "Desktop",
+    "de": "Deutsch",
+    "en": "Englisch",
+    "empty": "Noch keine Besuche"
+  },
+  "device": {
+    "heading": "Dieses Gerät",
+    "counted": "Aufrufe von diesem Browser zählen, solange du nicht angemeldet bist.",
+    "ignored": "Aufrufe von diesem Browser zählen nicht, auch ohne Anmeldung.",
+    "ignore": "Dieses Gerät nicht zählen",
+    "ignoredToast": "Dieses Gerät wird nicht mehr gezählt",
+    "countedToast": "Dieses Gerät wird wieder gezählt"
+  }
+}

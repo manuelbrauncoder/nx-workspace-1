@@ -82,6 +82,7 @@ What only the portfolio apps have. The overview is on the app pages [portfolio-w
 | [Start page](portfolio/web/portfolio.md)        | Sections of the start page, their content from the API, `Localized`     |
 | [Admin area](portfolio/web/admin.md)            | Users, contact messages, editors for the start page and the legal pages |
 | [Legal pages](portfolio/web/legal-pages.md)     | Imprint, privacy, accessibility and cookies as CMS content              |
+| [Analytics](portfolio/analytics.md)             | Own page view counter without cookies, `?ref=` sources, GeoIP           |
 | [CMS content](portfolio/api/cms-content.md)     | Portfolio sections, media, contact messages, legal pages, seed          |
 | [Configuration](portfolio/api/configuration.md) | The config file of `portfolio-api`, mail and `publicUrl`                |
 

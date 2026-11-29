@@ -47,7 +47,19 @@ describe('AdminHub', () => {
 
     expect(element.textContent).toContain('3 Konten, davon 1 mit Admin-Rechten');
     expect(element.textContent).toContain('2 Nachrichten, davon 2 ungelesen');
-    expect(links).toEqual(['/users', '/messages', '/admin/portfolio', '/admin/legal']);
+    expect(links).toEqual([
+      '/users',
+      '/messages',
+      '/admin/analytics',
+      '/admin/portfolio',
+      '/admin/legal',
+    ]);
+  });
+
+  it('is accessible', async () => {
+    const element = await render();
+
+    await expect(element).toBeAccessible();
   });
 
   it('shows a failure of one of the lists', async () => {

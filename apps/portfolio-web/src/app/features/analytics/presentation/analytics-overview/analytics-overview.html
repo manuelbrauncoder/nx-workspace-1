@@ -1,0 +1,150 @@
+<app-ui-breadcrumb [items]="_breadcrumb" />
+<h1 class="mt-2" appUiText="h1">{{ 'analyticsOverview.heading' | t }}</h1>
+<p class="mt-2" appUiText="lead">{{ 'analyticsOverview.lead' | t }}</p>
+
+<app-ui-toggle-group
+  class="analytics-overview__range"
+  [ariaLabel]="'analyticsOverview.range.label' | t"
+  [options]="_ranges()"
+  [value]="_store.days()"
+  (valueChange)="_setDays($event)"
+  variant="outline"
+  fullWidth
+/>
+
+<app-async-content
+  class="analytics-overview__body"
+  [state]="_store.summaryState()"
+  [failureHeading]="'analyticsOverview.loadFailed' | t"
+  [loadingLabel]="'analyticsOverview.loading' | t"
+  (retry)="_store.reload()"
+  loadingIndicator="skeleton"
+  retryable
+>
+  <ng-template>
+    @if (_store.summary(); as summary) {
+      <dl class="analytics-overview__totals">
+        <div class="analytics-overview__total" appUiCard>
+          <dt appUiText="muted">{{ 'analyticsOverview.totals.views' | t }}</dt>
+          <dd class="analytics-overview__total-value" appUiText="title">
+            {{ summary.views | localNumber }}
+          </dd>
+        </div>
+        <div class="analytics-overview__total" appUiCard>
+          <dt appUiText="muted">
+            {{ 'analyticsOverview.totals.visits' | t }}
+            <span class="analytics-overview__total-hint">
+              {{ 'analyticsOverview.totals.visitsHint' | t }}
+            </span>
+          </dt>
+          <dd class="analytics-overview__total-value" appUiText="title">
+            {{ summary.visits | localNumber }}
+          </dd>
+        </div>
+      </dl>
+
+      <section class="analytics-overview__chart" appUiCard>
+        <div appUiCardHeader>
+          <h2 appUiCardTitle>{{ 'analyticsOverview.chart.heading' | t }}</h2>
+        </div>
+        <div appUiCardContent>
+          <app-daily-chart [daily]="summary.daily" [byMonth]="summary.days === 365" />
+        </div>
+      </section>
+
+      <ul class="analytics-overview__grid">
+        <li>
+          <app-ranking-card
+            [heading]="'analyticsOverview.pages.heading' | t"
+            [description]="'analyticsOverview.pages.description' | t"
+            [emptyText]="'analyticsOverview.pages.empty' | t"
+            [rows]="_pages()"
+          />
+        </li>
+        <li>
+          <app-ranking-card
+            [heading]="'analyticsOverview.referrers.heading' | t"
+            [description]="'analyticsOverview.referrers.description' | t"
+            [emptyText]="'analyticsOverview.referrers.empty' | t"
+            [rows]="_referrers()"
+          />
+        </li>
+        <li>
+          <app-ranking-card
+            [heading]="'analyticsOverview.refs.heading' | t"
+            [description]="'analyticsOverview.refs.description' | t"
+            [emptyText]="'analyticsOverview.refs.empty' | t"
+            [rows]="_refs()"
+          />
+        </li>
+        <li>
+          <app-ranking-card
+            [heading]="'analyticsOverview.countries.heading' | t"
+            [description]="'analyticsOverview.countries.description' | t"
+            [emptyText]="'analyticsOverview.countries.empty' | t"
+            [rows]="_countries()"
+          />
+        </li>
+      </ul>
+
+      <section class="analytics-overview__audience" appUiCard>
+        <div appUiCardHeader>
+          <h2 appUiCardTitle>{{ 'analyticsOverview.audience.heading' | t }}</h2>
+        </div>
+        <div class="analytics-overview__audience-bars" appUiCardContent>
+          @if (summary.visits === 0) {
+            <p appUiText="muted">{{ 'analyticsOverview.audience.empty' | t }}</p>
+          } @else {
+            <div>
+              <h3 class="mb-3" appUiText="small">
+                {{ 'analyticsOverview.audience.devices' | t }}
+              </h3>
+              <app-ui-stacked-bar
+                [label]="'analyticsOverview.audience.devices' | t"
+                [segments]="_devices()"
+              />
+            </div>
+            <div>
+              <h3 class="mb-3" appUiText="small">
+                {{ 'analyticsOverview.audience.languages' | t }}
+              </h3>
+              <app-ui-stacked-bar
+                [label]="'analyticsOverview.audience.languages' | t"
+                [segments]="_languages()"
+              />
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </ng-template>
+</app-async-content>
+
+<section class="analytics-overview__device" appUiCard>
+  <div appUiCardHeader>
+    <h2 appUiCardTitle>{{ 'analyticsOverview.device.heading' | t }}</h2>
+    <p appUiCardDescription>
+      {{
+        (_optOut.ignored()
+          ? 'analyticsOverview.device.ignored'
+          : 'analyticsOverview.device.counted'
+        ) | t
+      }}
+    </p>
+  </div>
+  <div appUiCardFooter>
+    <button
+      class="analytics-overview__device-toggle"
+      [attr.aria-pressed]="_optOut.ignored()"
+      (click)="_toggleDevice()"
+      appUiButton
+      type="button"
+      variant="outline"
+    >
+      @if (_optOut.ignored()) {
+        <app-ui-icon name="check" />
+      }
+      {{ 'analyticsOverview.device.ignore' | t }}
+    </button>
+  </div>
+</section>

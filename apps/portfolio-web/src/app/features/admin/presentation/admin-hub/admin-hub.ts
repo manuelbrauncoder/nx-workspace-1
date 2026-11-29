@@ -10,7 +10,7 @@ import { UiText } from '@shared/ui/text/text';
 import { AdminStore } from '../../application/admin.store';
 import { InboxStore } from '../../application/inbox.store';
 
-/** Start of the admin area on `/admin`: users, messages and the editor of the start page. */
+/** Start of the admin area on `/admin`: users, messages, analytics and the editors. */
 @Component({
   selector: 'app-admin-hub',
   imports: [RouterLink, TranslatePipe, AsyncContent, UiButton, UiCardImports, UiIcon, UiText],

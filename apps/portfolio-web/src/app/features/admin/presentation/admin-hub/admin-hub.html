@@ -27,7 +27,7 @@
             </p>
           </div>
           <div appUiCardFooter>
-            <a appUiButton variant="outline" size="sm" routerLink="users">
+            <a appUiButton variant="outline" routerLink="users">
               {{ 'adminHub.users.open' | t }}
             </a>
           </div>
@@ -48,8 +48,25 @@
             </p>
           </div>
           <div appUiCardFooter>
-            <a appUiButton variant="outline" size="sm" routerLink="messages">
+            <a appUiButton variant="outline" routerLink="messages">
               {{ 'adminHub.messages.open' | t }}
+            </a>
+          </div>
+        </article>
+      </li>
+      <li>
+        <article class="h-full" appUiCard>
+          <div appUiCardHeader>
+            <h2 class="admin-hub__title" appUiCardTitle>
+              <app-ui-icon name="chartColumn" />
+              {{ 'adminHub.analytics.heading' | t }}
+            </h2>
+            <p appUiCardDescription>{{ 'adminHub.analytics.description' | t }}</p>
+          </div>
+          <div appUiCardFooter>
+            <!-- The analytics are a feature of their own, only its path is known here. -->
+            <a appUiButton variant="outline" routerLink="/admin/analytics">
+              {{ 'adminHub.analytics.open' | t }}
             </a>
           </div>
         </article>
@@ -65,7 +82,7 @@
           </div>
           <div appUiCardFooter>
             <!-- The editor is a feature of its own, only its path is known here. -->
-            <a appUiButton variant="outline" size="sm" routerLink="/admin/portfolio">
+            <a appUiButton variant="outline" routerLink="/admin/portfolio">
               {{ 'adminHub.portfolio.open' | t }}
             </a>
           </div>
@@ -82,7 +99,7 @@
           </div>
           <div appUiCardFooter>
             <!-- The editor is a feature of its own, only its path is known here. -->
-            <a appUiButton variant="outline" size="sm" routerLink="/admin/legal">
+            <a appUiButton variant="outline" routerLink="/admin/legal">
               {{ 'adminHub.legal.open' | t }}
             </a>
           </div>

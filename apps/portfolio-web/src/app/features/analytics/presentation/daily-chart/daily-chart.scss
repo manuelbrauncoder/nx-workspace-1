@@ -1,0 +1,121 @@
+:host {
+  display: block;
+}
+
+.daily-chart {
+  margin: 0;
+}
+
+.daily-chart__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.daily-chart__plot {
+  margin-top: 0.75rem;
+}
+
+.daily-chart__bars {
+  display: flex;
+  align-items: flex-end;
+  // 1 px keeps the bars of 90 days visible on a phone
+  gap: 1px;
+  height: 10rem;
+  border-bottom: 1px solid var(--border);
+}
+
+// one column per day or month, the bar grows from the bottom
+.daily-chart__column {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  height: 100%;
+  min-width: 1px;
+}
+
+.daily-chart__bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--chart-1);
+}
+
+.daily-chart__axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.daily-chart__details {
+  margin-top: 1rem;
+}
+
+// a touch target of 44 px for the toggle of the table
+.daily-chart__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 500;
+  border-radius: var(--radius);
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+// shows whether the table is open, the marker of the summary is gone with its display
+.daily-chart__chevron {
+  // an inline element does not rotate
+  display: inline-flex;
+  transition: rotate 150ms ease;
+
+  .daily-chart__details[open] & {
+    rotate: 180deg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.daily-chart__table-wrapper {
+  max-height: 20rem;
+  overflow-y: auto;
+  margin-top: 0.5rem;
+  border-radius: var(--radius);
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.daily-chart__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    text-align: end;
+  }
+
+  th:first-child {
+    text-align: start;
+  }
+
+  tbody th {
+    font-weight: 400;
+  }
+
+  thead th {
+    font-weight: 600;
+  }
+}
