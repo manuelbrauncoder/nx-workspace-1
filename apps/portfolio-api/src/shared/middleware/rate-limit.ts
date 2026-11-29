@@ -7,3 +7,10 @@ export const contactRateLimit = createRateLimit({
   maxRequests: config.rateLimit.contactMaxRequests,
   message: 'Too many messages, please try again later',
 });
+
+/** Keeps one client from filling the statistics with made-up page views; counted per client IP. */
+export const pageViewsRateLimit = createRateLimit({
+  windowMinutes: config.rateLimit.pageViewsWindowMinutes,
+  maxRequests: config.rateLimit.pageViewsMaxRequests,
+  message: 'Too many page views, please try again later',
+});
