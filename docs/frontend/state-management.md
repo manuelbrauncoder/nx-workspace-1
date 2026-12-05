@@ -59,39 +59,42 @@ private readonly _detail = rxResource({
   stream: ({ params: id }) => this._notesRepository.getById(id),
 });
 
-// Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
-readonly notes = computed(() => (this._list.hasValue() ? this._list.value() : []));
+readonly notes = valueOr(this._list, []);
 readonly isEmpty = computed(() => this.notes().length === 0);
 readonly listState = asyncState(this._list);
 
-readonly selected = computed(() => (this._detail.hasValue() ? this._detail.value() : undefined));
+readonly selected = valueOr(this._detail, undefined);
 readonly detailState = asyncState(this._detail);
 ```
 
 Points to note:
 
 - Resources stay private. The store hands out readonly signals and `computed` values, so components cannot write to the state
-- `value()` of a resource in the error state throws. Always guard it with `hasValue()`
+- `value()` of a resource in the error state throws. Read it through `valueOr(resource, fallback)` ([resource-value.ts](../../packages/shared/core/src/state/resource-value.ts)), which gives the fallback while the resource has no value
 - A resource with `params` loads when the params change and stays `idle` while they are `undefined`. `select(id)` only sets a signal, the resource does the rest
 - `asyncState()` maps `reloading` to `loading`
 
 ### Writing
 
-Writes are `async` methods that send their operation through a `Mutation`:
+Writes are methods that send their operation through a `Mutation` and return its promise:
 
 [packages/shared/core/src/state/mutation.ts](../../packages/shared/core/src/state/mutation.ts)
 
 ```ts
 export interface Mutation {
   readonly state: Signal<AsyncState>;
-  /** Runs a write. Resolves with its result, or with `undefined` when it failed. */
-  run<T>(operation: Observable<T>): Promise<T | undefined>;
+  /** Resolves with the result, or with `undefined` when the write failed. */
+  run<T>(operation: Observable<T>, onSuccess?: (result: T) => void): Promise<T | undefined>;
+  /** Resolves with whether the write worked, for writes without a result worth returning. */
+  succeeded<T>(operation: Observable<T>, onSuccess?: (result: T) => void): Promise<boolean>;
   /** Back to `idle`, e.g. to drop the failure of an earlier write. */
   reset(): void;
 }
 ```
 
-`run()` sets the state to `loading`, awaits the observable, and ends in `success` or `failure`. It does not throw. A failed write resolves with `undefined` and the failure is in `state`. That is why a store contains no `try/catch`:
+`run()` sets the state to `loading`, awaits the observable, and ends in `success` or `failure`. It does not throw. A failed write resolves with `undefined` and the failure is in `state`. That is why a store contains no `try/catch`.
+
+What the store does after a successful write, usually patching the loaded list, goes into `onSuccess`. It runs only on success and gets the result:
 
 ```ts
 private readonly _mutation = mutation();
@@ -99,12 +102,10 @@ private readonly _mutation = mutation();
 /** State of the most recent create, update or delete. */
 readonly mutationState = this._mutation.state;
 
-async create(draft: NoteDraft): Promise<Note | undefined> {
-  const note = await this._mutation.run(this._notesRepository.create(draft));
-  if (note) {
-    patchResource(this._list, (notes) => [note, ...notes]);
-  }
-  return note;
+create(draft: NoteDraft): Promise<Note | undefined> {
+  return this._mutation.run(this._notesRepository.create(draft), (note) =>
+    patchResource(this._list, prepend(note)),
+  );
 }
 ```
 
@@ -124,15 +125,18 @@ private async _save(): Promise<void> {
 }
 ```
 
-An operation without a result needs a value to tell success from failure, since both would be `undefined`. Map it to `true`:
+A write without a result, like a delete, cannot tell success from failure through `run()`, since both would be `undefined`. `succeeded()` resolves with `true` or `false` instead:
 
 ```ts
-async remove(id: string): Promise<boolean> {
-  const removed = await this._mutation.run(this._notesRepository.delete(id).pipe(map(() => true)));
-  // ...
-  return removed ?? false;
+remove(id: string): Promise<boolean> {
+  return this._mutation.succeeded(this._notesRepository.delete(id), () => {
+    patchResource(this._list, withoutId(id));
+    if (this._selectedId() === id) this._selectedId.set(undefined);
+  });
 }
 ```
+
+`onSuccess` cannot wait for anything. When the caller must only continue after a second request, such as loading the signed-in user after joining an event, the method awaits `run()` and makes that request itself.
 
 ### One mutation or several
 
@@ -159,13 +163,20 @@ export function patchResource<T>(resource: WritableResource<T>, change: (value: 
 }
 ```
 
-`patchResource()` applies the change only when the resource holds loaded data. Writing to a resource that is still loading would cancel that load, so in every other state it reloads instead. Use it for every local update of a list:
+`patchResource()` applies the change only when the resource holds loaded data. Writing to a resource that is still loading would cancel that load, so in every other state it reloads instead. Use it for every local update of a list.
+
+The common changes to a list of items with an `id` are ready in [list-updaters.ts](../../packages/shared/core/src/state/list-updaters.ts): `prepend(item)`, `append(...items)`, `moveToTop(item)`, `replaceById(item)`, `updateById(id, change)` and `withoutId(id)`:
 
 ```ts
-patchResource(this._list, (notes) => notes.filter((note) => note.id !== id));
+patchResource(this._list, withoutId(id));
+patchResource(this._users, replaceById(user));
 ```
 
-The change function must be pure and return a new array. Signals are never mutated in place.
+A change that is none of these is an inline function. It must be pure and return a new array. Signals are never mutated in place.
+
+### Why no state library
+
+NgRx SignalStore was compared against these helpers on `NotesStore`. It would not have shortened the writes, since NgRx has no concept of a write and the store would still need `mutation()` and `patchResource()`. Its entity helpers only work when the list is loaded through `rxMethod` instead of a resource, which loses waiting for the data during SSR, cancelling on a param change and `asyncState()`. The helpers here give the same readability without a dependency.
 
 ### Waiting for data before a page opens
 
@@ -207,9 +218,9 @@ private readonly _saving = computed(() => this._store.mutationState().loadingSta
 ## Rules in short
 
 - One store per feature, `@Service({ autoProvided: false })`, provided in the feature routes
-- Read with `rxResource`, expose `asyncState(resource)` and guarded `computed` values
-- Write with `async` methods through `mutation().run()`, no `try/catch` in the store
-- After a successful write call `patchResource()` instead of reloading
+- Read with `rxResource`, expose `asyncState(resource)` and the data through `valueOr()`
+- Write through `mutation().run()` or `succeeded()`, follow-up work in `onSuccess`, no `try/catch` in the store
+- After a successful write call `patchResource()` with a list updater instead of reloading
 - Create `AsyncState` values only through `idle()`, `loading()`, `success()`, `failed()`
 - Use `set` and `update` on signals, never mutate their value
 - No store base class. Shared behavior becomes a function in `packages/shared/core/src/state/`

@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { GamesRepository } from '@api/games/games.repository';
 import { asyncState } from '@core/state/async-state';
 import { mutation } from '@core/state/mutation';
+import { valueOr } from '@core/state/resource-value';
 import { Observable } from 'rxjs';
 import { DartThrow, Game, Player } from '../model/game';
 
@@ -24,8 +25,7 @@ export class GameStore {
   // Darts follow each other, so one write at a time is enough.
   private readonly _mutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly game = computed(() => (this._game.hasValue() ? this._game.value() : undefined));
+  readonly game = valueOr(this._game, undefined);
   readonly gameState = asyncState(this._game);
   /** The API does not know the game, or the id in the link is not one at all. */
   readonly notFound = computed(() => {
@@ -91,10 +91,6 @@ export class GameStore {
     if (!id || this.busy()) {
       return undefined;
     }
-    const game = await this._mutation.run(operation(id));
-    if (game) {
-      this._game.set(game);
-    }
-    return game;
+    return this._mutation.run(operation(id), (game) => this._game.set(game));
   }
 }

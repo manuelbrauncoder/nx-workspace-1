@@ -3,9 +3,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsRepository } from '@api/events/events.repository';
 import { PhotosRepository } from '@api/photos/photos.repository';
 import { asyncState } from '@core/state/async-state';
+import { replaceById, withoutId } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
-import { map } from 'rxjs';
+import { valueOr } from '@core/state/resource-value';
 import { Photo } from '../model/photo';
 
 /**
@@ -30,11 +31,10 @@ export class PhotosStore {
   });
   private readonly _mutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
-  readonly event = computed(() => (this._event.hasValue() ? this._event.value() : undefined));
+  readonly event = valueOr(this._event, undefined);
   readonly eventState = asyncState(this._event);
   /** Newest first, as the API sends them. */
-  readonly photos = computed(() => (this._photos.hasValue() ? this._photos.value() : []));
+  readonly photos = valueOr(this._photos, []);
   readonly photosState = asyncState(this._photos);
   readonly hiddenCount = computed(() => this.photos().filter((photo) => photo.hidden).length);
   /** Only visible photos go into the ZIP. */
@@ -65,25 +65,19 @@ export class PhotosStore {
 
   async setHidden(photoId: string, hidden: boolean): Promise<Photo | undefined> {
     const id = this._eventId();
-    const photo = id
-      ? await this._mutation.run(this._photosRepository.setHidden(id, photoId, hidden))
+    return id
+      ? this._mutation.run(this._photosRepository.setHidden(id, photoId, hidden), (photo) =>
+          patchResource(this._photos, replaceById(photo)),
+        )
       : undefined;
-    if (photo) {
-      patchResource(this._photos, (photos) =>
-        photos.map((existing) => (existing.id === photo.id ? photo : existing)),
-      );
-    }
-    return photo;
   }
 
   async remove(photoId: string): Promise<boolean> {
     const id = this._eventId();
-    const removed = id
-      ? await this._mutation.run(this._photosRepository.delete(id, photoId).pipe(map(() => true)))
-      : undefined;
-    if (removed) {
-      patchResource(this._photos, (photos) => photos.filter((photo) => photo.id !== photoId));
-    }
-    return removed ?? false;
+    return id
+      ? this._mutation.succeeded(this._photosRepository.delete(id, photoId), () =>
+          patchResource(this._photos, withoutId(photoId)),
+        )
+      : false;
   }
 }

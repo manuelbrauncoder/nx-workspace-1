@@ -1,11 +1,12 @@
-import { computed, inject, Service } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
 import { UsersRepository } from '@api/users/users.repository';
 import { asyncState } from '@core/state/async-state';
+import { prepend, replaceById, withoutId } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
-import { map } from 'rxjs';
+import { valueOr } from '@core/state/resource-value';
 import { AccountInvite, User, UserRole } from '../model/admin';
 
 /**
@@ -31,11 +32,10 @@ export class AdminStore {
   private readonly _inviteMutation = mutation();
   private readonly _userMutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
-  readonly users = computed(() => (this._users.hasValue() ? this._users.value() : []));
+  readonly users = valueOr(this._users, []);
   readonly usersState = asyncState(this._users);
 
-  readonly invites = computed(() => (this._invites.hasValue() ? this._invites.value() : []));
+  readonly invites = valueOr(this._invites, []);
   readonly invitesState = asyncState(this._invites);
 
   /** State of the most recent new account link. */
@@ -61,49 +61,32 @@ export class AdminStore {
   }
 
   /** The new link goes to the top of the open links. */
-  async createInvite(name: string): Promise<AccountInvite | undefined> {
-    const invite = await this._createMutation.run(this._accountInvitesRepository.create(name));
-    if (invite) {
-      patchResource(this._invites, (invites) => [invite, ...invites]);
-    }
-    return invite;
-  }
-
-  async revokeInvite(id: string): Promise<boolean> {
-    const revoked = await this._inviteMutation.run(
-      this._accountInvitesRepository.delete(id).pipe(map(() => true)),
+  createInvite(name: string): Promise<AccountInvite | undefined> {
+    return this._createMutation.run(this._accountInvitesRepository.create(name), (invite) =>
+      patchResource(this._invites, prepend(invite)),
     );
-    if (revoked) {
-      patchResource(this._invites, (invites) => invites.filter((invite) => invite.id !== id));
-    }
-    return revoked ?? false;
   }
 
-  async setRole(id: string, role: UserRole): Promise<User | undefined> {
-    const user = await this._userMutation.run(this._usersRepository.setRole(id, role));
-    if (user) {
-      patchResource(this._users, (users) =>
-        users.map((existing) => (existing.id === id ? user : existing)),
-      );
-    }
-    return user;
+  revokeInvite(id: string): Promise<boolean> {
+    return this._inviteMutation.succeeded(this._accountInvitesRepository.delete(id), () =>
+      patchResource(this._invites, withoutId(id)),
+    );
+  }
+
+  setRole(id: string, role: UserRole): Promise<User | undefined> {
+    return this._userMutation.run(this._usersRepository.setRole(id, role), (user) =>
+      patchResource(this._users, replaceById(user)),
+    );
   }
 
   /** Signs the account out on every device. Changes nothing in the list. */
-  async revokeSessions(id: string): Promise<boolean> {
-    const done = await this._userMutation.run(
-      this._usersRepository.revokeSessions(id).pipe(map(() => true)),
-    );
-    return done ?? false;
+  revokeSessions(id: string): Promise<boolean> {
+    return this._userMutation.succeeded(this._usersRepository.revokeSessions(id));
   }
 
-  async deleteUser(id: string): Promise<boolean> {
-    const deleted = await this._userMutation.run(
-      this._usersRepository.delete(id).pipe(map(() => true)),
+  deleteUser(id: string): Promise<boolean> {
+    return this._userMutation.succeeded(this._usersRepository.delete(id), () =>
+      patchResource(this._users, withoutId(id)),
     );
-    if (deleted) {
-      patchResource(this._users, (users) => users.filter((user) => user.id !== id));
-    }
-    return deleted ?? false;
   }
 }

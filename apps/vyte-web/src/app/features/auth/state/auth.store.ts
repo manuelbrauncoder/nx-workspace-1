@@ -4,7 +4,6 @@ import { AuthRepository } from '@api/auth/auth.repository';
 import { DemoRepository } from '@api/demo/demo.repository';
 import { AppLog } from '@core/log/app-log';
 import { mutation } from '@core/state/mutation';
-import { map } from 'rxjs';
 import { Credentials, Demo, Me, Registration } from '../model/me';
 
 /**
@@ -62,40 +61,29 @@ export class AuthStore {
     this._setMe(me, demo);
   }
 
-  async signIn(credentials: Credentials): Promise<Me | undefined> {
-    const me = await this._mutation.run(this._authRepository.signIn(credentials));
-    if (me) {
-      this._setMe(me);
-    }
-    return me;
+  signIn(credentials: Credentials): Promise<Me | undefined> {
+    return this._mutation.run(this._authRepository.signIn(credentials), (me) => this._setMe(me));
   }
 
   /** Creates a demo account and signs it in. */
   async startDemo(): Promise<Me | undefined> {
-    const started = await this._demoMutation.run(this._demoRepository.start());
-    if (started) {
-      this._setMe(started.me, started.demo);
-    }
+    const started = await this._demoMutation.run(this._demoRepository.start(), ({ me, demo }) =>
+      this._setMe(me, demo),
+    );
     return started?.me;
   }
 
   /** Creates the account of an account link and signs it in. Shares the state of sign-in. */
-  async acceptAccountInvite(token: string, registration: Registration): Promise<Me | undefined> {
-    const me = await this._mutation.run(this._accountInvitesRepository.accept(token, registration));
-    if (me) {
-      this._setMe(me);
-    }
-    return me;
+  acceptAccountInvite(token: string, registration: Registration): Promise<Me | undefined> {
+    return this._mutation.run(this._accountInvitesRepository.accept(token, registration), (me) =>
+      this._setMe(me),
+    );
   }
 
   /** A demo account is deleted on the way, so its place and data do not wait for the expiry. */
-  async signOut(): Promise<boolean> {
+  signOut(): Promise<boolean> {
     const request = this.isDemo() ? this._demoRepository.end() : this._authRepository.signOut();
-    const done = await this._signOutMutation.run(request.pipe(map(() => true)));
-    if (done) {
-      this._setMe(undefined);
-    }
-    return done ?? false;
+    return this._signOutMutation.succeeded(request, () => this._setMe(undefined));
   }
 
   /** Forgets the user without a request, e.g. after the backend ended the session. */

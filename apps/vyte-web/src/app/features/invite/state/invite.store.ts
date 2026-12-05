@@ -1,8 +1,9 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { InvitesRepository } from '@api/invites/invites.repository';
 import { asyncState } from '@core/state/async-state';
 import { mutation } from '@core/state/mutation';
+import { valueOr } from '@core/state/resource-value';
 import { AuthStore } from '@features/auth/public-api';
 import { Registration, VyteEvent } from '../model/invite';
 
@@ -22,8 +23,7 @@ export class InviteStore {
   });
   private readonly _mutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly preview = computed(() => (this._preview.hasValue() ? this._preview.value() : undefined));
+  readonly preview = valueOr(this._preview, undefined);
   readonly previewState = asyncState(this._preview);
   /** State of the most recent accept or sign-up. */
   readonly mutationState = this._mutation.state;
@@ -52,6 +52,7 @@ export class InviteStore {
     if (!token) {
       return undefined;
     }
+    // `onSuccess` cannot wait, and the page needs the signed-in user once this resolves.
     const event = await this._mutation.run(this._invitesRepository.signUp(token, registration));
     if (event) {
       await this._auth.getMe();

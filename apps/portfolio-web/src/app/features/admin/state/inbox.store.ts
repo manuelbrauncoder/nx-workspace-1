@@ -2,9 +2,10 @@ import { computed, inject, linkedSignal, Service } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ContactRepository } from '@api/contact/contact.repository';
 import { AsyncState, asyncState } from '@core/state/async-state';
+import { replaceById, withoutId } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
+import { valueOr } from '@core/state/resource-value';
 import { AuthStore } from '@features/auth/public-api';
-import { map } from 'rxjs';
 import { ReceivedMessage } from '../model/admin';
 
 /**
@@ -25,8 +26,7 @@ export class InboxStore {
   private readonly _loadState = asyncState(this._messages);
   private readonly _mutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly messages = computed(() => (this._messages.hasValue() ? this._messages.value() : []));
+  readonly messages = valueOr(this._messages, []);
   /** A reload of a loaded list stays `success`, so an open page does not flash its skeleton. */
   readonly messagesState = linkedSignal<AsyncState, AsyncState>({
     source: this._loadState,
@@ -50,24 +50,16 @@ export class InboxStore {
     this._mutation.reset();
   }
 
-  async setRead(id: string, read: boolean): Promise<ReceivedMessage | undefined> {
-    const message = await this._mutation.run(this._contactRepository.setRead(id, read));
-    if (message) {
-      this._patch((messages) =>
-        messages.map((existing) => (existing.id === id ? message : existing)),
-      );
-    }
-    return message;
+  setRead(id: string, read: boolean): Promise<ReceivedMessage | undefined> {
+    return this._mutation.run(this._contactRepository.setRead(id, read), (message) => {
+      this._patch(replaceById(message));
+    });
   }
 
-  async deleteMessage(id: string): Promise<boolean> {
-    const deleted = await this._mutation.run(
-      this._contactRepository.deleteMessage(id).pipe(map(() => true)),
+  deleteMessage(id: string): Promise<boolean> {
+    return this._mutation.succeeded(this._contactRepository.deleteMessage(id), () =>
+      this._patch(withoutId(id)),
     );
-    if (deleted) {
-      this._patch((messages) => messages.filter((message) => message.id !== id));
-    }
-    return deleted ?? false;
   }
 
   /**

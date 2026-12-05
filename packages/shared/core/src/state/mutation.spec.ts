@@ -1,4 +1,4 @@
-import { of, Subject, throwError } from 'rxjs';
+import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { Failure } from '../failure/failure';
 import { mutation } from './mutation';
 
@@ -47,5 +47,46 @@ describe('mutation', () => {
 
     expect(save.state().loadingState).toBe('success');
     expect(remove.state().loadingState).toBe('idle');
+  });
+
+  it('calls onSuccess with the result before it resolves', async () => {
+    const save = mutation();
+    const onSuccess = vi.fn();
+
+    expect(await save.run(of('saved'), onSuccess)).toBe('saved');
+
+    expect(onSuccess).toHaveBeenCalledWith('saved');
+  });
+
+  it('does not call onSuccess when the write fails', async () => {
+    const save = mutation();
+    const onSuccess = vi.fn();
+
+    await save.run(
+      throwError(() => new Error('Speichern nicht möglich')),
+      onSuccess,
+    );
+
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('reports with succeeded whether a write without result worked', async () => {
+    const remove = mutation();
+    const onSuccess = vi.fn();
+
+    expect(await remove.succeeded(of(undefined), onSuccess)).toBe(true);
+    expect(onSuccess).toHaveBeenCalledOnce();
+
+    expect(await remove.succeeded(throwError(() => new Error('Löschen nicht möglich')))).toBe(
+      false,
+    );
+    expect(remove.state().loadingState).toBe('failure');
+  });
+
+  it('counts a write that emits nothing as failed', async () => {
+    const remove = mutation();
+
+    expect(await remove.succeeded(EMPTY)).toBe(false);
+    expect(remove.state().loadingState).toBe('failure');
   });
 });

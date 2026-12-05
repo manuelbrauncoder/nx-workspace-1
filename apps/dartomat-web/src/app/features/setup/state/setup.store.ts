@@ -1,5 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { GamesRepository } from '@api/games/games.repository';
+import { append } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
 import { Game, PLAYERS_MAX } from '../model/setup';
 import { RecentPlayers } from './recent-players';
@@ -46,7 +47,7 @@ export class SetupStore {
     if (!trimmed || this.hasPlayer(trimmed) || this.isFull()) {
       return;
     }
-    this._players.update((players) => [...players, trimmed]);
+    this._players.update(append(trimmed));
   }
 
   removePlayer(index: number): void {
@@ -67,12 +68,10 @@ export class SetupStore {
   }
 
   /** Starts the game and remembers the names. Resolves with `undefined` when it failed. */
-  async start(doubleOut: boolean): Promise<Game | undefined> {
+  start(doubleOut: boolean): Promise<Game | undefined> {
     const names = this._players();
-    const game = await this._mutation.run(this._gamesRepository.create({ names, doubleOut }));
-    if (game) {
-      this._recentPlayers.remember(names);
-    }
-    return game;
+    return this._mutation.run(this._gamesRepository.create({ names, doubleOut }), () =>
+      this._recentPlayers.remember(names),
+    );
   }
 }

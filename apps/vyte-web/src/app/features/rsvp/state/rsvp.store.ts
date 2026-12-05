@@ -1,8 +1,9 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RsvpRepository } from '@api/rsvp/rsvp.repository';
 import { asyncState } from '@core/state/async-state';
 import { mutation } from '@core/state/mutation';
+import { valueOr } from '@core/state/resource-value';
 import type { PreviewImage } from '../model/invitation';
 import { Invitation, RsvpAnswer } from '../model/invitation';
 
@@ -21,10 +22,7 @@ export class RsvpStore {
   });
   private readonly _mutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly invitation = computed(() =>
-    this._invitation.hasValue() ? this._invitation.value() : undefined,
-  );
+  readonly invitation = valueOr(this._invitation, undefined);
   readonly invitationState = asyncState(this._invitation);
   /** State of the most recent answer. */
   readonly answerState = this._mutation.state;
@@ -48,11 +46,9 @@ export class RsvpStore {
     if (!token) {
       return undefined;
     }
-    const invitation = await this._mutation.run(this._rsvpRepository.answer(token, answer));
-    if (invitation) {
-      this._invitation.set(invitation);
-    }
-    return invitation;
+    return this._mutation.run(this._rsvpRepository.answer(token, answer), (invitation) =>
+      this._invitation.set(invitation),
+    );
   }
 
   imageUrl(imageId: string): string | undefined {

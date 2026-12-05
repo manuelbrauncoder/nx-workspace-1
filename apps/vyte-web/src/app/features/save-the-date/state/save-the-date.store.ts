@@ -1,7 +1,8 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { SaveTheDateRepository } from '@api/save-the-date/save-the-date.repository';
 import { asyncState } from '@core/state/async-state';
+import { valueOr } from '@core/state/resource-value';
 import type { PreviewImage } from '../model/save-the-date';
 
 /**
@@ -18,10 +19,7 @@ export class SaveTheDateStore {
     stream: ({ params: token }) => this._saveTheDateRepository.getByToken(token),
   });
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly saveTheDate = computed(() =>
-    this._saveTheDate.hasValue() ? this._saveTheDate.value() : undefined,
-  );
+  readonly saveTheDate = valueOr(this._saveTheDate, undefined);
   readonly saveTheDateState = asyncState(this._saveTheDate);
 
   select(token: string): void {

@@ -1,11 +1,12 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MediaRepository } from '@api/media/media.repository';
 import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
 import { asyncState } from '@core/state/async-state';
+import { prepend, withoutId } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
-import { map } from 'rxjs';
+import { valueOr } from '@core/state/resource-value';
 import { Media, PortfolioSectionName, PortfolioSections } from '../model/portfolio';
 
 /**
@@ -32,13 +33,10 @@ export class PortfolioEditorStore {
   private readonly _uploadMutation = mutation();
   private readonly _deleteMutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
-  readonly portfolio = computed(() =>
-    this._content.hasValue() ? this._content.value() : undefined,
-  );
+  readonly portfolio = valueOr(this._content, undefined);
   readonly state = asyncState(this._content);
 
-  readonly media = computed(() => (this._media.hasValue() ? this._media.value() : []));
+  readonly media = valueOr(this._media, []);
   readonly mediaState = asyncState(this._media);
 
   /** State of the most recent save. */
@@ -53,20 +51,14 @@ export class PortfolioEditorStore {
   }
 
   /** Creates the section if it does not exist yet, otherwise replaces it. */
-  async save<K extends PortfolioSectionName>(
-    name: K,
-    value: PortfolioSections[K],
-  ): Promise<boolean> {
+  save<K extends PortfolioSectionName>(name: K, value: PortfolioSections[K]): Promise<boolean> {
     const exists = this.portfolio()?.[name] !== undefined;
-    const saved = await this._mutation.run(
-      exists
-        ? this._portfolioRepository.update(name, value)
-        : this._portfolioRepository.create(name, value),
+    const request = exists
+      ? this._portfolioRepository.update(name, value)
+      : this._portfolioRepository.create(name, value);
+    return this._mutation.succeeded(request, (saved) =>
+      patchResource(this._content, (portfolio) => portfolio && { ...portfolio, [name]: saved }),
     );
-    if (saved) {
-      patchResource(this._content, (portfolio) => portfolio && { ...portfolio, [name]: saved });
-    }
-    return saved !== undefined;
   }
 
   /** Drops the failure of an earlier save, e.g. when another section is opened. */
@@ -85,21 +77,15 @@ export class PortfolioEditorStore {
     }
   }
 
-  async upload(file: File): Promise<Media | undefined> {
-    const media = await this._uploadMutation.run(this._mediaRepository.upload(file));
-    if (media && this._mediaRequested()) {
-      patchResource(this._media, (existing) => [media, ...existing]);
-    }
-    return media;
+  upload(file: File): Promise<Media | undefined> {
+    return this._uploadMutation.run(this._mediaRepository.upload(file), (media) => {
+      if (this._mediaRequested()) patchResource(this._media, prepend(media));
+    });
   }
 
-  async deleteMedia(id: string): Promise<boolean> {
-    const deleted = await this._deleteMutation.run(
-      this._mediaRepository.delete(id).pipe(map(() => true)),
-    );
-    if (deleted && this._mediaRequested()) {
-      patchResource(this._media, (existing) => existing.filter((media) => media.id !== id));
-    }
-    return deleted !== undefined;
+  deleteMedia(id: string): Promise<boolean> {
+    return this._deleteMutation.succeeded(this._mediaRepository.delete(id), () => {
+      if (this._mediaRequested()) patchResource(this._media, withoutId(id));
+    });
   }
 }

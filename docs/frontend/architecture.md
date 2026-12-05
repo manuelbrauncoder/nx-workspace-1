@@ -37,7 +37,7 @@ packages/shared/
 │   ├── i18n/                 translations, language, date format
 │   ├── log/                  logging
 │   ├── seo/                  title, meta tags, canonical URL
-│   ├── state/                AsyncState, mutation, patchResource
+│   ├── state/                AsyncState, mutation, patchResource, valueOr, list updaters
 │   ├── testing/              test setup shared by every project
 │   ├── theme/                light and dark mode
 │   ├── app-name.ts           the APP_NAME token every app sets

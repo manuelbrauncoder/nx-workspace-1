@@ -230,10 +230,11 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahme ist `AuthStore`, der app-weit lebt
 - Jeder asynchrone Vorgang wird als `AsyncState` (`{ loadingState, failure }`, `packages/shared/core/src/state/async-state.ts`) nach außen gegeben, `loadingState` ist `'idle' | 'loading' | 'success' | 'failure'`. Zustände nur über `idle()`, `loading()`, `success()`, `failed()` erzeugen
 - Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard mit `settled(resource, injector)` (`@core/state/settled`)
-- Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher mit `hasValue()` absichern
-- Schreiben über `async`-Methoden, die den Vorgang durch `mutation().run()` (`packages/shared/core/src/state/mutation.ts`) schicken. `run()` setzt den `AsyncState` der Mutation und liefert bei einem Fehler `undefined`, statt zu werfen. Kein eigenes `try/catch` im Store
+- Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher die Daten über `valueOr(resource, fallback)` (`@core/state/resource-value`) herausgeben
+- Schreiben über Methoden, die den Vorgang durch `mutation().run(op, onSuccess)` (`packages/shared/core/src/state/mutation.ts`) schicken. `run()` setzt den `AsyncState` der Mutation, ruft `onSuccess` mit dem Ergebnis nur bei Erfolg und liefert bei einem Fehler `undefined`, statt zu werfen. Für Vorgänge ohne Ergebnis (Löschen) `succeeded(op, onSuccess)`, das `true`/`false` liefert, kein `map(() => true)`. Kein eigenes `try/catch` im Store
 - Ein Store hat im Normalfall eine `mutation()` und gibt deren `state` als `mutationState` heraus. Schreibvorgänge, die parallel laufen können, bekommen je eine eigene
-- Nach einem erfolgreichen Schreiben die geladene Liste über `patchResource()` (`packages/shared/core/src/state/patch-resource.ts`) lokal aktualisieren statt neu zu laden
+- Nach einem erfolgreichen Schreiben die geladene Liste über `patchResource()` (`packages/shared/core/src/state/patch-resource.ts`) lokal aktualisieren statt neu zu laden, mit den Updatern aus `@core/state/list-updaters` (`prepend`, `append`, `moveToTop`, `replaceById`, `updateById`, `withoutId`)
+- Keine State-Library: NgRx SignalStore wurde verglichen und bringt mit Resources keinen Gewinn (Begründung in `docs/frontend/state-management.md`)
 - Keine Store-Basisklasse. Gemeinsames Verhalten kommt als Funktion nach `packages/shared/core/src/state/`
 
 ## State Management

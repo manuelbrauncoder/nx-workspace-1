@@ -2,7 +2,6 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { AuthRepository } from '@api/auth/auth.repository';
 import { AppLog } from '@core/log/app-log';
 import { mutation } from '@core/state/mutation';
-import { map } from 'rxjs';
 import { Credentials, Me, Registration } from '../model/me';
 
 /**
@@ -43,31 +42,19 @@ export class AuthStore {
     }
   }
 
-  async signIn(credentials: Credentials): Promise<Me | undefined> {
-    const me = await this._mutation.run(this._authRepository.signIn(credentials));
-    if (me) {
-      this._setMe(me);
-    }
-    return me;
+  signIn(credentials: Credentials): Promise<Me | undefined> {
+    return this._mutation.run(this._authRepository.signIn(credentials), (me) => this._setMe(me));
   }
 
   /** Creates the account and signs it in. */
-  async signUp(registration: Registration): Promise<Me | undefined> {
-    const me = await this._mutation.run(this._authRepository.signUp(registration));
-    if (me) {
-      this._setMe(me);
-    }
-    return me;
+  signUp(registration: Registration): Promise<Me | undefined> {
+    return this._mutation.run(this._authRepository.signUp(registration), (me) => this._setMe(me));
   }
 
-  async signOut(): Promise<boolean> {
-    const done = await this._signOutMutation.run(
-      this._authRepository.signOut().pipe(map(() => true)),
+  signOut(): Promise<boolean> {
+    return this._signOutMutation.succeeded(this._authRepository.signOut(), () =>
+      this._setMe(undefined),
     );
-    if (done) {
-      this._setMe(undefined);
-    }
-    return done ?? false;
   }
 
   /** Forgets the user without a request, e.g. after the backend ended the session. */

@@ -1,9 +1,10 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
 import { AuthRepository } from '@api/auth/auth.repository';
 import { DemoRepository } from '@api/demo/demo.repository';
 import { asyncState } from '@core/state/async-state';
+import { valueOr } from '@core/state/resource-value';
 
 /**
  * The account link of `/welcome/:token`: whom it is for. Provided on that route only, creating
@@ -21,8 +22,7 @@ export class WelcomeStore {
     stream: ({ params: token }) => this._accountInvitesRepository.getByToken(token),
   });
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly invite = computed(() => (this._invite.hasValue() ? this._invite.value() : undefined));
+  readonly invite = valueOr(this._invite, undefined);
   readonly inviteState = asyncState(this._invite);
 
   select(token: string): void {

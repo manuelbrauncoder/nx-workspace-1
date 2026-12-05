@@ -1,7 +1,8 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AnalyticsRepository } from '@api/analytics/analytics.repository';
 import { asyncState } from '@core/state/async-state';
+import { valueOr } from '@core/state/resource-value';
 import { AnalyticsRange } from '../model/analytics';
 
 /** The totals of the chosen period for the analytics page. Provided in the feature routes. */
@@ -17,8 +18,7 @@ export class AnalyticsStore {
 
   readonly days = this._days.asReadonly();
   readonly summaryState = asyncState(this._summary);
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly summary = computed(() => (this._summary.hasValue() ? this._summary.value() : undefined));
+  readonly summary = valueOr(this._summary, undefined);
 
   setDays(days: AnalyticsRange): void {
     this._days.set(days);

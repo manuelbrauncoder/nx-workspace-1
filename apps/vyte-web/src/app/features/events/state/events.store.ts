@@ -2,9 +2,11 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsRepository } from '@api/events/events.repository';
 import { asyncState } from '@core/state/async-state';
+import { replaceById, updateById, withoutId } from '@core/state/list-updaters';
 import { Mutation, mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
-import { map, Observable } from 'rxjs';
+import { valueOr } from '@core/state/resource-value';
+import { Observable } from 'rxjs';
 import { EventDraft, EventImage, VyteEvent } from '../model/event';
 
 /** Upcoming events soonest first, then past ones latest first, as the API sorts them. */
@@ -44,14 +46,13 @@ export class EventsStore {
   private readonly _saveTheDateMutation = mutation();
   private readonly _photoStandMutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
-  readonly events = computed(() => (this._list.hasValue() ? this._list.value() : []));
+  readonly events = valueOr(this._list, []);
   readonly upcoming = computed(() => this.events().filter((event) => !event.past));
   readonly past = computed(() => this.events().filter((event) => event.past));
   readonly isEmpty = computed(() => this.events().length === 0);
   readonly listState = asyncState(this._list);
 
-  readonly selected = computed(() => (this._detail.hasValue() ? this._detail.value() : undefined));
+  readonly selected = valueOr(this._detail, undefined);
   readonly detailState = asyncState(this._detail);
 
   /** State of the most recent create, update or delete. */
@@ -81,38 +82,30 @@ export class EventsStore {
     this._list.reload();
   }
 
-  async create(draft: EventDraft): Promise<VyteEvent | undefined> {
-    const event = await this._mutation.run(this._eventsRepository.create(draft));
-    if (event) {
-      patchResource(this._list, (events) => sortEvents([...events, event]));
-    }
-    return event;
+  create(draft: EventDraft): Promise<VyteEvent | undefined> {
+    return this._mutation.run(this._eventsRepository.create(draft), (event) =>
+      patchResource(this._list, (events) => sortEvents([...events, event])),
+    );
   }
 
-  async update(id: string, draft: EventDraft): Promise<VyteEvent | undefined> {
-    const event = await this._mutation.run(this._eventsRepository.update(id, draft));
-    if (event) {
+  update(id: string, draft: EventDraft): Promise<VyteEvent | undefined> {
+    return this._mutation.run(this._eventsRepository.update(id, draft), (event) => {
       patchResource(this._list, (events) =>
         sortEvents([...events.filter((existing) => existing.id !== id), event]),
       );
       if (this._selectedId() === id) {
         this._detail.set(event);
       }
-    }
-    return event;
+    });
   }
 
-  async remove(id: string): Promise<boolean> {
-    const removed = await this._mutation.run(
-      this._eventsRepository.delete(id).pipe(map(() => true)),
-    );
-    if (removed) {
-      patchResource(this._list, (events) => events.filter((event) => event.id !== id));
+  remove(id: string): Promise<boolean> {
+    return this._mutation.succeeded(this._eventsRepository.delete(id), () => {
+      patchResource(this._list, withoutId(id));
       if (this._selectedId() === id) {
         this._selectedId.set(undefined);
       }
-    }
-    return removed ?? false;
+    });
   }
 
   /** Turns the save-the-date page on or changes its note. */
@@ -179,40 +172,33 @@ export class EventsStore {
   }
 
   /** Every image request answers with all images of the event, which replace the old ones. */
-  private async _writeImages(
+  private _writeImages(
     id: string,
     request: Observable<EventImage[]>,
   ): Promise<EventImage[] | undefined> {
-    const images = await this._imageMutation.run(request);
-    if (images) {
-      const patch = (event: VyteEvent): VyteEvent =>
-        event.id === id ? { ...event, images } : event;
-      patchResource(this._list, (events) => events.map(patch));
+    return this._imageMutation.run(request, (images) => {
+      const patch = (event: VyteEvent): VyteEvent => ({ ...event, images });
+      patchResource(this._list, updateById(id, patch));
       if (this._selectedId() === id) {
         patchResource(this._detail, (event) => event && patch(event));
       }
-    }
-    return images;
+    });
   }
 
   /**
    * Save-the-date and photo-stand requests answer with the whole event, which replaces the
    * loaded one. Each part has its own state, so a failure shows where it happened.
    */
-  private async _writeEvent(
+  private _writeEvent(
     target: Mutation,
     id: string,
     request: Observable<VyteEvent>,
   ): Promise<VyteEvent | undefined> {
-    const event = await target.run(request);
-    if (event) {
-      patchResource(this._list, (events) =>
-        events.map((existing) => (existing.id === id ? event : existing)),
-      );
+    return target.run(request, (event) => {
+      patchResource(this._list, replaceById(event));
       if (this._selectedId() === id) {
         this._detail.set(event);
       }
-    }
-    return event;
+    });
   }
 }

@@ -4,8 +4,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { UploadsRepository } from '@api/upload/uploads.repository';
 import { Failure } from '@core/failure/failure';
 import { asyncState } from '@core/state/async-state';
+import { append } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
+import { valueOr } from '@core/state/resource-value';
 import { switchMap } from 'rxjs';
 import { PickedPhotos, pickPhotos } from '../model/pick-photos';
 import { PHOTO_TYPES, Upload, UploadLink } from '../model/upload';
@@ -57,8 +59,7 @@ export class UploadStore {
   private readonly _uploadMutation = mutation();
   private readonly _deleteMutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  readonly upload = computed(() => (this._upload.hasValue() ? this._upload.value() : undefined));
+  readonly upload = valueOr(this._upload, undefined);
   readonly uploadState = asyncState(this._upload);
   readonly queue = this._queue.asReadonly();
   readonly batch = this._batch.asReadonly();
@@ -113,7 +114,7 @@ export class UploadStore {
         preview: URL.createObjectURL(file),
         state: 'waiting',
       }));
-      this._queue.update((queue) => [...queue, ...items]);
+      this._queue.update(append(...items));
       this._batch.update((batch) => ({ ...batch, total: batch.total + items.length }));
       void this._process(name);
     }
@@ -139,13 +140,12 @@ export class UploadStore {
   /** Takes back an own photo. Possible outside the upload window too. */
   async deletePhoto(photoId: string): Promise<boolean> {
     const link = this._link();
-    const upload = link
-      ? await this._deleteMutation.run(this._uploadsRepository.deletePhoto(link, photoId))
-      : undefined;
-    if (upload) {
-      this._setUpload(upload);
-    }
-    return upload !== undefined;
+    return link
+      ? this._deleteMutation.succeeded(
+          this._uploadsRepository.deletePhoto(link, photoId),
+          (upload) => this._setUpload(upload),
+        )
+      : false;
   }
 
   /** Uploads the waiting photos one at a time, so a slow phone connection is not split up. */

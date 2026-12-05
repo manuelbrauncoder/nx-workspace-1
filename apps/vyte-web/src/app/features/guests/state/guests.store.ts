@@ -3,9 +3,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsRepository } from '@api/events/events.repository';
 import { GuestsRepository } from '@api/guests/guests.repository';
 import { asyncState } from '@core/state/async-state';
+import { append, replaceById, withoutId } from '@core/state/list-updaters';
 import { mutation } from '@core/state/mutation';
 import { patchResource } from '@core/state/patch-resource';
-import { map, Observable } from 'rxjs';
+import { valueOr } from '@core/state/resource-value';
+import { Observable } from 'rxjs';
 import { Guest, GuestDraft, GuestsBulk, GuestsExportLanguage, HostAnswer } from '../model/guest';
 import { countGuests } from '../model/guest-list';
 
@@ -32,12 +34,11 @@ export class GuestsStore {
 
   private readonly _mutation = mutation();
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
-  readonly event = computed(() => (this._event.hasValue() ? this._event.value() : undefined));
+  readonly event = valueOr(this._event, undefined);
   readonly eventState = asyncState(this._event);
 
   /** Sorted by name, as the API sends them. */
-  readonly guests = computed(() => (this._guests.hasValue() ? this._guests.value() : []));
+  readonly guests = valueOr(this._guests, []);
   readonly guestsState = asyncState(this._guests);
   /** Counted from the list, so they follow every change at once. */
   readonly counts = computed(() => countGuests(this.guests()));
@@ -66,65 +67,56 @@ export class GuestsStore {
     return id ? this._guestsRepository.exportUrl(id, language) : undefined;
   }
 
-  async create(draft: GuestDraft): Promise<Guest | undefined> {
-    const guest = await this._write((id) => this._guestsRepository.create(id, draft));
-    if (guest) {
-      patchResource(this._guests, (guests) => [...guests, guest]);
-    }
-    return guest;
-  }
-
-  async createBulk(bulk: GuestsBulk): Promise<Guest[] | undefined> {
-    const added = await this._write((id) => this._guestsRepository.createBulk(id, bulk));
-    if (added) {
-      patchResource(this._guests, (guests) => [...guests, ...added]);
-    }
-    return added;
-  }
-
-  async update(guestId: string, draft: GuestDraft): Promise<Guest | undefined> {
-    return this._replace(
-      await this._write((id) => this._guestsRepository.update(id, guestId, draft)),
+  create(draft: GuestDraft): Promise<Guest | undefined> {
+    return this._write(
+      (id) => this._guestsRepository.create(id, draft),
+      (guest) => patchResource(this._guests, append(guest)),
     );
   }
 
-  async setResponse(guestId: string, answer: HostAnswer): Promise<Guest | undefined> {
-    return this._replace(
-      await this._write((id) => this._guestsRepository.setResponse(id, guestId, answer)),
+  createBulk(bulk: GuestsBulk): Promise<Guest[] | undefined> {
+    return this._write(
+      (id) => this._guestsRepository.createBulk(id, bulk),
+      (added) => patchResource(this._guests, append(...added)),
     );
   }
 
-  async renewToken(guestId: string): Promise<Guest | undefined> {
-    return this._replace(await this._write((id) => this._guestsRepository.renewToken(id, guestId)));
+  update(guestId: string, draft: GuestDraft): Promise<Guest | undefined> {
+    return this._replace((id) => this._guestsRepository.update(id, guestId, draft));
   }
 
-  async renewPhotoToken(guestId: string): Promise<Guest | undefined> {
-    return this._replace(
-      await this._write((id) => this._guestsRepository.renewPhotoToken(id, guestId)),
-    );
+  setResponse(guestId: string, answer: HostAnswer): Promise<Guest | undefined> {
+    return this._replace((id) => this._guestsRepository.setResponse(id, guestId, answer));
+  }
+
+  renewToken(guestId: string): Promise<Guest | undefined> {
+    return this._replace((id) => this._guestsRepository.renewToken(id, guestId));
+  }
+
+  renewPhotoToken(guestId: string): Promise<Guest | undefined> {
+    return this._replace((id) => this._guestsRepository.renewPhotoToken(id, guestId));
   }
 
   async remove(guestId: string): Promise<boolean> {
-    const removed = await this._write((id) =>
-      this._guestsRepository.delete(id, guestId).pipe(map(() => true)),
-    );
-    if (removed) {
-      patchResource(this._guests, (guests) => guests.filter((guest) => guest.id !== guestId));
-    }
-    return removed ?? false;
-  }
-
-  private async _write<T>(request: (eventId: string) => Observable<T>): Promise<T | undefined> {
     const id = this._eventId();
-    return id ? this._mutation.run(request(id)) : undefined;
+    return id
+      ? this._mutation.succeeded(this._guestsRepository.delete(id, guestId), () =>
+          patchResource(this._guests, withoutId(guestId)),
+        )
+      : false;
   }
 
-  private _replace(guest: Guest | undefined): Guest | undefined {
-    if (guest) {
-      patchResource(this._guests, (guests) =>
-        guests.map((existing) => (existing.id === guest.id ? guest : existing)),
-      );
-    }
-    return guest;
+  /** Writes only once the event is known; without it there is nothing to write to. */
+  private async _write<T>(
+    request: (eventId: string) => Observable<T>,
+    onSuccess?: (result: T) => void,
+  ): Promise<T | undefined> {
+    const id = this._eventId();
+    return id ? this._mutation.run(request(id), onSuccess) : undefined;
+  }
+
+  /** A write that answers with the changed guest, which replaces the old one in the list. */
+  private _replace(request: (eventId: string) => Observable<Guest>): Promise<Guest | undefined> {
+    return this._write(request, (guest) => patchResource(this._guests, replaceById(guest)));
   }
 }

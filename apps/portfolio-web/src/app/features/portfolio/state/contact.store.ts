@@ -1,7 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { ContactRepository } from '@api/contact/contact.repository';
 import { mutation } from '@core/state/mutation';
-import { map } from 'rxjs';
 import { ContactMessage } from '../model/contact-message';
 
 /** State of the contact form. Provided in the feature routes, so it lives as long as the page. */
@@ -14,11 +13,8 @@ export class ContactStore {
   readonly mutationState = this._mutation.state;
 
   /** Resolves with `true` once the backend took the message, `false` when sending failed. */
-  async send(message: ContactMessage): Promise<boolean> {
-    const sent = await this._mutation.run(
-      this._contactRepository.send(message).pipe(map(() => true)),
-    );
-    return sent ?? false;
+  send(message: ContactMessage): Promise<boolean> {
+    return this._mutation.succeeded(this._contactRepository.send(message));
   }
 
   /** Drops the failure of an earlier attempt, e.g. when the visitor edits the form again. */

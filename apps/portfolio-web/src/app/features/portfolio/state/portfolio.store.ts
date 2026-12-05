@@ -2,6 +2,7 @@ import { computed, inject, Injector, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
 import { asyncState, success } from '@core/state/async-state';
+import { valueOr } from '@core/state/resource-value';
 import { settled } from '@core/state/settled';
 
 /**
@@ -21,10 +22,7 @@ export class PortfolioStore {
   });
   private readonly _contentState = asyncState(this._content);
 
-  // Reading `value()` of a failed resource throws, hence the `hasValue()` guard.
-  private readonly _portfolio = computed(() =>
-    this._content.hasValue() ? this._content.value() : undefined,
-  );
+  private readonly _portfolio = valueOr(this._content, undefined);
 
   readonly hero = computed(() => this._portfolio()?.hero);
   readonly about = computed(() => this._portfolio()?.about);
