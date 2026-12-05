@@ -27,7 +27,7 @@ describe('AppDrawer', () => {
             isSignedIn: () => me() !== undefined,
             isAdmin: () => me()?.role === 'admin',
             isDemo: () => false,
-            signOutState: () => ({ loadingState: 'idle' }),
+            signOutMutationState: () => ({ loadingState: 'idle' }),
             signOut: vi.fn(),
           },
         },

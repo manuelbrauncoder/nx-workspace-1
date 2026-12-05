@@ -56,13 +56,13 @@ A public page names its description instead: `data: routeSeo({ description: 'pro
 
 A page that shows one entry should carry the title of that entry, not a generic one. `injectPageSeo()` takes a function that returns title and description once the data is there:
 
-[apps/angular-base/src/app/features/notes/presentation/note-detail/note-detail.ts](../../apps/angular-base/src/app/features/notes/presentation/note-detail/note-detail.ts)
+[apps/angular-base/src/app/features/notes/ui/note-detail/note-detail.ts](../../apps/angular-base/src/app/features/notes/ui/note-detail/note-detail.ts)
 
 ```ts
 constructor() {
   effect(() => this._store.select(this.id()));
   injectPageSeo(() => {
-    const note = this._store.selected();
+    const note = this._store.note();
     return note && { title: note.title, description: toMetaDescription(note.description) };
   });
 }

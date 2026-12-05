@@ -83,10 +83,10 @@ It is registered in [app.config.ts](../../apps/angular-base/src/app/app.config.t
 
 ### Into the state
 
-The two helpers a store uses convert on their own:
+A store converts in two places:
 
 - `asyncState(resource)` calls `toFailure(resource.error())` for a failed read
-- `mutation().run()` catches a failed write and stores `failed(toFailure(error))`
+- every write catches its error and sets `failed(toFailure(error))`
 
 In both cases the store exposes an `AsyncState` whose `failure` is set exactly when `loadingState` is `'failure'`. See [State management](state-management.md).
 
@@ -106,12 +106,12 @@ Three places, each for a different situation:
 
 Renders an `AsyncState`: a loading indicator, a failure alert, or the content. Always use it for a loading state in a template. Do not write your own `@switch` over `loadingState`.
 
-[apps/angular-base/src/app/features/notes/presentation/notes-list/notes-list.html](../../apps/angular-base/src/app/features/notes/presentation/notes-list/notes-list.html)
+[apps/angular-base/src/app/features/notes/ui/notes-list/notes-list.html](../../apps/angular-base/src/app/features/notes/ui/notes-list/notes-list.html)
 
 ```html
 <app-async-content
   class="notes-body"
-  [state]="_store.listState()"
+  [state]="_store.notesState()"
   [failureHeading]="'notesList.loadFailed' | t"
   [loadingLabel]="'notesList.loading' | t"
   (retry)="_store.reload()"
@@ -143,7 +143,7 @@ During server rendering a failure also becomes the HTTP status of the page: the 
 
 Inline presentation of a `Failure`, for errors outside a loading state. The typical case is a failed write:
 
-[apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.html](../../apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.html)
+[apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.html](../../apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.html)
 
 <!-- prettier-ignore -->
 ```html
@@ -156,7 +156,7 @@ It takes `heading`, `failure`, and optionally `retryable` with `(retry)`. The al
 
 The text for a kind is generic. Where a status means something specific on a page, the page passes its own text through `message`. The backend answers a wrong password with 401, for which "Du bist nicht angemeldet." would be the wrong thing to say:
 
-[apps/angular-base/src/app/features/auth/presentation/sign-in/sign-in.html](../../apps/angular-base/src/app/features/auth/presentation/sign-in/sign-in.html)
+[apps/angular-base/src/app/features/auth/ui/sign-in/sign-in.html](../../apps/angular-base/src/app/features/auth/ui/sign-in/sign-in.html)
 
 <!-- prettier-ignore -->
 ```html

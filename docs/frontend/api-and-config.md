@@ -166,13 +166,32 @@ The backend describes itself at `/docs/openapi.json`.
 
 Repositories return observables and do no error handling. Failed requests are already a `Failure` when they arrive, see [Error handling](error-handling.md).
 
+### Naming
+
+One name per HTTP operation, in every repository:
+
+| Request                          | Name                   | Example                                         |
+| -------------------------------- | ---------------------- | ----------------------------------------------- |
+| `GET` a list                     | `getAll(…)`            | `NotesRepository.getAll()`                      |
+| `GET` one by id                  | `getById(id)`          | `NotesRepository.getById(id)`                   |
+| `GET` one by another key         | `getBy<Key>(key)`      | `AccountInvitesRepository.getByToken(token)`    |
+| `GET` one without a key          | `get<Resource>()`      | `AuthRepository.getMe()`                        |
+| `POST`                           | `create(…)`            | `NotesRepository.create(draft)`                 |
+| `PATCH`/`PUT` of the whole thing | `update(id, …)`        | `NotesRepository.update(id, draft)`             |
+| `PATCH` of one field             | `set<Field>(…)`        | `UsersRepository.setRole(id, role)`             |
+| `DELETE`                         | `delete(id)`           | `NotesRepository.delete(id)`                    |
+| A URL without a request          | `<thing>Url(…)`        | `GuestsRepository.exportUrl(eventId, language)` |
+| Anything else                    | the verb of the domain | `signIn()`, `handOver()`, `renewToken()`        |
+
+The main resource of a repository gets the bare verb. A sub-resource adds its noun: `getMembers()`, `deleteMember()`, `uploadImages()`, `deleteImage()`. The store uses the same verbs, see [State management](state-management.md#naming).
+
 ### Adding an API resource
 
 1. Create `apps/angular-base/src/api/<resource>/` with the DTO, the model, a mapper extending `DtoMapper` and the repository. For an endpoint of an API app of the workspace, define the schemas in `packages/contracts` and re-export their types as the DTO
 2. Read the base URL from `AppConfigService.apiBaseUrl`, never hard-code it
 3. Return models from every repository method
 4. Add specs for the mapper and the repository, following [note-dto.mapper.spec.ts](../../apps/angular-base/src/api/notes/note-dto.mapper.spec.ts) and [notes.repository.spec.ts](../../apps/angular-base/src/api/notes/notes.repository.spec.ts)
-5. Consume the repository from the use case of a feature. Features reach the API layer only through their `domain` folder, see [Architecture](architecture.md#domain)
+5. Inject the repository into the store of a feature. Only `state` and `model` of a feature reach the API layer, `model` for types and constants only, see [Architecture](architecture.md#state)
 
 ## Runtime config
 

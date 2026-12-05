@@ -75,4 +75,4 @@ The text is a suggestion, not legal advice. Edit the privacy policy in `/admin/l
 | [apps/portfolio-web/src/api/analytics/](../../apps/portfolio-web/src/api/analytics)                   | Repository and mappers                                                 |
 | [apps/portfolio-web/src/app/features/analytics/](../../apps/portfolio-web/src/app/features/analytics) | `PageViewTracker`, `DeviceOptOut`, the page `/admin/analytics`         |
 
-`AnalyticsUseCase` and `PageViewTracker` are app-wide (`@Service()`): the tracker reports views of every page. `provideAnalytics()` in `app.config.ts` starts it in the browser. The public API of the feature exports only `provideAnalytics()` and `countPageViews()`, the page is loaded through `analytics.routes.ts` below `/admin`.
+`PageViewTracker` is app-wide (`@Service()`) and talks to `AnalyticsRepository` directly: the tracker reports views of every page. `provideAnalytics()` in `app.config.ts` starts it in the browser. The public API of the feature exports only `provideAnalytics()` and `countPageViews()`, the page is loaded through `analytics.routes.ts` below `/admin`.

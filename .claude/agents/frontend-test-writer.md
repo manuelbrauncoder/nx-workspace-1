@@ -12,7 +12,7 @@ This is the frontend counterpart of `api-test-writer`.
 ## Patterns to follow
 
 - Repositories and mappers: `apps/angular-base/src/api/notes/notes.repository.spec.ts` and `note-dto.mapper.spec.ts`
-- Stores and use cases: `apps/angular-base/src/app/features/notes/` (the `*.store.spec.ts` and `*.usecase.spec.ts` beside them)
+- Stores: `apps/angular-base/src/app/features/notes/state/notes.store.spec.ts` (mocks `NotesRepository`); pure functions in `model/`: `apps/vyte-web/src/app/features/guests/model/guest-list.spec.ts`
 - Components and layout: `apps/vyte-web/src/app/layout/app-shell/app-shell.spec.ts` (router harness, mocked `AuthStore`)
 - Components with i18n: load the scope before rendering with `await loadI18nScopes(<scope>)` (`@core/i18n/testing/provide-i18n-testing`), as `home.spec.ts` does
 - Accessibility: `await expect(element).toBeAccessible()` (the matcher is registered in the project's `src/test-setup.ts`, the helper is `packages/shared/ui/src/testing/accessibility.ts`). Add one such test per component that renders a page or a form

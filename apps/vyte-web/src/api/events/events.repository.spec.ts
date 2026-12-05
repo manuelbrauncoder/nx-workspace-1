@@ -162,7 +162,7 @@ describe('EventsRepository', () => {
     post.flush({ event: withNote });
     await renewed;
 
-    const removed = firstValueFrom(repository.removeSaveTheDate('e/1'));
+    const removed = firstValueFrom(repository.deleteSaveTheDate('e/1'));
     const del = backend.expectOne(`${API}/events/e%2F1/save-the-date`);
     expect(del.request.method).toBe('DELETE');
     del.flush({ event: DTO });
