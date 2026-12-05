@@ -2,7 +2,7 @@
 
 State lives in plain signals. There is no state library and no store base class. Each feature has one store that reads through `rxResource`, writes through `mutation()` and exposes every asynchronous operation in the same shape, `AsyncState`.
 
-The building blocks are in [packages/shared/core/src/state/](../../packages/shared/core/src/state). The reference store is [notes.store.ts](../../apps/angular-base/src/app/features/notes/application/notes.store.ts).
+The building blocks are in [packages/shared/core/src/state/](../../packages/shared/core/src/state). The reference store is [notes.store.ts](../../apps/angular-base/src/app/features/notes/state/notes.store.ts).
 
 ## `AsyncState`
 
@@ -31,17 +31,17 @@ A store is a service that is not provided in root. It is listed in the `provider
 ```ts
 @Service({ autoProvided: false })
 export class NotesStore {
-  private readonly _useCase = inject(NotesUseCase);
+  private readonly _notesRepository = inject(NotesRepository);
   // ...
 }
 ```
 
 ```ts
 // notes.routes.ts
-providers: [NotesUseCase, NotesStore],
+providers: [NotesStore],
 ```
 
-A store uses only the `domain` layer of its feature. It never sees HTTP, DTOs or the repository.
+A store injects the repositories of the API layer directly and uses the `model` of its feature. It never sees HTTP or DTOs: the repository hands out models only. A feature that needs several API resources injects several repositories into its store.
 
 ### Reading
 
@@ -49,14 +49,14 @@ Reads are resources. `asyncState(resource)` derives the `AsyncState` from the re
 
 ```ts
 private readonly _list = rxResource({
-  stream: () => this._useCase.getAll(),
+  stream: () => this._notesRepository.getAll(),
   defaultValue: [] as Note[],
 });
 
 private readonly _selectedId = signal<string | undefined>(undefined);
 private readonly _detail = rxResource({
   params: () => this._selectedId(),
-  stream: ({ params: id }) => this._useCase.getById(id),
+  stream: ({ params: id }) => this._notesRepository.getById(id),
 });
 
 // Reading `value()` of a failed resource throws, hence the `hasValue()` guards.
@@ -100,7 +100,7 @@ private readonly _mutation = mutation();
 readonly mutationState = this._mutation.state;
 
 async create(draft: NoteDraft): Promise<Note | undefined> {
-  const note = await this._mutation.run(this._useCase.create(draft));
+  const note = await this._mutation.run(this._notesRepository.create(draft));
   if (note) {
     patchResource(this._list, (notes) => [note, ...notes]);
   }
@@ -110,7 +110,7 @@ async create(draft: NoteDraft): Promise<Note | undefined> {
 
 The caller gets the result back and decides what happens next:
 
-[apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.ts](../../apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.ts)
+[apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.ts](../../apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.ts)
 
 ```ts
 private async _save(): Promise<void> {
@@ -128,7 +128,7 @@ An operation without a result needs a value to tell success from failure, since 
 
 ```ts
 async remove(id: string): Promise<boolean> {
-  const removed = await this._mutation.run(this._useCase.delete(id).pipe(map(() => true)));
+  const removed = await this._mutation.run(this._notesRepository.delete(id).pipe(map(() => true)));
   // ...
   return removed ?? false;
 }
@@ -175,7 +175,7 @@ Normally a page opens at once and `app-async-content` shows a spinner. When the 
 
 Components inject the store, read its signals and call its methods. They hold no copy of the store's state.
 
-[apps/angular-base/src/app/features/notes/presentation/notes-list/notes-list.html](../../apps/angular-base/src/app/features/notes/presentation/notes-list/notes-list.html)
+[apps/angular-base/src/app/features/notes/ui/notes-list/notes-list.html](../../apps/angular-base/src/app/features/notes/ui/notes-list/notes-list.html)
 
 <!-- prettier-ignore -->
 ```html

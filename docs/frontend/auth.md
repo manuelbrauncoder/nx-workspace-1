@@ -44,9 +44,9 @@ apps/angular-base/src/api/auth/
 └── auth.repository.ts   getMe(), signIn(), signUp(), signOut()
 
 apps/angular-base/src/app/features/auth/
-├── domain/              AuthUseCase, re-export of the models
-├── application/         AuthStore, the guards, sessionExpiredInterceptor
-├── presentation/        SignIn, SignUp, AccountMenu
+├── model/               re-export of the models
+├── state/               AuthStore, the guards, sessionExpiredInterceptor
+├── ui/                  SignIn, SignUp, AccountMenu
 ├── auth.routes.ts       /sign-in and /sign-up
 ├── provide-auth.ts      loads the session before the app starts
 └── public-api.ts        what the rest of the app may import
@@ -56,7 +56,7 @@ The signed-in user is called `Me`, not `User`. `User` stays free for the list of
 
 ### `AuthStore`
 
-[apps/angular-base/src/app/features/auth/application/auth.store.ts](../../apps/angular-base/src/app/features/auth/application/auth.store.ts)
+[apps/angular-base/src/app/features/auth/state/auth.store.ts](../../apps/angular-base/src/app/features/auth/state/auth.store.ts)
 
 | Member                              | Meaning                                                           |
 | ----------------------------------- | ----------------------------------------------------------------- |
@@ -68,7 +68,7 @@ The signed-in user is called `Me`, not `User`. `User` stays free for the list of
 | `getMe()`                           | Asks the backend who is signed in, called once by `provideAuth()` |
 | `clearMe()`                         | Forgets the user without a request, after the backend ended it    |
 
-It differs from the store of other features in one point: `AuthStore` and `AuthUseCase` are provided app-wide with `@Service()` and not in the feature routes. The header and the guards of other features need them on every page, long before the lazy routes of the feature are loaded.
+It differs from the store of other features in one point: `AuthStore` is provided app-wide with `@Service()` and not in the feature routes. The header and the guards of other features need it on every page, long before the lazy routes of the feature are loaded.
 
 ### Before the first render
 
@@ -83,11 +83,11 @@ Features never import each other and the app shell knows no features. The auth f
 [apps/angular-base/src/app/features/auth/public-api.ts](../../apps/angular-base/src/app/features/auth/public-api.ts)
 
 ```ts
-export { adminGuard, authGuard, guestGuard } from './application/auth.guards';
-export { AuthStore } from './application/auth.store';
-export { sessionExpiredInterceptor } from './application/session-expired.interceptor';
-export type { Me, MeRole } from './domain/me';
-export { AccountMenu } from './presentation/account-menu/account-menu';
+export { adminGuard, authGuard, guestGuard } from './state/auth.guards';
+export { AuthStore } from './state/auth.store';
+export { sessionExpiredInterceptor } from './state/session-expired.interceptor';
+export type { Me, MeRole } from './model/me';
+export { AccountMenu } from './ui/account-menu/account-menu';
 export { provideAuth } from './provide-auth';
 ```
 

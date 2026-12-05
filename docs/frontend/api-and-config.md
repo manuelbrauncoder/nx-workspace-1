@@ -172,7 +172,7 @@ Repositories return observables and do no error handling. Failed requests are al
 2. Read the base URL from `AppConfigService.apiBaseUrl`, never hard-code it
 3. Return models from every repository method
 4. Add specs for the mapper and the repository, following [note-dto.mapper.spec.ts](../../apps/angular-base/src/api/notes/note-dto.mapper.spec.ts) and [notes.repository.spec.ts](../../apps/angular-base/src/api/notes/notes.repository.spec.ts)
-5. Consume the repository from the use case of a feature. Features reach the API layer only through their `domain` folder, see [Architecture](architecture.md#domain)
+5. Inject the repository into the store of a feature. Only `state` and `model` of a feature reach the API layer, `model` for types and constants only, see [Architecture](architecture.md#state)
 
 ## Runtime config
 

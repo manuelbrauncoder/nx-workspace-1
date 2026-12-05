@@ -64,7 +64,7 @@ Tailwind only scans the app and the shared libs, not the other apps of the works
 
 The limit keeps templates readable. A long class list hides the structure of the markup and is hard to review. Once an element needs more, give it a class and move the styles:
 
-[apps/angular-base/src/app/features/notes/presentation/notes-list/notes-list.scss](../../apps/angular-base/src/app/features/notes/presentation/notes-list/notes-list.scss)
+[apps/angular-base/src/app/features/notes/ui/notes-list/notes-list.scss](../../apps/angular-base/src/app/features/notes/ui/notes-list/notes-list.scss)
 
 ```scss
 @use 'styles/abstracts' as *;
@@ -160,7 +160,7 @@ Besides the colors, a theme can set:
 
 1. Define it in `themes/_light.scss` and in `themes/_dark.scss`. A token that exists in one theme only breaks the other
 2. Expose it to Tailwind in the `@theme` block of [tailwind.css](../../apps/angular-base/src/styles/tailwind.css), e.g. `--color-success: var(--success);` gives you `bg-success` and `text-success`
-3. Add it to [color-tokens.ts](../../apps/angular-base/src/app/features/showcase/presentation/colors/color-tokens.ts), so it appears on the colors page
+3. Add it to [color-tokens.ts](../../apps/angular-base/src/app/features/showcase/ui/colors/color-tokens.ts), so it appears on the colors page
 4. Check the contrast in both themes
 
 ### Fonts

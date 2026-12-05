@@ -50,4 +50,4 @@ In the code:
 
 ## How it is built
 
-Feature-based clean architecture with the layers `presentation → application → domain → api`, explained in [Frontend architecture](../frontend/architecture.md). The topic pages under [frontend/](../README.md#frontend) all use this app for their examples.
+Feature-based layered architecture with the layers `ui → state → model → api`, explained in [Frontend architecture](../frontend/architecture.md). The topic pages under [frontend/](../README.md#frontend) all use this app for their examples.

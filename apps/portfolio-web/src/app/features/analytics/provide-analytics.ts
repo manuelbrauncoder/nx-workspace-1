@@ -5,7 +5,7 @@ import {
   PLATFORM_ID,
   provideEnvironmentInitializer,
 } from '@angular/core';
-import { PageViewTracker } from './application/page-view-tracker';
+import { PageViewTracker } from './state/page-view-tracker';
 
 /**
  * Counts the page views of the pages with `countPageViews()`, in the browser only. The first

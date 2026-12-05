@@ -17,8 +17,8 @@ The features hang below the same parent, none imports another. The hub links to 
 
 [src/app/features/admin/](../../../apps/portfolio-web/src/app/features/admin)
 
-- `AdminUseCase` and `AdminStore` handle the accounts through [src/api/users](../../../apps/portfolio-web/src/api/users) (`GET`, `PATCH`, `DELETE /admin/users…`). The store loads them as soon as the area opens, so the hub can show the counts
-- `InboxUseCase` and `InboxStore` handle the messages through the admin part of [src/api/contact](../../../apps/portfolio-web/src/api/contact) (`/contact/messages`). Both are app-wide (`@Service()`), because the bell in the header and the pages of the area show the same list. Only an admin loads it, signing out drops it
+- `AdminStore` handles the accounts through [src/api/users](../../../apps/portfolio-web/src/api/users) (`GET`, `PATCH`, `DELETE /admin/users…`). The store loads them as soon as the area opens, so the hub can show the counts
+- `InboxStore` handles the messages through the admin part of [src/api/contact](../../../apps/portfolio-web/src/api/contact) (`/contact/messages`). It is app-wide (`@Service()`), because the bell in the header and the pages of the area show the same list. Only an admin loads it, signing out drops it
 - Users and messages each have a mutation of their own, so a failure on one page never shows up on the other. After a write the loaded list is patched, nothing is fetched again
 - [public-api.ts](../../../apps/portfolio-web/src/app/features/admin/public-api.ts) exports `MessageBell` for the app shell and nothing else
 - The signed-in admin comes from `AuthStore` through `@features/auth/public-api`

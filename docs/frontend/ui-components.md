@@ -421,7 +421,7 @@ private async _openDialog(): Promise<void> {
 
 The dialog component:
 
-[apps/angular-base/src/app/features/showcase/presentation/components/example-dialog/example-dialog.ts](../../apps/angular-base/src/app/features/showcase/presentation/components/example-dialog/example-dialog.ts)
+[apps/angular-base/src/app/features/showcase/ui/components/example-dialog/example-dialog.ts](../../apps/angular-base/src/app/features/showcase/ui/components/example-dialog/example-dialog.ts)
 
 ```ts
 export class ExampleDialog {
@@ -460,7 +460,7 @@ export class ExampleDialog {
 
 Yes/no questions go through `UiConfirmDialogService.confirm()`, not through a dialog of your own:
 
-[apps/angular-base/src/app/features/notes/presentation/note-delete-button/note-delete-button.ts](../../apps/angular-base/src/app/features/notes/presentation/note-delete-button/note-delete-button.ts)
+[apps/angular-base/src/app/features/notes/ui/note-delete-button/note-delete-button.ts](../../apps/angular-base/src/app/features/notes/ui/note-delete-button/note-delete-button.ts)
 
 ```ts
 const confirmed = await this._confirmDialog.confirm({
@@ -640,7 +640,7 @@ Slides one at a time, e.g. the screenshots of a project. Swipe on a touch screen
 
 5. Define your own types for inputs (`UiButtonVariant`). No Spartan type in the public API
 6. Write the JSDoc in English: one sentence on the purpose and an `@example` with the usage (a template snippet, TypeScript for services). Inputs whose meaning is not obvious get their own comment line
-7. Add an entry on the showcase page [components.html](../../apps/angular-base/src/app/features/showcase/presentation/components/components.html)
+7. Add an entry on the showcase page [components.html](../../apps/angular-base/src/app/features/showcase/ui/components/components.html)
 8. Add the wrapper to the list in [CLAUDE.md](../../CLAUDE.md)
 
 ## Rules in short
