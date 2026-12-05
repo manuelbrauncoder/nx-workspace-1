@@ -80,7 +80,7 @@ export class LegalPageEditor {
     // A failure from another page does not belong here.
     effect(() => {
       this.page();
-      untracked(() => this._store.resetMutation());
+      untracked(() => this._store.resetMutations());
     });
     injectPageSeo(() => ({ title: this._i18n.translate(this._pageKey()) }));
   }

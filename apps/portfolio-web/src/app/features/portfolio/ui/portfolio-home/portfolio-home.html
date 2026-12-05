@@ -1,8 +1,8 @@
 <!-- The sections bring their own container, a spinner or failure needs one. -->
 <app-async-content
-  [class.page-container]="_store.state().loadingState !== 'success'"
-  [class.portfolio-home__status]="_store.state().loadingState !== 'success'"
-  [state]="_store.state()"
+  [class.page-container]="_store.portfolioState().loadingState !== 'success'"
+  [class.portfolio-home__status]="_store.portfolioState().loadingState !== 'success'"
+  [state]="_store.portfolioState()"
   [failureHeading]="'portfolioHome.loadFailed' | t"
   (retry)="_store.reload()"
   retryable

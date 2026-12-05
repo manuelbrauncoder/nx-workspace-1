@@ -222,7 +222,7 @@
                   [description]="'rsvp.form.messageDescription' | t"
                   [rows]="3"
                 />
-                @if (_store.answerState().failure; as failure) {
+                @if (_store.answerMutationState().failure; as failure) {
                   <!-- 409: the deadline passed while the page was open. -->
                   <app-failure-alert
                     [failure]="failure"

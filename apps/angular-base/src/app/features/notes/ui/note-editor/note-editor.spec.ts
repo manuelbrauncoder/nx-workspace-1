@@ -14,7 +14,7 @@ describe('NoteEditor', () => {
   const create = vi.fn();
   const update = vi.fn();
   const uploadImages = vi.fn();
-  const removeImage = vi.fn();
+  const deleteImage = vi.fn();
   const confirm = vi.fn();
   const imageMutationState = signal<AsyncState>(idle());
 
@@ -26,22 +26,22 @@ describe('NoteEditor', () => {
     URL.revokeObjectURL = vi.fn();
   });
 
-  async function render(detailState: AsyncState, note?: Note): Promise<HTMLElement> {
+  async function render(noteState: AsyncState, note?: Note): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {
           provide: NotesStore,
           useValue: {
-            selected: signal(note),
-            detailState: signal(detailState),
+            note: signal(note),
+            noteState: signal(noteState),
             mutationState: signal(idle()),
             imageMutationState,
             select: vi.fn(),
             create,
             update,
             uploadImages,
-            removeImage,
+            deleteImage,
           },
         },
         { provide: UiConfirmDialogService, useValue: { confirm } },
@@ -187,13 +187,13 @@ describe('NoteEditor', () => {
 
     it('deletes an existing image after confirmation', async () => {
       confirm.mockResolvedValue(true);
-      removeImage.mockResolvedValue(true);
+      deleteImage.mockResolvedValue(true);
       const element = await render(success(), NOTE);
 
       element.querySelector<HTMLButtonElement>('button[aria-label="Bild 1 löschen"]')!.click();
       await settle();
 
-      expect(removeImage).toHaveBeenCalledWith('7', 'i1');
+      expect(deleteImage).toHaveBeenCalledWith('7', 'i1');
     });
 
     it('keeps the image when the deletion is not confirmed', async () => {
@@ -203,7 +203,7 @@ describe('NoteEditor', () => {
       element.querySelector<HTMLButtonElement>('button[aria-label="Bild 1 löschen"]')!.click();
       await settle();
 
-      expect(removeImage).not.toHaveBeenCalled();
+      expect(deleteImage).not.toHaveBeenCalled();
     });
   });
 });

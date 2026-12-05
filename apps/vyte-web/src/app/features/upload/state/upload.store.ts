@@ -67,10 +67,10 @@ export class UploadStore {
     () => this._queue().filter((item) => item.state === 'failed').length,
   );
   /** State of the most recent deletion of an own photo. */
-  readonly deleteState = this._deleteMutation.state;
+  readonly deleteMutationState = this._deleteMutation.state;
 
   /** Photos that may still be chosen: what the backend allows minus what is queued. */
-  readonly free = computed(() => {
+  readonly freeCount = computed(() => {
     const left = this.upload()?.left ?? 0;
     const pending = this._queue().filter((item) => item.state !== 'failed').length;
     return Math.max(0, left - pending);
@@ -102,7 +102,7 @@ export class UploadStore {
    * left out and why. `name` is who takes the photos, asked for at the stand only.
    */
   add(files: readonly File[], name: string): PickedPhotos {
-    const picked = pickPhotos(files, this.free(), PHOTO_TYPES);
+    const picked = pickPhotos(files, this.freeCount(), PHOTO_TYPES);
     if (picked.accepted.length > 0) {
       // A new choice starts a new count. The last one stays until then, so its end is told.
       if (this._queue().length === 0) {

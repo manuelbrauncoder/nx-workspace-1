@@ -148,7 +148,7 @@ describe('AuthStore', () => {
     api.failWith = new Failure('unauthorized', 'Invalid credentials');
     await store.signIn(CREDENTIALS);
 
-    store.resetMutation();
+    store.resetMutations();
 
     expect(store.mutationState().loadingState).toBe('idle');
   });
@@ -167,7 +167,7 @@ describe('AuthStore', () => {
     expect(await store.signOut()).toBe(false);
 
     expect(store.isSignedIn()).toBe(true);
-    expect(store.signOutState().loadingState).toBe('failure');
+    expect(store.signOutMutationState().loadingState).toBe('failure');
     expect(store.mutationState().loadingState).toBe('idle');
   });
 
@@ -238,7 +238,7 @@ describe('AuthStore', () => {
 
       expect(store.me()).toBe(ME);
       expect(store.demo()).toBe(DEMO);
-      expect(store.demoState().loadingState).toBe('success');
+      expect(store.demoMutationState().loadingState).toBe('success');
       expect(store.mutationState().loadingState).toBe('idle');
     });
 
@@ -249,7 +249,7 @@ describe('AuthStore', () => {
       expect(await store.startDemo()).toBeUndefined();
 
       expect(store.isSignedIn()).toBe(false);
-      expect(store.demoState()).toEqual({ loadingState: 'failure', failure });
+      expect(store.demoMutationState()).toEqual({ loadingState: 'failure', failure });
       expect(store.mutationState().loadingState).toBe('idle');
     });
 
@@ -257,9 +257,9 @@ describe('AuthStore', () => {
       api.failWith = new Failure('conflict', 'All demo accounts are taken');
       await store.startDemo();
 
-      store.resetMutation();
+      store.resetMutations();
 
-      expect(store.demoState().loadingState).toBe('idle');
+      expect(store.demoMutationState().loadingState).toBe('idle');
     });
 
     it('ends the demo instead of only signing out', async () => {

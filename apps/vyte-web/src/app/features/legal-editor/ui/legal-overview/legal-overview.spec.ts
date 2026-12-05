@@ -31,7 +31,7 @@ describe('LegalOverview', () => {
           provide: LegalEditorStore,
           useValue: {
             pages: signal(options.pages),
-            state: signal(options.state ?? success()),
+            pagesState: signal(options.state ?? success()),
             reload,
           },
         },

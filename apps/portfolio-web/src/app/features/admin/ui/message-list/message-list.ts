@@ -32,7 +32,7 @@ export class MessageList {
   private readonly _heading = viewChild.required('heading', { read: ElementRef<HTMLElement> });
 
   constructor() {
-    this._store.resetMutation();
+    this._store.resetMutations();
   }
 
   private async _toggleRead(message: ReceivedMessage): Promise<void> {

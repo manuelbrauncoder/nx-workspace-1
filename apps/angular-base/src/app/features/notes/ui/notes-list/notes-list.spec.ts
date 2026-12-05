@@ -20,14 +20,14 @@ const NOTE: Note = {
 
 describe('NotesList', () => {
   const notes = signal<Note[]>([]);
-  const listState = signal<AsyncState>(idle());
+  const notesState = signal<AsyncState>(idle());
   const reload = vi.fn();
 
   let fixture: ComponentFixture<NotesList>;
   let element: HTMLElement;
 
   async function render(state: AsyncState, loaded: Note[] = []): Promise<void> {
-    listState.set(state);
+    notesState.set(state);
     notes.set(loaded);
     TestBed.configureTestingModule({
       providers: [
@@ -36,7 +36,7 @@ describe('NotesList', () => {
           provide: NotesStore,
           useValue: {
             notes,
-            listState,
+            notesState,
             isEmpty: () => notes().length === 0,
             mutationState: signal(idle()),
             reload,
@@ -92,7 +92,7 @@ describe('NotesList', () => {
     await render(loading());
 
     notes.set([NOTE]);
-    listState.set(success());
+    notesState.set(success());
     await fixture.whenStable();
 
     expect(element.querySelector('[appUiSkeleton]')).toBeNull();

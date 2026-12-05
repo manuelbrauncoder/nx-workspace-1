@@ -1,10 +1,10 @@
 <app-async-content
-  [state]="_store.detailState()"
+  [state]="_store.eventState()"
   [failureHeading]="'events.loadFailed' | t"
   [loadingLabel]="'events.loading' | t"
 >
   <ng-template>
-    @if (_store.selected(); as event) {
+    @if (_store.event(); as event) {
       <section class="event-photo-stand" aria-labelledby="event-photo-stand-heading">
         <h2 id="event-photo-stand-heading" appUiText="heading" tabindex="-1">
           {{ 'eventPhotoStand.heading' | t }}

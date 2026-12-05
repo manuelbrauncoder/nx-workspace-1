@@ -43,7 +43,7 @@ export class EventDetail {
 
   /** The guests by answer. Computed, so the labels follow the language. */
   private readonly _answers = computed((): UiStackedBarSegment[] => {
-    const counts = this._store.selected()?.counts;
+    const counts = this._store.event()?.counts;
     if (!counts) {
       return [];
     }
@@ -70,7 +70,7 @@ export class EventDetail {
 
   /** A search on OpenStreetMap. Nothing is loaded from there until the link is followed. */
   private readonly _mapUrl = computed(() => {
-    const address = this._store.selected()?.address;
+    const address = this._store.event()?.address;
     return address
       ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(address)}`
       : undefined;
@@ -79,7 +79,7 @@ export class EventDetail {
   constructor() {
     // The frame selects the event, this page shares its store.
     injectPageSeo(() => {
-      const event = this._store.selected();
+      const event = this._store.event();
       return event && { title: event.title, description: toMetaDescription(event.description) };
     });
   }

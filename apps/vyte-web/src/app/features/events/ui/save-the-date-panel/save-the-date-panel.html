@@ -1,5 +1,5 @@
 @let link = _link();
-@if (_store.saveTheDateState().failure; as failure) {
+@if (_store.saveTheDateMutationState().failure; as failure) {
   <!-- 409: the event is over, only turning it off is left. -->
   <app-failure-alert
     class="save-the-date__failure"

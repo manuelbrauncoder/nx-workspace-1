@@ -62,7 +62,7 @@ A page that shows one entry should carry the title of that entry, not a generic 
 constructor() {
   effect(() => this._store.select(this.id()));
   injectPageSeo(() => {
-    const note = this._store.selected();
+    const note = this._store.note();
     return note && { title: note.title, description: toMetaDescription(note.description) };
   });
 }

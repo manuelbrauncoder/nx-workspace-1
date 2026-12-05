@@ -38,7 +38,7 @@ class Host {
 describe('SaveTheDatePanel', () => {
   const store = {
     setSaveTheDate: vi.fn(),
-    removeSaveTheDate: vi.fn(),
+    deleteSaveTheDate: vi.fn(),
     renewSaveTheDateToken: vi.fn(),
   };
   const confirm = vi.fn();
@@ -54,7 +54,7 @@ describe('SaveTheDatePanel', () => {
   async function render(event: Partial<VyteEvent> = {}, state: AsyncState = idle()) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: EventsStore, useValue: { ...store, saveTheDateState: signal(state) } },
+        { provide: EventsStore, useValue: { ...store, saveTheDateMutationState: signal(state) } },
         { provide: AppConfigService, useValue: { siteUrl: 'https://vyte.example.com' } },
         { provide: UiConfirmDialogService, useValue: { confirm } },
         { provide: UiToastService, useValue: toast },
@@ -65,7 +65,7 @@ describe('SaveTheDatePanel', () => {
     fixture.componentInstance.event.set({ ...EVENT, ...event });
     await fixture.whenStable();
     const state$ = TestBed.inject(EventsStore)
-      .saveTheDateState as unknown as WritableSignal<AsyncState>;
+      .saveTheDateMutationState as unknown as WritableSignal<AsyncState>;
     return { fixture, element: fixture.nativeElement as HTMLElement, state: state$ };
   }
 
@@ -290,17 +290,17 @@ describe('SaveTheDatePanel', () => {
     });
 
     it('turns it off only when confirmed and then focuses the heading', async () => {
-      store.removeSaveTheDate.mockResolvedValue({ ...EVENT, saveTheDate: null });
+      store.deleteSaveTheDate.mockResolvedValue({ ...EVENT, saveTheDate: null });
       const { fixture, element } = await render(on);
 
       confirm.mockResolvedValue(false);
       buttonWith(element, 'Abschalten')!.click();
       await fixture.whenStable();
-      expect(store.removeSaveTheDate).not.toHaveBeenCalled();
+      expect(store.deleteSaveTheDate).not.toHaveBeenCalled();
 
       confirm.mockResolvedValue(true);
       buttonWith(element, 'Abschalten')!.click();
-      await vi.waitFor(() => expect(store.removeSaveTheDate).toHaveBeenCalledWith('e1'));
+      await vi.waitFor(() => expect(store.deleteSaveTheDate).toHaveBeenCalledWith('e1'));
       await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Save the date ist aus'));
       fixture.componentInstance.event.set({ ...EVENT, saveTheDate: null });
       await fixture.whenStable();
@@ -309,14 +309,14 @@ describe('SaveTheDatePanel', () => {
     });
 
     it('turns it off even while the note field holds too much text', async () => {
-      store.removeSaveTheDate.mockResolvedValue({ ...EVENT, saveTheDate: null });
+      store.deleteSaveTheDate.mockResolvedValue({ ...EVENT, saveTheDate: null });
       confirm.mockResolvedValue(true);
       const { fixture, element } = await render(on);
       await type(fixture, element, 'x'.repeat(501));
 
       buttonWith(element, 'Abschalten')!.click();
 
-      await vi.waitFor(() => expect(store.removeSaveTheDate).toHaveBeenCalledWith('e1'));
+      await vi.waitFor(() => expect(store.deleteSaveTheDate).toHaveBeenCalledWith('e1'));
     });
 
     it('marks only the button that started the request as busy', async () => {

@@ -2,7 +2,7 @@
   <h1 appUiText="h1">{{ _headingKey() | t }}</h1>
   <app-async-content
     class="legal-page__content"
-    [state]="_store.state()"
+    [state]="_store.htmlState()"
     [failureHeading]="'legalPage.loadFailed' | t"
     [loadingLabel]="'legalPage.loading' | t"
     (retry)="_store.reload()"

@@ -31,7 +31,7 @@ const INVITE: AccountInvite = {
 
 describe('UserList', () => {
   const createInvite = vi.fn();
-  const revokeInvite = vi.fn();
+  const deleteInvite = vi.fn();
   const confirm = vi.fn();
   const toast = { success: vi.fn(), error: vi.fn() };
   const invites = signal<AccountInvite[]>([]);
@@ -41,7 +41,11 @@ describe('UserList', () => {
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
   async function render(
-    options: { invites?: AccountInvite[]; createState?: AsyncState; userFailure?: Failure } = {},
+    options: {
+      invites?: AccountInvite[];
+      createMutationState?: AsyncState;
+      userFailure?: Failure;
+    } = {},
   ) {
     invites.set(options.invites ?? [INVITE]);
     TestBed.configureTestingModule({
@@ -52,12 +56,12 @@ describe('UserList', () => {
           useValue: {
             resetMutations: vi.fn(),
             createInvite,
-            revokeInvite,
+            deleteInvite,
             invites,
             invitesState: signal(success()),
             users: signal([ADMIN, HOST]),
             usersState: signal(success()),
-            createState: signal(options.createState ?? idle()),
+            createMutationState: signal(options.createMutationState ?? idle()),
             inviteMutationState: signal(idle()),
             userMutationState: signal(options.userFailure ? failed(options.userFailure) : idle()),
           },
@@ -128,18 +132,18 @@ describe('UserList', () => {
 
   it('revokes a link only after confirmation', async () => {
     confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    revokeInvite.mockResolvedValue(true);
+    deleteInvite.mockResolvedValue(true);
     const { element } = await render();
     const button = () =>
       element.querySelector<HTMLButtonElement>('button[aria-label="Link zurückziehen für Grace"]')!;
 
     button().click();
     await settle();
-    expect(revokeInvite).not.toHaveBeenCalled();
+    expect(deleteInvite).not.toHaveBeenCalled();
 
     button().click();
     await settle();
-    expect(revokeInvite).toHaveBeenCalledWith('i1');
+    expect(deleteInvite).toHaveBeenCalledWith('i1');
     expect(toast.success).toHaveBeenCalledWith('Link für Grace zurückgezogen');
   });
 
@@ -197,7 +201,7 @@ describe('UserList', () => {
   it('has no accessibility violations with a failure and without open links', async () => {
     const { element } = await render({
       invites: [],
-      createState: failed(new Failure('server', 'Down')),
+      createMutationState: failed(new Failure('server', 'Down')),
       userFailure: new Failure('conflict', 'Own account'),
     });
 

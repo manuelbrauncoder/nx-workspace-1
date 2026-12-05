@@ -3,7 +3,7 @@
 
 <app-async-content
   class="section-editor"
-  [state]="_store.state()"
+  [state]="_store.portfolioState()"
   [failureHeading]="'portfolioEditor.loadFailed' | t"
   [loadingLabel]="'portfolioEditor.loading' | t"
   (retry)="_store.reload()"

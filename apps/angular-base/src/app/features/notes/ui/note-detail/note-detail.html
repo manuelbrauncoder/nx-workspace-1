@@ -4,12 +4,12 @@
 
 <app-async-content
   class="note-detail"
-  [state]="_store.detailState()"
+  [state]="_store.noteState()"
   [failureHeading]="'notes.loadFailed' | t"
   [loadingLabel]="'notes.loading' | t"
 >
   <ng-template>
-    @if (_store.selected(); as note) {
+    @if (_store.note(); as note) {
       <article>
         <h1 appUiText="h1">{{ note.title }}</h1>
         <p class="note-detail__meta">

@@ -1,4 +1,4 @@
-@if (_store.photoStandState().failure; as failure) {
+@if (_store.photoStandMutationState().failure; as failure) {
   <!-- 409: the event is over or the upload window closed. -->
   <app-failure-alert
     class="photo-stand__failure"

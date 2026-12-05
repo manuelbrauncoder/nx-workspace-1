@@ -45,7 +45,7 @@ describe('GameStore', () => {
 
   async function loadedStore() {
     const store = TestBed.inject(GameStore);
-    store.load('g1');
+    store.select('g1');
     await TestBed.inject(ApplicationRef).whenStable();
     return store;
   }

@@ -148,7 +148,7 @@ export class TeamPage {
       confirmLabel: this._i18n.translate('teamPage.invites.revokeConfirm'),
       variant: 'destructive',
     });
-    if (confirmed && (await this._store.revokeInvite(invite.id))) {
+    if (confirmed && (await this._store.deleteInvite(invite.id))) {
       this._toast.success(this._i18n.translate('teamPage.invites.revoked'));
       // The item that held the focus is gone.
       this._invitesHeading()?.nativeElement.focus();
@@ -177,7 +177,7 @@ export class TeamPage {
       confirmLabel: this._i18n.translate('teamPage.members.removeConfirm'),
       variant: 'destructive',
     });
-    if (confirmed && (await this._store.removeMember(member.userId))) {
+    if (confirmed && (await this._store.deleteMember(member.userId))) {
       this._toast.success(this._i18n.translate('teamPage.members.removed', { name }));
       // The card that held the focus is gone.
       this._membersHeading()?.nativeElement.focus();

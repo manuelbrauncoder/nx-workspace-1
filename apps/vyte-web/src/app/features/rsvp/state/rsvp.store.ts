@@ -25,7 +25,7 @@ export class RsvpStore {
   readonly invitation = valueOr(this._invitation, undefined);
   readonly invitationState = asyncState(this._invitation);
   /** State of the most recent answer. */
-  readonly answerState = this._mutation.state;
+  readonly answerMutationState = this._mutation.state;
 
   select(token: string): void {
     this._token.set(token);
@@ -36,7 +36,7 @@ export class RsvpStore {
     this._invitation.reload();
   }
 
-  resetAnswer(): void {
+  resetMutations(): void {
     this._mutation.reset();
   }
 

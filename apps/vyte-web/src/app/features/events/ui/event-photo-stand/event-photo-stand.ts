@@ -23,7 +23,7 @@ export class EventPhotoStand {
 
   constructor() {
     injectPageSeo(() => {
-      const event = this._store.selected();
+      const event = this._store.event();
       return (
         event && { title: this._i18n.translate('eventPhotoStand.titleFor', { title: event.title }) }
       );

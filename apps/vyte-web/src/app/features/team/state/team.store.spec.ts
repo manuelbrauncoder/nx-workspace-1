@@ -43,8 +43,8 @@ class FakeTeamApi {
   createInvite = (eventId: string) => this._respond('createInvite', [eventId], () => invite('i3'));
   deleteInvite = (eventId: string, id: string) =>
     this._respond('deleteInvite', [eventId, id], () => undefined);
-  removeMember = (eventId: string, userId: string) =>
-    this._respond('removeMember', [eventId, userId], () => undefined);
+  deleteMember = (eventId: string, userId: string) =>
+    this._respond('deleteMember', [eventId, userId], () => undefined);
   handOver = (eventId: string, userId: string) =>
     this._respond('handOver', [eventId, userId], () => this.handedOver);
 
@@ -150,17 +150,17 @@ describe('TeamStore', () => {
     });
 
     it('drops a revoked invite', async () => {
-      expect(await store.revokeInvite('i1')).toBe(true);
+      expect(await store.deleteInvite('i1')).toBe(true);
 
       expect(inviteIds()).toEqual(['i2']);
       expect(api.called('deleteInvite')).toEqual([['deleteInvite', 'e1', 'i1']]);
     });
 
     it('drops a removed member', async () => {
-      expect(await store.removeMember('u2')).toBe(true);
+      expect(await store.deleteMember('u2')).toBe(true);
 
       expect(ids()).toEqual(['u1', 'u3']);
-      expect(api.called('removeMember')).toEqual([['removeMember', 'e1', 'u2']]);
+      expect(api.called('deleteMember')).toEqual([['deleteMember', 'e1', 'u2']]);
     });
 
     it('replaces the members on a handover and stops being the owner', async () => {
@@ -192,11 +192,11 @@ describe('TeamStore', () => {
       api.failWith = new Failure('conflict', 'Event is over');
 
       expect(await store.createInvite()).toBeUndefined();
-      expect(await store.revokeInvite('i1')).toBe(false);
+      expect(await store.deleteInvite('i1')).toBe(false);
       expect(store.inviteMutationState().failure?.kind).toBe('conflict');
       expect(store.memberMutationState().loadingState).toBe('idle');
 
-      expect(await store.removeMember('u2')).toBe(false);
+      expect(await store.deleteMember('u2')).toBe(false);
       expect(await store.handOver('u2')).toBeUndefined();
       expect(store.memberMutationState().failure?.kind).toBe('conflict');
 
@@ -206,7 +206,7 @@ describe('TeamStore', () => {
 
     it('keeps the failure of the invites apart from the one of the members', async () => {
       api.failWith = new Failure('network', 'Offline');
-      await store.removeMember('u2');
+      await store.deleteMember('u2');
       api.failWith = undefined;
       await store.createInvite();
 
@@ -216,7 +216,7 @@ describe('TeamStore', () => {
 
     it('drops the failures when another event is selected', async () => {
       api.failWith = new Failure('network', 'Offline');
-      await store.removeMember('u2');
+      await store.deleteMember('u2');
       await store.createInvite();
       api.failWith = undefined;
 
@@ -230,7 +230,7 @@ describe('TeamStore', () => {
       await setup('u1', false);
 
       expect(await store.createInvite()).toBeUndefined();
-      expect(await store.removeMember('u2')).toBe(false);
+      expect(await store.deleteMember('u2')).toBe(false);
       expect(api.calls).toEqual([]);
     });
   });
@@ -266,7 +266,7 @@ describe('TeamStore', () => {
     it('leaves by removing themself from the event', async () => {
       expect(await store.leave()).toBe(true);
 
-      expect(api.called('removeMember')).toEqual([['removeMember', 'e1', 'u2']]);
+      expect(api.called('deleteMember')).toEqual([['deleteMember', 'e1', 'u2']]);
       expect(store.memberMutationState().loadingState).toBe('success');
     });
 
@@ -293,7 +293,7 @@ describe('TeamStore', () => {
 
       expect(store.me()).toBeUndefined();
       expect(await store.leave()).toBe(false);
-      expect(api.called('removeMember')).toEqual([]);
+      expect(api.called('deleteMember')).toEqual([]);
     });
 
     it('follows the signed-in user', async () => {

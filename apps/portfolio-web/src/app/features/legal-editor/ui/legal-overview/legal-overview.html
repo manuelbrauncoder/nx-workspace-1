@@ -4,7 +4,7 @@
 
 <app-async-content
   class="legal-overview__body"
-  [state]="_store.state()"
+  [state]="_store.pagesState()"
   [failureHeading]="'legalEditor.loadFailed' | t"
   [loadingLabel]="'legalEditor.loading' | t"
   (retry)="_store.reload()"

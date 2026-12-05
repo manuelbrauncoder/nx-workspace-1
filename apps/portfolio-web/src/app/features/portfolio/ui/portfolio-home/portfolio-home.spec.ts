@@ -108,7 +108,7 @@ describe('PortfolioHome', () => {
         {
           provide: PortfolioStore,
           useValue: {
-            state: signal(state),
+            portfolioState: signal(state),
             reload: vi.fn(),
             hero: computed(() => content().hero),
             about: computed(() => content().about),

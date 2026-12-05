@@ -61,7 +61,7 @@ export class SectionEditor {
     // A failure from another section does not belong here.
     effect(() => {
       this.section();
-      untracked(() => this._store.resetMutation());
+      untracked(() => this._store.resetMutations());
     });
     injectPageSeo(() => ({ title: this._i18n.translate(this._sectionKey()) }));
   }

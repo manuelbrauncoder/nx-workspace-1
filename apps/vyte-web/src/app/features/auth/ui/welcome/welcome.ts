@@ -96,7 +96,7 @@ export class Welcome {
   constructor() {
     effect(() => this._welcome.select(this.token()));
     // The store outlives the page, so a failure of an earlier attempt would still be shown.
-    this._auth.resetMutation();
+    this._auth.resetMutations();
   }
 
   private async _create(): Promise<void> {

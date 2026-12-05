@@ -140,7 +140,7 @@ describe('UploadStore', () => {
 
       expect(store.uploadState().failure?.kind).toBe('not-found');
       expect(store.upload()).toBeUndefined();
-      expect(store.free()).toBe(0);
+      expect(store.freeCount()).toBe(0);
     });
 
     it('builds the address of an own photo for the selected link', async () => {
@@ -276,33 +276,33 @@ describe('UploadStore', () => {
     it('is what is left minus the photos that are waiting or uploading', async () => {
       repository.initial = upload(4);
       const store = await create();
-      expect(store.free()).toBe(4);
+      expect(store.freeCount()).toBe(4);
 
       store.add([photo('a.jpg'), photo('b.jpg')], '');
 
-      expect(store.free()).toBe(2);
+      expect(store.freeCount()).toBe(2);
     });
 
     it('does not count a failed photo', async () => {
       repository.initial = upload(2);
       const store = await create();
       store.add([photo('a.jpg'), photo('b.jpg')], '');
-      expect(store.free()).toBe(0);
+      expect(store.freeCount()).toBe(0);
 
       await fail(new Failure('server', 'Boom'));
       await vi.waitFor(() => expect(states(store)).toEqual(['failed', 'uploading']));
 
-      expect(store.free()).toBe(1);
+      expect(store.freeCount()).toBe(1);
       await fail(new Failure('server', 'Boom'));
       await vi.waitFor(() => expect(states(store)).toEqual(['failed', 'failed']));
-      expect(store.free()).toBe(2);
+      expect(store.freeCount()).toBe(2);
     });
 
     it('is never below 0', async () => {
       repository.initial = upload(0);
       const store = await create();
 
-      expect(store.free()).toBe(0);
+      expect(store.freeCount()).toBe(0);
       const picked = store.add([photo('a.jpg')], '');
       expect(picked.overLimit).toHaveLength(1);
       expect(store.queue()).toEqual([]);
@@ -414,14 +414,14 @@ describe('UploadStore', () => {
       expect(store.upload()?.left).toBe(4);
     });
 
-    it('puts a failure in deleteState and keeps the photos', async () => {
+    it('puts a failure in deleteMutationState and keeps the photos', async () => {
       repository.initial = upload(4, [own('p1')]);
       repository.deleteResult = throwError(() => new Failure('not-found', 'Gone'));
       const store = await create();
 
       expect(await store.deletePhoto('p1')).toBe(false);
 
-      expect(store.deleteState().failure?.kind).toBe('not-found');
+      expect(store.deleteMutationState().failure?.kind).toBe('not-found');
       expect(store.upload()?.photos).toHaveLength(1);
     });
 
@@ -429,11 +429,11 @@ describe('UploadStore', () => {
       repository.deleteResult = throwError(() => new Failure('server', 'Boom'));
       const store = await create();
       await store.deletePhoto('p1');
-      expect(store.deleteState().failure).toBeDefined();
+      expect(store.deleteMutationState().failure).toBeDefined();
 
       store.select(GUEST);
 
-      expect(store.deleteState().loadingState).toBe('idle');
+      expect(store.deleteMutationState().loadingState).toBe('idle');
     });
 
     it('does nothing without a selected link', async () => {

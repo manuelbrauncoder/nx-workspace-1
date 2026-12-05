@@ -40,7 +40,7 @@ describe('PhotoList', () => {
     photoUrl: vi.fn(),
     archiveUrl: vi.fn(),
     setHidden: vi.fn(),
-    remove: vi.fn(),
+    delete: vi.fn(),
   };
   const open = vi.fn();
   const confirm = vi.fn();
@@ -280,13 +280,13 @@ describe('PhotoList', () => {
     });
 
     it('deletes only after confirmation and then focuses the list heading', async () => {
-      store.remove.mockResolvedValue(true);
+      store.delete.mockResolvedValue(true);
       const { element, fixture } = await render();
 
       confirm.mockResolvedValue(false);
       await pick(fixture, cardOf(element, 'Ada'), 'Aktionen für Foto 1 von Ada', 'Löschen');
       await fixture.whenStable();
-      expect(store.remove).not.toHaveBeenCalled();
+      expect(store.delete).not.toHaveBeenCalled();
       expect(confirm).toHaveBeenCalledWith(
         expect.objectContaining({
           heading: 'Foto von Ada löschen?',
@@ -300,17 +300,17 @@ describe('PhotoList', () => {
       await pick(fixture, cardOf(element, 'Ada'), 'Aktionen für Foto 1 von Ada', 'Löschen');
       await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Foto gelöscht'));
 
-      expect(store.remove).toHaveBeenCalledWith('p1');
+      expect(store.delete).toHaveBeenCalledWith('p1');
       expect(document.activeElement).toBe(element.querySelector('#photo-list-photos'));
     });
 
     it('keeps the focus and says nothing when deleting fails', async () => {
-      store.remove.mockResolvedValue(false);
+      store.delete.mockResolvedValue(false);
       confirm.mockResolvedValue(true);
       const { element, fixture } = await render();
 
       await pick(fixture, cardOf(element, 'Ada'), 'Aktionen für Foto 1 von Ada', 'Löschen');
-      await vi.waitFor(() => expect(store.remove).toHaveBeenCalled());
+      await vi.waitFor(() => expect(store.delete).toHaveBeenCalled());
       await fixture.whenStable();
 
       expect(toast.success).not.toHaveBeenCalled();

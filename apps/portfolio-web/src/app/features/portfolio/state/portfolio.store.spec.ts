@@ -51,30 +51,30 @@ describe('PortfolioStore', () => {
     repository.responses = [() => response];
 
     let loaded = false;
-    const load = store.load().then(() => (loaded = true));
+    const load = store.loadPortfolio().then(() => (loaded = true));
     // Not `whenStable()`: the pending request keeps the app from becoming stable.
     TestBed.tick();
     await Promise.resolve();
     expect(loaded).toBe(false);
-    expect(store.state().loadingState).toBe('loading');
+    expect(store.portfolioState().loadingState).toBe('loading');
 
     response.next(portfolio('Ada'));
     response.complete();
     await load;
 
     expect(store.hero()?.name).toBe('Ada');
-    expect(store.state().loadingState).toBe('success');
+    expect(store.portfolioState().loadingState).toBe('success');
   });
 
   it('keeps the loaded content on screen while it refreshes on a later visit', async () => {
     const refresh = new Subject<Portfolio>();
     repository.responses = [() => of(portfolio('Ada')), () => refresh];
-    await store.load();
+    await store.loadPortfolio();
 
-    await store.load();
+    await store.loadPortfolio();
     TestBed.tick();
 
-    expect(store.state().loadingState).toBe('success');
+    expect(store.portfolioState().loadingState).toBe('success');
     expect(store.hero()?.name).toBe('Ada');
 
     refresh.next(portfolio('Grace'));
@@ -91,10 +91,10 @@ describe('PortfolioStore', () => {
       () => of(portfolio('Ada')),
     ];
 
-    await store.load();
-    expect(store.state().failure?.kind).toBe('network');
+    await store.loadPortfolio();
+    expect(store.portfolioState().failure?.kind).toBe('network');
 
-    await store.load();
+    await store.loadPortfolio();
     expect(store.hero()?.name).toBe('Ada');
   });
 });

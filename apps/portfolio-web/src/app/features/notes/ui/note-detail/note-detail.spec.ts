@@ -22,23 +22,23 @@ const NOTE: Note = {
 
 describe('NoteDetail', () => {
   const select = vi.fn();
-  const remove = vi.fn<(id: string) => Promise<boolean>>();
+  const deleteNote = vi.fn<(id: string) => Promise<boolean>>();
 
   let fixture: ComponentFixture<NoteDetail>;
   let element: HTMLElement;
 
-  async function render(detailState: AsyncState, note?: Note): Promise<void> {
+  async function render(noteState: AsyncState, note?: Note): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {
           provide: NotesStore,
           useValue: {
-            selected: signal(note),
-            detailState: signal(detailState),
+            note: signal(note),
+            noteState: signal(noteState),
             mutationState: signal(idle()),
             select,
-            remove,
+            delete: deleteNote,
           },
         },
       ],
@@ -52,7 +52,7 @@ describe('NoteDetail', () => {
 
   beforeEach(() => {
     select.mockClear();
-    remove.mockReset();
+    deleteNote.mockReset();
   });
 
   it('selects the note of the bound id', async () => {
@@ -118,22 +118,22 @@ describe('NoteDetail', () => {
     }
 
     it('removes the note and returns to the list', async () => {
-      remove.mockResolvedValue(true);
+      deleteNote.mockResolvedValue(true);
       await render(success(), NOTE);
 
       const navigate = await confirmDeletion();
 
-      expect(remove).toHaveBeenCalledWith('7');
+      expect(deleteNote).toHaveBeenCalledWith('7');
       expect(navigate).toHaveBeenCalledWith(['/notes']);
     });
 
     it('stays on the page when the deletion fails', async () => {
-      remove.mockResolvedValue(false);
+      deleteNote.mockResolvedValue(false);
       await render(success(), NOTE);
 
       const navigate = await confirmDeletion();
 
-      expect(remove).toHaveBeenCalledWith('7');
+      expect(deleteNote).toHaveBeenCalledWith('7');
       expect(navigate).not.toHaveBeenCalled();
     });
   });

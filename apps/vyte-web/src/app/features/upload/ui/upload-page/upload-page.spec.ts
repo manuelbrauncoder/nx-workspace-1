@@ -69,7 +69,7 @@ describe('UploadPage', () => {
       queue?: QueuedPhoto[];
       batch?: { total: number; done: number };
       free?: number;
-      deleteState?: AsyncState;
+      deleteMutationState?: AsyncState;
     } = {},
   ) {
     const response: ResponseInit = {};
@@ -86,8 +86,8 @@ describe('UploadPage', () => {
             queue: signal(options.queue ?? []),
             failedCount: signal((options.queue ?? []).filter((i) => i.state === 'failed').length),
             batch: signal(options.batch ?? { total: 0, done: 0 }),
-            free: signal(options.free ?? upload?.left ?? 0),
-            deleteState: signal(options.deleteState ?? idle()),
+            freeCount: signal(options.free ?? upload?.left ?? 0),
+            deleteMutationState: signal(options.deleteMutationState ?? idle()),
           },
         },
         { provide: SeoService, useValue: { setPage } },
@@ -666,7 +666,7 @@ describe('UploadPage', () => {
     it('shows the failure of a deletion', async () => {
       const { element } = await render({
         upload: { photos: [own('p1')], left: 4 },
-        deleteState: failed(new Failure('server', 'Boom')),
+        deleteMutationState: failed(new Failure('server', 'Boom')),
       });
 
       expect(element.querySelector('[role="alert"]')?.textContent).toContain(

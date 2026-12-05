@@ -189,7 +189,7 @@ describe('GuestsStore', () => {
   });
 
   it('removes a guest', async () => {
-    expect(await store.remove('g2')).toBe(true);
+    expect(await store.delete('g2')).toBe(true);
 
     expect(names()).toEqual(['Ada', 'Cleo']);
     expect(store.counts().invited).toBe(2);
@@ -204,7 +204,7 @@ describe('GuestsStore', () => {
     expect(await store.setResponse('g1', { response: 'declined', companions: 0 })).toBeUndefined();
     expect(await store.renewToken('g1')).toBeUndefined();
     expect(await store.renewPhotoToken('g1')).toBeUndefined();
-    expect(await store.remove('g1')).toBe(false);
+    expect(await store.delete('g1')).toBe(false);
 
     expect(store.mutationState().failure?.kind).toBe('conflict');
     expect(names()).toEqual(['Ada', 'Ben', 'Cleo']);
@@ -213,13 +213,13 @@ describe('GuestsStore', () => {
 
   it('drops the failure of a write on request and when another event is selected', async () => {
     api.failWith = new Failure('network', 'Offline');
-    await store.remove('g1');
+    await store.delete('g1');
     expect(store.mutationState().loadingState).toBe('failure');
 
-    store.resetMutation();
+    store.resetMutations();
     expect(store.mutationState().loadingState).toBe('idle');
 
-    await store.remove('g1');
+    await store.delete('g1');
     api.failWith = undefined;
     store.select('e2');
     expect(store.mutationState().loadingState).toBe('idle');

@@ -59,7 +59,7 @@ export class GamePage {
   );
 
   constructor() {
-    effect(() => this._store.load(this.id()));
+    effect(() => this._store.select(this.id()));
   }
 
   private _throw(dart: DartThrow): void {

@@ -34,7 +34,7 @@ describe('UserList', () => {
     users: signal(USERS),
     usersState: signal(success()),
     userMutationState: signal<AsyncState>(idle()),
-    reloadUsers: vi.fn(),
+    reload: vi.fn(),
     resetMutations: vi.fn(),
     setRole: vi.fn(),
     revokeSessions: vi.fn(),

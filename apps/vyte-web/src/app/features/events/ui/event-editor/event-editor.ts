@@ -133,12 +133,12 @@ export class EventEditor {
    * The event being edited. Compared by id, so changing one of its images does not count as a
    * new event, which would reset what the user typed.
    */
-  private readonly _event = computed(() => (this._isEdit() ? this._store.selected() : undefined), {
+  private readonly _event = computed(() => (this._isEdit() ? this._store.event() : undefined), {
     equal: (a, b) => a?.id === b?.id,
   });
   private readonly _past = computed(() => this._event()?.past ?? false);
   private readonly _images = computed(() =>
-    this._isEdit() ? (this._store.selected()?.images ?? []) : [],
+    this._isEdit() ? (this._store.event()?.images ?? []) : [],
   );
   private readonly _freeImages = computed(() => EVENT_IMAGES_MAX - this._images().length);
 
@@ -148,7 +148,7 @@ export class EventEditor {
     if (!id) {
       return [events, { labelKey: 'eventEditor.titleNew' }];
     }
-    const title = this._store.selected()?.title;
+    const title = this._store.event()?.title;
     const edit: UiBreadcrumbItem = { labelKey: 'eventEditor.breadcrumbEdit' };
     // The title is missing while the event loads, the trail is shorter until then.
     return title ? [events, { label: title, path: `/events/${id}` }, edit] : [events, edit];
@@ -336,7 +336,7 @@ export class EventEditor {
       return;
     }
     this._imageAction.set('remove');
-    if (await this._store.removeImage(id, image.id)) {
+    if (await this._store.deleteImage(id, image.id)) {
       this._toast.success(this._i18n.translate('eventEditor.images.removed'));
       afterNextRender(() => this._focusAfterRemoval(number - 1), { injector: this._injector });
     }

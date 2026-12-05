@@ -166,6 +166,25 @@ The backend describes itself at `/docs/openapi.json`.
 
 Repositories return observables and do no error handling. Failed requests are already a `Failure` when they arrive, see [Error handling](error-handling.md).
 
+### Naming
+
+One name per HTTP operation, in every repository:
+
+| Request                          | Name                   | Example                                         |
+| -------------------------------- | ---------------------- | ----------------------------------------------- |
+| `GET` a list                     | `getAll(…)`            | `NotesRepository.getAll()`                      |
+| `GET` one by id                  | `getById(id)`          | `NotesRepository.getById(id)`                   |
+| `GET` one by another key         | `getBy<Key>(key)`      | `AccountInvitesRepository.getByToken(token)`    |
+| `GET` one without a key          | `get<Resource>()`      | `AuthRepository.getMe()`                        |
+| `POST`                           | `create(…)`            | `NotesRepository.create(draft)`                 |
+| `PATCH`/`PUT` of the whole thing | `update(id, …)`        | `NotesRepository.update(id, draft)`             |
+| `PATCH` of one field             | `set<Field>(…)`        | `UsersRepository.setRole(id, role)`             |
+| `DELETE`                         | `delete(id)`           | `NotesRepository.delete(id)`                    |
+| A URL without a request          | `<thing>Url(…)`        | `GuestsRepository.exportUrl(eventId, language)` |
+| Anything else                    | the verb of the domain | `signIn()`, `handOver()`, `renewToken()`        |
+
+The main resource of a repository gets the bare verb. A sub-resource adds its noun: `getMembers()`, `deleteMember()`, `uploadImages()`, `deleteImage()`. The store uses the same verbs, see [State management](state-management.md#naming).
+
 ### Adding an API resource
 
 1. Create `apps/angular-base/src/api/<resource>/` with the DTO, the model, a mapper extending `DtoMapper` and the repository. For an endpoint of an API app of the workspace, define the schemas in `packages/contracts` and re-export their types as the DTO

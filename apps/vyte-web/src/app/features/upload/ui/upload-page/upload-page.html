@@ -57,7 +57,7 @@
               />
             }
 
-            @if (_store.free() > 0) {
+            @if (_store.freeCount() > 0) {
               <!-- The label is the button; the phone offers camera and gallery itself. -->
               <label class="upload-page__choose">
                 <app-ui-icon name="images" />
@@ -139,7 +139,7 @@
             >
               {{ 'uploadPage.own.heading' | t }}
             </h2>
-            @if (_store.deleteState().failure; as failure) {
+            @if (_store.deleteMutationState().failure; as failure) {
               <app-failure-alert
                 [failure]="failure"
                 [heading]="'uploadPage.delete.failed' | t"

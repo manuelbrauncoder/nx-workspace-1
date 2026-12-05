@@ -10,11 +10,11 @@ import { signInI18n } from './sign-in.i18n';
 
 describe('SignIn', () => {
   const signIn = vi.fn();
-  const resetMutation = vi.fn();
+  const resetMutations = vi.fn();
 
   beforeEach(() => {
     signIn.mockReset();
-    resetMutation.mockReset();
+    resetMutations.mockReset();
   });
 
   async function render(mutationState: AsyncState = idle(), returnUrl?: string) {
@@ -23,7 +23,7 @@ describe('SignIn', () => {
         provideRouter([]),
         {
           provide: AuthStore,
-          useValue: { mutationState: signal(mutationState), signIn, resetMutation },
+          useValue: { mutationState: signal(mutationState), signIn, resetMutations },
         },
       ],
     });
@@ -59,7 +59,7 @@ describe('SignIn', () => {
   it('drops the failure of an earlier attempt', async () => {
     await render();
 
-    expect(resetMutation).toHaveBeenCalledOnce();
+    expect(resetMutations).toHaveBeenCalledOnce();
   });
 
   it('shows the errors and signs nobody in when the empty form is submitted', async () => {

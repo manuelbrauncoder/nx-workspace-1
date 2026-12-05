@@ -69,7 +69,7 @@ export class MediaLibrary {
 
   /** Without the content it is unknown which images are used, so both have to be there. */
   private readonly _state = computed(() => {
-    const states = [this._store.state(), this._store.mediaState()];
+    const states = [this._store.portfolioState(), this._store.mediaState()];
     return (
       states.find((state) => state.loadingState === 'failure') ??
       states.find((state) => state.loadingState === 'loading') ??
@@ -91,7 +91,7 @@ export class MediaLibrary {
 
   constructor() {
     // A failure from another page does not belong here.
-    this._store.resetMutation();
+    this._store.resetMutations();
     this._store.loadMedia();
   }
 

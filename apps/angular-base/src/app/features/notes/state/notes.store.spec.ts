@@ -85,7 +85,7 @@ describe('NotesStore', () => {
 
     expect(titles()).toEqual(['Erste', 'Zweite']);
     expect(store.isEmpty()).toBe(false);
-    expect(store.listState()).toEqual({ loadingState: 'success', failure: undefined });
+    expect(store.notesState()).toEqual({ loadingState: 'success', failure: undefined });
   });
 
   it('exposes a load failure and an empty list', async () => {
@@ -93,7 +93,7 @@ describe('NotesStore', () => {
     repository.failWith = failure;
     await loadedStore();
 
-    expect(store.listState()).toEqual({ loadingState: 'failure', failure });
+    expect(store.notesState()).toEqual({ loadingState: 'failure', failure });
     expect(store.notes()).toEqual([]);
   });
 
@@ -129,7 +129,7 @@ describe('NotesStore', () => {
   it('removes a deleted note', async () => {
     await loadedStore();
 
-    expect(await store.remove('1')).toBe(true);
+    expect(await store.delete('1')).toBe(true);
     expect(titles()).toEqual(['Zweite']);
   });
 
@@ -138,7 +138,7 @@ describe('NotesStore', () => {
     repository.failWith = new Error('Speichern nicht möglich');
 
     expect(await store.create({ title: 'Dritte', description: '' })).toBeUndefined();
-    expect(await store.remove('1')).toBe(false);
+    expect(await store.delete('1')).toBe(false);
 
     expect(titles()).toEqual(['Erste', 'Zweite']);
     expect(store.mutationState().loadingState).toBe('failure');
@@ -148,18 +148,18 @@ describe('NotesStore', () => {
 
   it('loads the selected note and keeps it in sync after an update', async () => {
     await loadedStore();
-    expect(store.detailState().loadingState).toBe('idle');
+    expect(store.noteState().loadingState).toBe('idle');
 
     store.select('2');
     await settle();
-    expect(store.selected()?.title).toBe('Zweite');
+    expect(store.note()?.title).toBe('Zweite');
 
     await store.update('2', { title: 'Zweite (neu)', description: '' });
-    expect(store.selected()?.title).toBe('Zweite (neu)');
+    expect(store.note()?.title).toBe('Zweite (neu)');
 
     store.select(undefined);
     await settle();
-    expect(store.selected()).toBeUndefined();
+    expect(store.note()).toBeUndefined();
     expect(store.mutationState().loadingState).toBe('idle');
   });
 
@@ -169,9 +169,9 @@ describe('NotesStore', () => {
     store.select('unknown');
     await settle();
 
-    expect(store.selected()).toBeUndefined();
-    expect(store.detailState().loadingState).toBe('failure');
-    expect(store.detailState().failure?.kind).toBe('unknown');
+    expect(store.note()).toBeUndefined();
+    expect(store.noteState().loadingState).toBe('failure');
+    expect(store.noteState().failure?.kind).toBe('unknown');
   });
 
   it('adds uploaded images to the selected note and the list, and removes them again', async () => {
@@ -181,11 +181,11 @@ describe('NotesStore', () => {
 
     const files = [new File(['a'], 'a'), new File(['b'], 'b')];
     expect(await store.uploadImages('2', files)).toHaveLength(2);
-    expect(store.selected()?.images.map((existing) => existing.id)).toEqual(['a', 'b']);
+    expect(store.note()?.images.map((existing) => existing.id)).toEqual(['a', 'b']);
     expect(store.notes()[1].images).toHaveLength(2);
 
-    expect(await store.removeImage('2', 'a')).toBe(true);
-    expect(store.selected()?.images.map((existing) => existing.id)).toEqual(['b']);
+    expect(await store.deleteImage('2', 'a')).toBe(true);
+    expect(store.note()?.images.map((existing) => existing.id)).toEqual(['b']);
     expect(store.notes()[1].images).toHaveLength(1);
     expect(store.imageMutationState().loadingState).toBe('success');
   });
@@ -196,7 +196,7 @@ describe('NotesStore', () => {
     repository.failWith = new Failure('bad-request', 'Not an image');
 
     expect(await store.uploadImages('2', [new File(['a'], 'a')])).toBeUndefined();
-    expect(await store.removeImage('2', 'a')).toBe(false);
+    expect(await store.deleteImage('2', 'a')).toBe(false);
 
     expect(store.mutationState().loadingState).toBe('success');
     expect(store.imageMutationState().failure?.kind).toBe('bad-request');

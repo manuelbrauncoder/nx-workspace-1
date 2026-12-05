@@ -12,7 +12,7 @@
       [description]="'userList.create.nameDescription' | t"
       autocomplete="off"
     />
-    @if (_store.createState().failure; as failure) {
+    @if (_store.createMutationState().failure; as failure) {
       <app-failure-alert
         [failure]="failure"
         [heading]="'userList.create.failed' | t"

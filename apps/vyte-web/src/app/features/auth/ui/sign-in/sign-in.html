@@ -41,7 +41,7 @@
       <h2 id="sign-in-demo" appUiText="heading">{{ 'signIn.demo.heading' | t }}</h2>
       <p class="mt-2" appUiText="muted">{{ 'signIn.demo.description' | t }}</p>
 
-      @if (_store.demoState().failure; as failure) {
+      @if (_store.demoMutationState().failure; as failure) {
         <!-- 409: all demo accounts are taken. -->
         <app-failure-alert
           class="sign-in__demo-failure"

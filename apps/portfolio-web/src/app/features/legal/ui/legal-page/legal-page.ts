@@ -24,6 +24,6 @@ export class LegalPage {
   private readonly _headingKey = computed(() => `legalPage.headings.${this.page()}` as const);
 
   constructor() {
-    effect(() => this._store.open(this.page()));
+    effect(() => this._store.select(this.page()));
   }
 }

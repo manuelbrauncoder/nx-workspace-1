@@ -125,7 +125,7 @@ describe('AuthStore', () => {
     repository.failWith = new Failure('unauthorized', 'Invalid credentials');
     await store.signIn(CREDENTIALS);
 
-    store.resetMutation();
+    store.resetMutations();
 
     expect(store.mutationState().loadingState).toBe('idle');
   });
@@ -144,7 +144,7 @@ describe('AuthStore', () => {
     expect(await store.signOut()).toBe(false);
 
     expect(store.isSignedIn()).toBe(true);
-    expect(store.signOutState().loadingState).toBe('failure');
+    expect(store.signOutMutationState().loadingState).toBe('failure');
     expect(store.mutationState().loadingState).toBe('idle');
   });
 

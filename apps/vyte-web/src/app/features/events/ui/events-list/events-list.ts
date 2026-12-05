@@ -32,7 +32,7 @@ export class EventsList {
   private readonly _store = inject(EventsStore);
   private readonly _auth = inject(AuthStore);
 
-  private readonly _loaded = computed(() => this._store.listState().loadingState === 'success');
+  private readonly _loaded = computed(() => this._store.eventsState().loadingState === 'success');
   /**
    * A demo account creates one event, so it gets the button only once the list says it has none.
    * Decided before the list is there, so the button cannot vanish under the focus.
@@ -45,6 +45,6 @@ export class EventsList {
   );
 
   constructor() {
-    this._store.loadList();
+    this._store.loadEvents();
   }
 }

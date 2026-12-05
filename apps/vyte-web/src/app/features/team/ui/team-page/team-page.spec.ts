@@ -42,8 +42,8 @@ describe('TeamPage', () => {
     reload: vi.fn(),
     reloadInvites: vi.fn(),
     createInvite: vi.fn(),
-    revokeInvite: vi.fn(),
-    removeMember: vi.fn(),
+    deleteInvite: vi.fn(),
+    deleteMember: vi.fn(),
     handOver: vi.fn(),
     leave: vi.fn(),
   };
@@ -415,12 +415,12 @@ describe('TeamPage', () => {
 
       it('revokes a link only after confirmation and focuses the heading of the links', async () => {
         confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-        store.revokeInvite.mockResolvedValue(true);
+        store.deleteInvite.mockResolvedValue(true);
         const { element } = await render();
 
         revokeButton(element).click();
         await settle();
-        expect(store.revokeInvite).not.toHaveBeenCalled();
+        expect(store.deleteInvite).not.toHaveBeenCalled();
         expect(toast.success).not.toHaveBeenCalled();
 
         revokeButton(element).click();
@@ -428,14 +428,14 @@ describe('TeamPage', () => {
         expect(confirm).toHaveBeenLastCalledWith(
           expect.objectContaining({ heading: 'Link zurückziehen?', variant: 'destructive' }),
         );
-        expect(store.revokeInvite).toHaveBeenCalledWith('i2');
+        expect(store.deleteInvite).toHaveBeenCalledWith('i2');
         expect(toast.success).toHaveBeenCalledWith('Link zurückgezogen');
         expect(document.activeElement?.id).toBe('team-page-invites');
       });
 
       it('says nothing when revoking fails', async () => {
         confirm.mockResolvedValue(true);
-        store.revokeInvite.mockResolvedValue(false);
+        store.deleteInvite.mockResolvedValue(false);
         const { element } = await render();
 
         revokeButton(element).click();
@@ -449,17 +449,17 @@ describe('TeamPage', () => {
     describe('managing editors', () => {
       it('removes an editor only after confirmation and focuses the heading of the members', async () => {
         confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-        store.removeMember.mockResolvedValue(true);
+        store.deleteMember.mockResolvedValue(true);
         const { element } = await render();
 
         await pick(element, 'Ada Lovelace', 'Entfernen');
-        expect(store.removeMember).not.toHaveBeenCalled();
+        expect(store.deleteMember).not.toHaveBeenCalled();
 
         await pick(element, 'Ada Lovelace', 'Entfernen');
         expect(confirm).toHaveBeenLastCalledWith(
           expect.objectContaining({ heading: 'Ada Lovelace entfernen?', variant: 'destructive' }),
         );
-        expect(store.removeMember).toHaveBeenCalledWith('u2');
+        expect(store.deleteMember).toHaveBeenCalledWith('u2');
         expect(toast.success).toHaveBeenCalledWith('Ada Lovelace entfernt');
         expect(document.activeElement?.id).toBe('team-page-members');
       });
@@ -477,7 +477,7 @@ describe('TeamPage', () => {
 
       it('says nothing when removing fails', async () => {
         confirm.mockResolvedValue(true);
-        store.removeMember.mockResolvedValue(false);
+        store.deleteMember.mockResolvedValue(false);
         const { element } = await render();
 
         await pick(element, 'Ada Lovelace', 'Entfernen');

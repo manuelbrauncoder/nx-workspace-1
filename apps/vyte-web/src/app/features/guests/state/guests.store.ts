@@ -58,7 +58,7 @@ export class GuestsStore {
   }
 
   /** Drops the failure of an earlier change, e.g. when a dialog opens. */
-  resetMutation(): void {
+  resetMutations(): void {
     this._mutation.reset();
   }
 
@@ -97,7 +97,7 @@ export class GuestsStore {
     return this._replace((id) => this._guestsRepository.renewPhotoToken(id, guestId));
   }
 
-  async remove(guestId: string): Promise<boolean> {
+  async delete(guestId: string): Promise<boolean> {
     const id = this._eventId();
     return id
       ? this._mutation.succeeded(this._guestsRepository.delete(id, guestId), () =>

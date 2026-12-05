@@ -1,5 +1,5 @@
 <main class="game page-container">
-  @if (_store.notFound()) {
+  @if (_store.isNotFound()) {
     <app-game-not-found />
   } @else {
     <app-async-content
@@ -22,7 +22,7 @@
             <div class="game__tools">
               <button
                 [attr.aria-label]="'gamePage.undo' | t"
-                [disabled]="!game.canUndo || _store.busy()"
+                [disabled]="!game.canUndo || _store.isBusy()"
                 (click)="_store.undo()"
                 appUiButton
                 size="icon-lg"
@@ -54,7 +54,7 @@
           @if (_store.winner(); as winner) {
             <app-game-result
               class="game__stage"
-              [busy]="_store.busy()"
+              [busy]="_store.isBusy()"
               [standings]="_store.standings()"
               [winner]="winner"
               [winningTurn]="game.currentTurnDarts"
@@ -83,14 +83,14 @@
           @if (!_store.isFinished()) {
             <app-dart-keypad
               class="game__keypad"
-              [disabled]="_store.busy()"
+              [disabled]="_store.isBusy()"
               (dartThrown)="_throw($event)"
             />
           }
 
           <app-game-menu
             [(open)]="_menuOpen"
-            [disabled]="_store.busy()"
+            [disabled]="_store.isBusy()"
             [doubleOut]="game.doubleOut"
             (quit)="_quit()"
             (copyLink)="_copyLink()"

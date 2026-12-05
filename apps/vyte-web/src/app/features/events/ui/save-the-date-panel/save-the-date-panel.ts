@@ -172,7 +172,7 @@ export class SaveTheDatePanel {
       action === 'renew'
         ? await this._store.renewSaveTheDateToken(id)
         : action === 'disable'
-          ? await this._store.removeSaveTheDate(id)
+          ? await this._store.deleteSaveTheDate(id)
           : await this._store.setSaveTheDate(id, note);
     this._running.set(undefined);
     return result !== undefined;

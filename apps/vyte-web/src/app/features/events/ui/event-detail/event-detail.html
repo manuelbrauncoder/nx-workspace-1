@@ -1,11 +1,11 @@
 <app-async-content
   class="event-detail"
-  [state]="_store.detailState()"
+  [state]="_store.eventState()"
   [failureHeading]="'events.loadFailed' | t"
   [loadingLabel]="'events.loading' | t"
 >
   <ng-template>
-    @if (_store.selected(); as event) {
+    @if (_store.event(); as event) {
       <div class="event-detail__columns">
         <!-- What hosts open the page for: the numbers, where and until when, what is on. On top
              on a phone, in the side column from `lg`. -->

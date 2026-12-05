@@ -45,13 +45,13 @@ export class NoteDetail {
   constructor() {
     effect(() => this._store.select(this.id()));
     injectPageSeo(() => {
-      const note = this._store.selected();
+      const note = this._store.note();
       return note && { title: note.title, description: toMetaDescription(note.description) };
     });
   }
 
   private async _remove(): Promise<void> {
-    if (await this._store.remove(this.id())) {
+    if (await this._store.delete(this.id())) {
       this._toast.success(this._i18n.translate('notes.deleted'));
       await this._router.navigate(['/notes']);
     }

@@ -74,7 +74,9 @@ export class UserList {
     read: ElementRef<HTMLElement>,
   });
 
-  private readonly _creating = computed(() => this._store.createState().loadingState === 'loading');
+  private readonly _creating = computed(
+    () => this._store.createMutationState().loadingState === 'loading',
+  );
 
   private readonly _newInvite = signal({ name: '' });
 
@@ -141,7 +143,7 @@ export class UserList {
       confirmLabel: this._i18n.translate('userList.invites.revokeConfirm'),
       variant: 'destructive',
     });
-    if (confirmed && (await this._store.revokeInvite(invite.id))) {
+    if (confirmed && (await this._store.deleteInvite(invite.id))) {
       this._toast.success(this._i18n.translate('userList.invites.revoked', { name: invite.name }));
       // The item that held the focus is gone.
       this._invitesHeading().nativeElement.focus();

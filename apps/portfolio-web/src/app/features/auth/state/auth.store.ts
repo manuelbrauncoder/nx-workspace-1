@@ -27,7 +27,7 @@ export class AuthStore {
 
   /** State of the most recent sign-in or sign-up. */
   readonly mutationState = this._mutation.state;
-  readonly signOutState = this._signOutMutation.state;
+  readonly signOutMutationState = this._signOutMutation.state;
 
   /**
    * Asks the backend who is signed in. Runs once before the first render, see `provideAuth()`.
@@ -63,7 +63,7 @@ export class AuthStore {
   }
 
   /** Drops the failure of an earlier sign-in or sign-up. */
-  resetMutation(): void {
+  resetMutations(): void {
     this._mutation.reset();
   }
 

@@ -35,7 +35,7 @@ export class AccountMenu {
 
   private readonly _signInPath = SIGN_IN_PATH;
   private readonly _signingOut = computed(
-    () => this._store.signOutState().loadingState === 'loading',
+    () => this._store.signOutMutationState().loadingState === 'loading',
   );
 
   private async _openEvents(): Promise<void> {

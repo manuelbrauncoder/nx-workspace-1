@@ -75,11 +75,11 @@ describe('AdminStore', () => {
 
     expect(created?.name).toBe('Grace');
     expect(store.invites().map((existing) => existing.name)).toEqual(['Grace', 'Ada']);
-    expect(store.createState().loadingState).toBe('success');
+    expect(store.createMutationState().loadingState).toBe('success');
   });
 
   it('removes a revoked link', async () => {
-    expect(await store.revokeInvite('i1')).toBe(true);
+    expect(await store.deleteInvite('i1')).toBe(true);
     expect(store.invites()).toEqual([]);
   });
 
@@ -87,7 +87,7 @@ describe('AdminStore', () => {
     api.failWith = new Failure('bad-request', 'Name missing');
 
     expect(await store.createInvite('')).toBeUndefined();
-    expect(store.createState().failure?.kind).toBe('bad-request');
+    expect(store.createMutationState().failure?.kind).toBe('bad-request');
     expect(store.inviteMutationState().loadingState).toBe('idle');
     expect(store.userMutationState().loadingState).toBe('idle');
   });
@@ -111,11 +111,11 @@ describe('AdminStore', () => {
   it('drops the failures of earlier writes', async () => {
     api.failWith = new Failure('network', 'Offline');
     await store.createInvite('Grace');
-    await store.revokeInvite('i1');
+    await store.deleteInvite('i1');
 
     store.resetMutations();
 
-    expect(store.createState().loadingState).toBe('idle');
+    expect(store.createMutationState().loadingState).toBe('idle');
     expect(store.inviteMutationState().loadingState).toBe('idle');
   });
 });

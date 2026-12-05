@@ -78,7 +78,7 @@ export class ImageField {
     if (media) {
       this._select(media);
     } else {
-      this._uploadFailure.set(this._store.uploadState().failure);
+      this._uploadFailure.set(this._store.uploadMutationState().failure);
     }
   }
 

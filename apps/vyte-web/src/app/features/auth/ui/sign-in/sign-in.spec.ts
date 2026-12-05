@@ -12,13 +12,13 @@ import { signInI18n } from './sign-in.i18n';
 
 describe('SignIn', () => {
   const signIn = vi.fn();
-  const resetMutation = vi.fn();
+  const resetMutations = vi.fn();
   const startDemo = vi.fn();
   const toast = { success: vi.fn() };
 
   beforeEach(() => {
     signIn.mockReset();
-    resetMutation.mockReset();
+    resetMutations.mockReset();
     startDemo.mockReset();
     toast.success.mockReset();
   });
@@ -35,11 +35,11 @@ describe('SignIn', () => {
           provide: AuthStore,
           useValue: {
             mutationState: signal(mutationState),
-            demoState: signal(demo.state ?? idle()),
+            demoMutationState: signal(demo.state ?? idle()),
             demo: signal({ expiresAt: new Date('2026-12-01T09:30:00.000Z') }),
             signIn,
             startDemo,
-            resetMutation,
+            resetMutations,
           },
         },
         { provide: AppConfigService, useValue: { allowDemo: demo.allowed ?? false } },
@@ -78,7 +78,7 @@ describe('SignIn', () => {
   it('drops the failure of an earlier attempt', async () => {
     await render();
 
-    expect(resetMutation).toHaveBeenCalledOnce();
+    expect(resetMutations).toHaveBeenCalledOnce();
   });
 
   it('shows the errors and signs nobody in when the empty form is submitted', async () => {

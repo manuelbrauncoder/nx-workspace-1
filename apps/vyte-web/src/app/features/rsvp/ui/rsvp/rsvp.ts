@@ -147,7 +147,9 @@ export class Rsvp {
   private readonly _bringsCompanions = computed(
     () => this._model().response === 'accepted' && this._maxCompanions() > 0,
   );
-  private readonly _sending = computed(() => this._store.answerState().loadingState === 'loading');
+  private readonly _sending = computed(
+    () => this._store.answerMutationState().loadingState === 'loading',
+  );
 
   private readonly _answerForm = form(
     this._model,
@@ -218,7 +220,7 @@ export class Rsvp {
       message: guest.message ?? '',
     });
     this._answerForm().reset();
-    this._store.resetAnswer();
+    this._store.resetMutations();
     this._editing.set(true);
     // The form is what the guest asked for, further down the page.
     afterNextRender(() => this._formHeading()?.nativeElement.focus(), { injector: this._injector });

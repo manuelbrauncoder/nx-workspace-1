@@ -34,7 +34,7 @@ export class PortfolioEditorStore {
   private readonly _deleteMutation = mutation();
 
   readonly portfolio = valueOr(this._content, undefined);
-  readonly state = asyncState(this._content);
+  readonly portfolioState = asyncState(this._content);
 
   readonly media = valueOr(this._media, []);
   readonly mediaState = asyncState(this._media);
@@ -42,9 +42,9 @@ export class PortfolioEditorStore {
   /** State of the most recent save. */
   readonly mutationState = this._mutation.state;
   /** State of the most recent upload. */
-  readonly uploadState = this._uploadMutation.state;
+  readonly uploadMutationState = this._uploadMutation.state;
   /** State of the most recent deletion of an image. */
-  readonly deleteState = this._deleteMutation.state;
+  readonly deleteMutationState = this._deleteMutation.state;
 
   reload(): void {
     this._content.reload();
@@ -62,7 +62,7 @@ export class PortfolioEditorStore {
   }
 
   /** Drops the failure of an earlier save, e.g. when another section is opened. */
-  resetMutation(): void {
+  resetMutations(): void {
     this._mutation.reset();
     this._uploadMutation.reset();
     this._deleteMutation.reset();

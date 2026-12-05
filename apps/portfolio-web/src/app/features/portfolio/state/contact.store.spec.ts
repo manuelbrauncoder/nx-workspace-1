@@ -32,7 +32,7 @@ describe('ContactStore', () => {
     expect(await store.send(MESSAGE)).toBe(false);
     expect(store.mutationState().failure?.kind).toBe('network');
 
-    store.reset();
+    store.resetMutations();
 
     expect(store.mutationState().loadingState).toBe('idle');
   });

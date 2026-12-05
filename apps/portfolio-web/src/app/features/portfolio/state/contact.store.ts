@@ -18,7 +18,7 @@ export class ContactStore {
   }
 
   /** Drops the failure of an earlier attempt, e.g. when the visitor edits the form again. */
-  reset(): void {
+  resetMutations(): void {
     this._mutation.reset();
   }
 }

@@ -32,7 +32,7 @@ describe('AccountMenu', () => {
     me: Me | undefined,
     demo = false,
     layout: 'menu' | 'list' = 'menu',
-    signOutState: AsyncState = idle(),
+    signOutMutationState: AsyncState = idle(),
   ) {
     TestBed.configureTestingModule({
       providers: [
@@ -43,7 +43,7 @@ describe('AccountMenu', () => {
             me: signal(me),
             isAdmin: signal(me?.role === 'admin'),
             isDemo: signal(demo),
-            signOutState: signal(signOutState),
+            signOutMutationState: signal(signOutMutationState),
             signOut,
           },
         },

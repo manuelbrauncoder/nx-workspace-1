@@ -51,7 +51,7 @@ export class EventFrame {
   private readonly _breadcrumb = computed((): UiBreadcrumbItem[] => {
     const events: UiBreadcrumbItem = { labelKey: 'events.breadcrumb', path: '/events' };
     // The title is missing while the event loads, the trail is shorter until then.
-    const title = this._store.selected()?.title;
+    const title = this._store.event()?.title;
     return title ? [events, { label: title }] : [events];
   });
 
@@ -82,7 +82,7 @@ export class EventFrame {
       confirmLabel: this._i18n.translate('events.delete.confirm'),
       variant: 'destructive',
     });
-    if (confirmed && (await this._store.remove(this.id()))) {
+    if (confirmed && (await this._store.delete(this.id()))) {
       this._toast.success(this._i18n.translate('events.deleted'));
       await this._router.navigate(['/events']);
     }

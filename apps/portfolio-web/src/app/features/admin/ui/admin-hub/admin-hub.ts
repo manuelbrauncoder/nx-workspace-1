@@ -32,7 +32,7 @@ export class AdminHub {
   });
 
   private _retry(): void {
-    this._store.reloadUsers();
+    this._store.reload();
     this._inbox.reload();
   }
 }

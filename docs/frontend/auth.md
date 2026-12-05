@@ -63,7 +63,7 @@ The signed-in user is called `Me`, not `User`. `User` stays free for the list of
 | `me`                                | The signed-in user, `undefined` when signed out                   |
 | `isSignedIn`, `isAdmin`             | Derived from `me`                                                 |
 | `mutationState`                     | State of the most recent sign-in or sign-up                       |
-| `signOutState`                      | State of signing out, separate because it runs from the header    |
+| `signOutMutationState`              | State of signing out, separate because it runs from the header    |
 | `signIn()`, `signUp()`, `signOut()` | Run the request and update `me`                                   |
 | `getMe()`                           | Asks the backend who is signed in, called once by `provideAuth()` |
 | `clearMe()`                         | Forgets the user without a request, after the backend ended it    |

@@ -237,6 +237,14 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - Keine State-Library: NgRx SignalStore wurde verglichen und bringt mit Resources keinen Gewinn (Begründung in `docs/frontend/state-management.md`)
 - Keine Store-Basisklasse. Gemeinsames Verhalten kommt als Funktion nach `packages/shared/core/src/state/`
 
+### Benennung
+
+- Repository: `getAll`, `getById`, `getBy<Key>`, `get<Resource>` ohne Schlüssel, `create`, `update`, `set<Feld>` für ein Feld, `delete`, `<thing>Url` für URLs ohne Request, sonst das Verb der Domäne (`signIn`, `handOver`). Die Hauptressource bekommt das nackte Verb, eine Unterressource ihr Nomen (`deleteMember`, `uploadImages`)
+- Store übernimmt die Verben des Repositorys. `delete` heißt immer Request, `remove`/`add`/`move` nur lokaler Zustand. `save` für Anlegen-oder-Ändern
+- Store liest: `select(key)` setzt die Params der Detail-Resource, `load<Thing>()` startet eine lazy Resource, `reload()` bzw. `reload<Thing>()` bei mehreren Resources, `resetMutations()` verwirft alte Fehler
+- Signals: Daten als Nomen (`notes`, `note`), Lesezustand `<daten>State` (`notesState`), Schreibzustand `mutationState` bzw. `<scope>MutationState`, Booleans `is…`/`has…`/`can…`, Zahlen `<thing>Count`. Private Resources heißen wie ihre Daten (`_notes`), Mutations wie ihr Zustand (`_imageMutation`)
+- Details und Tabellen in `docs/frontend/state-management.md#naming` und `docs/frontend/api-and-config.md#naming`
+
 ## State Management
 
 - Use signals for local component state

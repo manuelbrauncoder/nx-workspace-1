@@ -72,7 +72,7 @@ export class PhotosStore {
       : undefined;
   }
 
-  async remove(photoId: string): Promise<boolean> {
+  async delete(photoId: string): Promise<boolean> {
     const id = this._eventId();
     return id
       ? this._mutation.succeeded(this._photosRepository.delete(id, photoId), () =>

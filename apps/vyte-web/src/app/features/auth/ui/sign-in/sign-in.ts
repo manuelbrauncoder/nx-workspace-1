@@ -38,7 +38,7 @@ export class SignIn {
     () => this._store.mutationState().loadingState === 'loading',
   );
   private readonly _startingDemo = computed(
-    () => this._store.demoState().loadingState === 'loading',
+    () => this._store.demoMutationState().loadingState === 'loading',
   );
   /** The backend answers a wrong email and a wrong password with the same 401. */
   private readonly _invalidCredentials = computed(
@@ -67,7 +67,7 @@ export class SignIn {
 
   constructor() {
     // The store outlives the page, so a failure of an earlier attempt would still be shown.
-    this._store.resetMutation();
+    this._store.resetMutations();
   }
 
   /** A demo starts with an empty account, so it opens the form for the first event. */

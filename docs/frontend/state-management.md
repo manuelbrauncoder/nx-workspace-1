@@ -48,23 +48,23 @@ A store injects the repositories of the API layer directly and uses the `model` 
 Reads are resources. `asyncState(resource)` derives the `AsyncState` from the resource status:
 
 ```ts
-private readonly _list = rxResource({
+private readonly _notes = rxResource({
   stream: () => this._notesRepository.getAll(),
   defaultValue: [] as Note[],
 });
 
 private readonly _selectedId = signal<string | undefined>(undefined);
-private readonly _detail = rxResource({
+private readonly _note = rxResource({
   params: () => this._selectedId(),
   stream: ({ params: id }) => this._notesRepository.getById(id),
 });
 
-readonly notes = valueOr(this._list, []);
+readonly notes = valueOr(this._notes, []);
 readonly isEmpty = computed(() => this.notes().length === 0);
-readonly listState = asyncState(this._list);
+readonly notesState = asyncState(this._notes);
 
-readonly selected = valueOr(this._detail, undefined);
-readonly detailState = asyncState(this._detail);
+readonly note = valueOr(this._note, undefined);
+readonly noteState = asyncState(this._note);
 ```
 
 Points to note:
@@ -104,7 +104,7 @@ readonly mutationState = this._mutation.state;
 
 create(draft: NoteDraft): Promise<Note | undefined> {
   return this._mutation.run(this._notesRepository.create(draft), (note) =>
-    patchResource(this._list, prepend(note)),
+    patchResource(this._notes, prepend(note)),
   );
 }
 ```
@@ -128,9 +128,9 @@ private async _save(): Promise<void> {
 A write without a result, like a delete, cannot tell success from failure through `run()`, since both would be `undefined`. `succeeded()` resolves with `true` or `false` instead:
 
 ```ts
-remove(id: string): Promise<boolean> {
+delete(id: string): Promise<boolean> {
   return this._mutation.succeeded(this._notesRepository.delete(id), () => {
-    patchResource(this._list, withoutId(id));
+    patchResource(this._notes, withoutId(id));
     if (this._selectedId() === id) this._selectedId.set(undefined);
   });
 }
@@ -168,7 +168,7 @@ export function patchResource<T>(resource: WritableResource<T>, change: (value: 
 The common changes to a list of items with an `id` are ready in [list-updaters.ts](../../packages/shared/core/src/state/list-updaters.ts): `prepend(item)`, `append(...items)`, `moveToTop(item)`, `replaceById(item)`, `updateById(id, change)` and `withoutId(id)`:
 
 ```ts
-patchResource(this._list, withoutId(id));
+patchResource(this._notes, withoutId(id));
 patchResource(this._users, replaceById(user));
 ```
 
@@ -178,9 +178,31 @@ A change that is none of these is an inline function. It must be pure and return
 
 NgRx SignalStore was compared against these helpers on `NotesStore`. It would not have shortened the writes, since NgRx has no concept of a write and the store would still need `mutation()` and `patchResource()`. Its entity helpers only work when the list is loaded through `rxMethod` instead of a resource, which loses waiting for the data during SSR, cancelling on a param change and `asyncState()`. The helpers here give the same readability without a dependency.
 
+## Naming
+
+The names follow the repository, so one verb runs from the HTTP call to the template. A store adds names for reading and for its own state:
+
+| Concept                             | Name                                                               | Example                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Write to the server                 | the verb of the repository                                         | `create(draft)`, `update(id, draft)`, `delete(id)`, `setRole(id, role)` |
+| Create or update in one             | `save(…)`                                                          | `LegalEditorStore.save(name, html)`                                     |
+| Write to a sub-resource             | verb plus noun                                                     | `deleteImage(noteId, imageId)`, `createInvite()`                        |
+| Change only local state             | `add…`, `remove…`, `move…`                                         | `SetupStore.removePlayer(index)`                                        |
+| Choose what a detail resource loads | `select(key)`                                                      | `select(id)`, `LegalStore.select(name)`                                 |
+| Start a lazy resource               | `load<Thing>()`                                                    | `loadEvents()`, `loadMedia()`                                           |
+| Load again                          | `reload()`, `reload<Thing>()` when the store has several resources | `reloadInvites()`                                                       |
+| Drop old failures                   | `resetMutations()`                                                 | resets every mutation of the store                                      |
+| Loaded data                         | the noun                                                           | `notes`, `note`                                                         |
+| State of a read                     | `<data>State`                                                      | `notesState`, `noteState`                                               |
+| State of a write                    | `mutationState`, `<scope>MutationState` with several mutations     | `imageMutationState`, `signOutMutationState`                            |
+| Boolean                             | `is…`, `has…`, `can…`                                              | `isEmpty`, `isBusy`, `canStart`                                         |
+| Count                               | `<thing>Count`                                                     | `unreadCount`, `freeCount`                                              |
+
+`delete` always means a request to the server, `remove` only a change in memory. Reads end in `State` and writes in `MutationState`, so the template shows which one it renders. A private resource carries the name of its data (`_notes`, `_note`), a private mutation the scope of its state (`_imageMutation`).
+
 ### Waiting for data before a page opens
 
-Normally a page opens at once and `app-async-content` shows a spinner. When the content must be there the moment the page opens, a route guard can wait for it with `settled(resource, injector)` ([settled.ts](../../packages/shared/core/src/state/settled.ts)), which resolves once the resource is no longer loading, whether it failed or not. In `portfolio-web` `PortfolioStore.load()` uses it, so the router finds the section of a `/#projects` link. Route providers outlive the page, so such a store loads again on every visit and keeps the old data on screen while it does.
+Normally a page opens at once and `app-async-content` shows a spinner. When the content must be there the moment the page opens, a route guard can wait for it with `settled(resource, injector)` ([settled.ts](../../packages/shared/core/src/state/settled.ts)), which resolves once the resource is no longer loading, whether it failed or not. In `portfolio-web` `PortfolioStore.loadPortfolio()` uses it, so the router finds the section of a `/#projects` link. Route providers outlive the page, so such a store loads again on every visit and keeps the old data on screen while it does.
 
 ## In the component
 
@@ -195,7 +217,7 @@ Components inject the store, read its signals and call its methods. They hold no
 }
 
 <app-async-content
-  [state]="_store.listState()"
+  [state]="_store.notesState()"
   (retry)="_store.reload()"
   failureHeading="Die Notizen konnten nicht geladen werden"
   loadingIndicator="skeleton"
@@ -224,3 +246,4 @@ private readonly _saving = computed(() => this._store.mutationState().loadingSta
 - Create `AsyncState` values only through `idle()`, `loading()`, `success()`, `failed()`
 - Use `set` and `update` on signals, never mutate their value
 - No store base class. Shared behavior becomes a function in `packages/shared/core/src/state/`
+- Names as in [Naming](#naming): the verbs of the repository, `<data>State` for reads, `…MutationState` for writes

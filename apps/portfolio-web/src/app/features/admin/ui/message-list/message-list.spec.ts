@@ -37,7 +37,7 @@ describe('MessageList', () => {
     mutationState: signal(idle()),
     unreadCount: computed(() => messages().filter((message) => !message.read).length),
     reload: vi.fn(),
-    resetMutation: vi.fn(),
+    resetMutations: vi.fn(),
     setRead: vi.fn(),
     deleteMessage: vi.fn(),
   };

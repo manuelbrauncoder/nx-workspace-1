@@ -30,7 +30,7 @@ const event = (id: string, title: string, past = false): VyteEvent =>
 
 describe('EventsList', () => {
   const reload = vi.fn();
-  const loadList = vi.fn();
+  const loadEvents = vi.fn();
 
   async function render(state: AsyncState, events: VyteEvent[] = [], demo = false) {
     const all = signal(events);
@@ -40,12 +40,12 @@ describe('EventsList', () => {
         {
           provide: EventsStore,
           useValue: {
-            listState: signal(state),
+            eventsState: signal(state),
             isEmpty: computed(() => all().length === 0),
             upcoming: computed(() => all().filter((existing) => !existing.past)),
             past: computed(() => all().filter((existing) => existing.past)),
             reload,
-            loadList,
+            loadEvents,
           },
         },
         { provide: AuthStore, useValue: { isDemo: signal(demo) } },
@@ -59,13 +59,13 @@ describe('EventsList', () => {
 
   beforeEach(() => {
     reload.mockClear();
-    loadList.mockClear();
+    loadEvents.mockClear();
   });
 
   it('asks the store to load the list', async () => {
     await render(loading());
 
-    expect(loadList).toHaveBeenCalledTimes(1);
+    expect(loadEvents).toHaveBeenCalledTimes(1);
   });
 
   it('shows a skeleton while loading', async () => {

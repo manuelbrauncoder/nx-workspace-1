@@ -39,7 +39,7 @@ export class AdminStore {
   readonly invitesState = asyncState(this._invites);
 
   /** State of the most recent new account link. */
-  readonly createState = this._createMutation.state;
+  readonly createMutationState = this._createMutation.state;
   /** State of the most recent revoked account link. */
   readonly inviteMutationState = this._inviteMutation.state;
   /** State of the most recent role change, sign-out or deletion of an account. */
@@ -67,7 +67,7 @@ export class AdminStore {
     );
   }
 
-  revokeInvite(id: string): Promise<boolean> {
+  deleteInvite(id: string): Promise<boolean> {
     return this._inviteMutation.succeeded(this._accountInvitesRepository.delete(id), () =>
       patchResource(this._invites, withoutId(id)),
     );

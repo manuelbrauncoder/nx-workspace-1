@@ -7,6 +7,6 @@ import { PortfolioStore } from './portfolio.store';
  * there, with a way to try again.
  */
 export const loadPortfolio: CanActivateFn = async () => {
-  await inject(PortfolioStore).load();
+  await inject(PortfolioStore).loadPortfolio();
   return true;
 };

@@ -20,7 +20,7 @@ export class LegalEditorStore {
   private readonly _mutation = mutation();
 
   readonly pages = valueOr(this._pages, undefined);
-  readonly state = asyncState(this._pages);
+  readonly pagesState = asyncState(this._pages);
 
   /** State of the most recent save. */
   readonly mutationState = this._mutation.state;
@@ -37,7 +37,7 @@ export class LegalEditorStore {
   }
 
   /** Drops the failure of an earlier save, e.g. when another page is opened. */
-  resetMutation(): void {
+  resetMutations(): void {
     this._mutation.reset();
   }
 }

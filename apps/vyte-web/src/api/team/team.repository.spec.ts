@@ -49,7 +49,7 @@ describe('TeamRepository', () => {
   });
 
   it('removes a member with DELETE and encodes the user id', async () => {
-    const done = firstValueFrom(repository.removeMember('e/1', 'u/2'), {
+    const done = firstValueFrom(repository.deleteMember('e/1', 'u/2'), {
       defaultValue: undefined,
     });
     const request = backend.expectOne(`${EVENT}/members/u%2F2`);

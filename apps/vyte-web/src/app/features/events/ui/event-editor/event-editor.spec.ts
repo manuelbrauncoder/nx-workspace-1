@@ -47,7 +47,7 @@ describe('EventEditor', () => {
   const update = vi.fn();
   const uploadImages = vi.fn();
   const reorderImages = vi.fn();
-  const removeImage = vi.fn();
+  const deleteImage = vi.fn();
   const toast = { success: vi.fn() };
   const confirm = vi.fn();
 
@@ -69,9 +69,9 @@ describe('EventEditor', () => {
             update,
             uploadImages,
             reorderImages,
-            removeImage,
-            selected: signal(options.event),
-            detailState: signal(options.state ?? idle()),
+            deleteImage,
+            event: signal(options.event),
+            eventState: signal(options.state ?? idle()),
             mutationState: signal(idle()),
             imageMutationState: signal(idle()),
           },
@@ -218,7 +218,7 @@ describe('EventEditor', () => {
 
   it('keeps the focus on the moved image', async () => {
     const { element, fixture } = await render({ id: 'e1', event: EVENT, state: success() });
-    const selected = TestBed.inject(EventsStore).selected as ReturnType<
+    const selected = TestBed.inject(EventsStore).event as ReturnType<
       typeof signal<VyteEvent | undefined>
     >;
     reorderImages.mockImplementation(async (_id: string, images: EventImage[]) => {
@@ -331,7 +331,7 @@ describe('EventEditor', () => {
 
   it('removes an image after confirmation', async () => {
     confirm.mockResolvedValue(true);
-    removeImage.mockResolvedValue([image('i2', 0)]);
+    deleteImage.mockResolvedValue([image('i2', 0)]);
     const { element } = await render({ id: 'e1', event: EVENT, state: success() });
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Bild 1 löschen"]')!.click();
@@ -340,7 +340,7 @@ describe('EventEditor', () => {
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({ heading: 'Bild 1 löschen?', variant: 'destructive' }),
     );
-    expect(removeImage).toHaveBeenCalledWith('e1', 'i1');
+    expect(deleteImage).toHaveBeenCalledWith('e1', 'i1');
     expect(toast.success).toHaveBeenCalledWith('Bild gelöscht');
   });
 
@@ -352,7 +352,7 @@ describe('EventEditor', () => {
     await settle();
 
     expect(confirm).toHaveBeenCalled();
-    expect(removeImage).not.toHaveBeenCalled();
+    expect(deleteImage).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -438,7 +438,7 @@ describe('EventEditor', () => {
   it('shows the failure of a removal with its own heading', async () => {
     confirm.mockResolvedValue(true);
     const r = await render({ id: 'e1', event: EVENT, state: success() });
-    removeImage.mockImplementation(async () => {
+    deleteImage.mockImplementation(async () => {
       r.store.imageMutationState.set(failed(new Failure('not-found', 'Gone')));
       return undefined;
     });
@@ -483,10 +483,10 @@ describe('EventEditor', () => {
   it('keeps the focus among the images after one was removed', async () => {
     confirm.mockResolvedValue(true);
     const { element, fixture } = await render({ id: 'e1', event: EVENT, state: success() });
-    const selected = TestBed.inject(EventsStore).selected as ReturnType<
+    const selected = TestBed.inject(EventsStore).event as ReturnType<
       typeof signal<VyteEvent | undefined>
     >;
-    removeImage.mockImplementation(async () => {
+    deleteImage.mockImplementation(async () => {
       const images = [image('i2', 0)];
       selected.set({ ...EVENT, images });
       return images;

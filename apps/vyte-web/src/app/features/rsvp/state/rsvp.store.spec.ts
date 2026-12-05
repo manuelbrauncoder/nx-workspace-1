@@ -119,7 +119,7 @@ describe('RsvpStore', () => {
       companions: 1,
       message: 'Gern',
     });
-    expect(store.answerState().loadingState).toBe('success');
+    expect(store.answerMutationState().loadingState).toBe('success');
     // Replaced, not loaded again.
     expect(repository.loaded).toEqual(['tok']);
   });
@@ -133,7 +133,7 @@ describe('RsvpStore', () => {
       await store.answer({ response: 'accepted', companions: 0, message: '' }),
     ).toBeUndefined();
 
-    expect(store.answerState().failure?.kind).toBe('conflict');
+    expect(store.answerMutationState().failure?.kind).toBe('conflict');
     expect(store.invitation()).toEqual(INVITATION);
   });
 
@@ -143,12 +143,12 @@ describe('RsvpStore', () => {
     repository.failWith = new Failure('network', 'Offline');
     await store.answer({ response: 'declined', companions: 0, message: '' });
 
-    store.resetAnswer();
-    expect(store.answerState().loadingState).toBe('idle');
+    store.resetMutations();
+    expect(store.answerMutationState().loadingState).toBe('idle');
 
     await store.answer({ response: 'declined', companions: 0, message: '' });
     store.select('other');
-    expect(store.answerState().loadingState).toBe('idle');
+    expect(store.answerMutationState().loadingState).toBe('idle');
   });
 
   it('gives the addresses of an image and of the calendar file', () => {

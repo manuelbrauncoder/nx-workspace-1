@@ -23,7 +23,7 @@ export class EventSaveTheDate {
 
   constructor() {
     injectPageSeo(() => {
-      const event = this._store.selected();
+      const event = this._store.event();
       return (
         event && {
           title: this._i18n.translate('eventSaveTheDate.titleFor', { title: event.title }),

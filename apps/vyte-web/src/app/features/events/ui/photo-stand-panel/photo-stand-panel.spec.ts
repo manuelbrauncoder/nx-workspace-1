@@ -56,7 +56,7 @@ describe('PhotoStandPanel', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: EventsStore, useValue: { ...store, photoStandState: signal(state) } },
+        { provide: EventsStore, useValue: { ...store, photoStandMutationState: signal(state) } },
         { provide: AppConfigService, useValue: { siteUrl: 'https://vyte.example.com' } },
         { provide: UiConfirmDialogService, useValue: { confirm } },
         { provide: UiToastService, useValue: toast },
@@ -67,7 +67,7 @@ describe('PhotoStandPanel', () => {
     fixture.componentInstance.event.set({ ...EVENT, ...event });
     await fixture.whenStable();
     const state$ = TestBed.inject(EventsStore)
-      .photoStandState as unknown as WritableSignal<AsyncState>;
+      .photoStandMutationState as unknown as WritableSignal<AsyncState>;
     return { fixture, element: fixture.nativeElement as HTMLElement, state: state$ };
   }
 

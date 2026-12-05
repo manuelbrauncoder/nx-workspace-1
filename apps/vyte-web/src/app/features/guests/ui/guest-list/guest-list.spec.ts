@@ -60,7 +60,7 @@ describe('GuestList', () => {
   const store = {
     select: vi.fn(),
     reload: vi.fn(),
-    resetMutation: vi.fn(),
+    resetMutations: vi.fn(),
     exportUrl: vi.fn(),
     create: vi.fn(),
     createBulk: vi.fn(),
@@ -68,7 +68,7 @@ describe('GuestList', () => {
     setResponse: vi.fn(),
     renewToken: vi.fn(),
     renewPhotoToken: vi.fn(),
-    remove: vi.fn(),
+    delete: vi.fn(),
   };
   const open = vi.fn();
   const confirm = vi.fn();
@@ -479,7 +479,7 @@ describe('GuestList', () => {
       buttonWith(element, 'Gast hinzufügen')!.click();
       await settle();
 
-      expect(store.resetMutation).toHaveBeenCalled();
+      expect(store.resetMutations).toHaveBeenCalled();
       const data = open.mock.calls[0]![1].data;
       expect(data.guest).toBeUndefined();
       expect(await data.save({ name: 'Dan', note: '', maxCompanions: 0 })).toBe(added);
@@ -667,24 +667,24 @@ describe('GuestList', () => {
 
     it('removes a guest only after confirmation and focuses the list heading', async () => {
       confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-      store.remove.mockResolvedValue(true);
+      store.delete.mockResolvedValue(true);
       const { element } = await render();
 
       await pick(element, 'Ben Müller', 'Entfernen');
-      expect(store.remove).not.toHaveBeenCalled();
+      expect(store.delete).not.toHaveBeenCalled();
 
       await pick(element, 'Ben Müller', 'Entfernen');
       expect(confirm).toHaveBeenLastCalledWith(
         expect.objectContaining({ heading: 'Ben Müller entfernen?', variant: 'destructive' }),
       );
-      expect(store.remove).toHaveBeenCalledWith('g2');
+      expect(store.delete).toHaveBeenCalledWith('g2');
       expect(toast.success).toHaveBeenCalledWith('Ben Müller entfernt');
       expect(document.activeElement?.id).toBe('guest-list-guests');
     });
 
     it('says nothing when removing fails', async () => {
       confirm.mockResolvedValue(true);
-      store.remove.mockResolvedValue(false);
+      store.delete.mockResolvedValue(false);
       const { element } = await render();
 
       await pick(element, 'Ben Müller', 'Entfernen');

@@ -150,7 +150,7 @@ describe('PortfolioEditorStore', () => {
 
     expect(await store.deleteMedia('m1')).toBe(false);
 
-    expect(store.deleteState().failure?.kind).toBe('conflict');
+    expect(store.deleteMutationState().failure?.kind).toBe('conflict');
     expect(store.media().map((item) => item.id)).toEqual(['m1']);
   });
 

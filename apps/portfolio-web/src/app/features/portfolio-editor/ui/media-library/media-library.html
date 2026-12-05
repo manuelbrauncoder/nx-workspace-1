@@ -13,7 +13,7 @@
     [maxFileSize]="_maxBytes"
     [maxFiles]="_maxSelection"
   />
-  @if (_store.uploadState().failure; as failure) {
+  @if (_store.uploadMutationState().failure; as failure) {
     <app-failure-alert
       [failure]="failure"
       [heading]="'mediaLibrary.upload.failed' | t"
@@ -40,7 +40,7 @@
   <h2 id="media-library-images" #libraryHeading appUiText="heading" tabindex="-1">
     {{ 'mediaLibrary.library.heading' | t }}
   </h2>
-  @if (_store.deleteState().failure; as failure) {
+  @if (_store.deleteMutationState().failure; as failure) {
     <app-failure-alert
       [failure]="failure"
       [heading]="'mediaLibrary.delete.failed' | t"

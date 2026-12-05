@@ -46,7 +46,7 @@ export class InboxStore {
   }
 
   /** Drops the failure of an earlier write, e.g. when a page opens again. */
-  resetMutation(): void {
+  resetMutations(): void {
     this._mutation.reset();
   }
 

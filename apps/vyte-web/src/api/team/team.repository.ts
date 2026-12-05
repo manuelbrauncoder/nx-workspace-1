@@ -30,7 +30,7 @@ export class TeamRepository {
   }
 
   /** The owner removes an editor, or an editor leaves by removing themself. */
-  removeMember(eventId: string, userId: string): Observable<void> {
+  deleteMember(eventId: string, userId: string): Observable<void> {
     return this._http.delete<void>(`${this._url(eventId)}/members/${encodeURIComponent(userId)}`);
   }
 

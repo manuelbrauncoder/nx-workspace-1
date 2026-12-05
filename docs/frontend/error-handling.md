@@ -111,7 +111,7 @@ Renders an `AsyncState`: a loading indicator, a failure alert, or the content. A
 ```html
 <app-async-content
   class="notes-body"
-  [state]="_store.listState()"
+  [state]="_store.notesState()"
   [failureHeading]="'notesList.loadFailed' | t"
   [loadingLabel]="'notesList.loading' | t"
   (retry)="_store.reload()"

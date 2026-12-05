@@ -109,7 +109,7 @@ export class PhotoList {
       confirmLabel: this._i18n.translate('photoList.remove.confirm'),
       variant: 'destructive',
     });
-    if (confirmed && (await this._store.remove(photo.id))) {
+    if (confirmed && (await this._store.delete(photo.id))) {
       this._toast.success(this._i18n.translate('photoList.remove.done'));
       // The card that held the focus is gone.
       this._listHeading()?.nativeElement.focus();

@@ -26,14 +26,14 @@ export class EventsStore {
   // Only the list page wants the list. The frame of an event provides this store as well and
   // must not load every event for it.
   private readonly _listWanted = signal(false);
-  private readonly _list = rxResource({
+  private readonly _events = rxResource({
     params: () => this._listWanted() || undefined,
     stream: () => this._eventsRepository.getAll(),
     defaultValue: [] as VyteEvent[],
   });
 
   private readonly _selectedId = signal<string | undefined>(undefined);
-  private readonly _detail = rxResource({
+  private readonly _event = rxResource({
     params: () => this._selectedId(),
     stream: ({ params: id }) => this._eventsRepository.getById(id),
   });
@@ -46,23 +46,23 @@ export class EventsStore {
   private readonly _saveTheDateMutation = mutation();
   private readonly _photoStandMutation = mutation();
 
-  readonly events = valueOr(this._list, []);
+  readonly events = valueOr(this._events, []);
   readonly upcoming = computed(() => this.events().filter((event) => !event.past));
   readonly past = computed(() => this.events().filter((event) => event.past));
   readonly isEmpty = computed(() => this.events().length === 0);
-  readonly listState = asyncState(this._list);
+  readonly eventsState = asyncState(this._events);
 
-  readonly selected = valueOr(this._detail, undefined);
-  readonly detailState = asyncState(this._detail);
+  readonly event = valueOr(this._event, undefined);
+  readonly eventState = asyncState(this._event);
 
   /** State of the most recent create, update or delete. */
   readonly mutationState = this._mutation.state;
   /** State of the most recent upload, reordering or deletion of images. */
   readonly imageMutationState = this._imageMutation.state;
   /** State of the most recent change to the save-the-date page. */
-  readonly saveTheDateState = this._saveTheDateMutation.state;
+  readonly saveTheDateMutationState = this._saveTheDateMutation.state;
   /** State of the most recent change to the photo stand. */
-  readonly photoStandState = this._photoStandMutation.state;
+  readonly photoStandMutationState = this._photoStandMutation.state;
 
   /** Loads a single event. Pass `undefined` to clear the selection. */
   select(id: string | undefined): void {
@@ -74,34 +74,34 @@ export class EventsStore {
   }
 
   /** Starts loading the list of events, once. */
-  loadList(): void {
+  loadEvents(): void {
     this._listWanted.set(true);
   }
 
   reload(): void {
-    this._list.reload();
+    this._events.reload();
   }
 
   create(draft: EventDraft): Promise<VyteEvent | undefined> {
     return this._mutation.run(this._eventsRepository.create(draft), (event) =>
-      patchResource(this._list, (events) => sortEvents([...events, event])),
+      patchResource(this._events, (events) => sortEvents([...events, event])),
     );
   }
 
   update(id: string, draft: EventDraft): Promise<VyteEvent | undefined> {
     return this._mutation.run(this._eventsRepository.update(id, draft), (event) => {
-      patchResource(this._list, (events) =>
+      patchResource(this._events, (events) =>
         sortEvents([...events.filter((existing) => existing.id !== id), event]),
       );
       if (this._selectedId() === id) {
-        this._detail.set(event);
+        this._event.set(event);
       }
     });
   }
 
-  remove(id: string): Promise<boolean> {
+  delete(id: string): Promise<boolean> {
     return this._mutation.succeeded(this._eventsRepository.delete(id), () => {
-      patchResource(this._list, withoutId(id));
+      patchResource(this._events, withoutId(id));
       if (this._selectedId() === id) {
         this._selectedId.set(undefined);
       }
@@ -117,11 +117,11 @@ export class EventsStore {
     );
   }
 
-  async removeSaveTheDate(id: string): Promise<VyteEvent | undefined> {
+  async deleteSaveTheDate(id: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
       this._saveTheDateMutation,
       id,
-      this._eventsRepository.removeSaveTheDate(id),
+      this._eventsRepository.deleteSaveTheDate(id),
     );
   }
 
@@ -167,7 +167,7 @@ export class EventsStore {
     return this._writeImages(id, this._eventsRepository.reorderImages(id, images));
   }
 
-  async removeImage(id: string, imageId: string): Promise<EventImage[] | undefined> {
+  async deleteImage(id: string, imageId: string): Promise<EventImage[] | undefined> {
     return this._writeImages(id, this._eventsRepository.deleteImage(id, imageId));
   }
 
@@ -178,9 +178,9 @@ export class EventsStore {
   ): Promise<EventImage[] | undefined> {
     return this._imageMutation.run(request, (images) => {
       const patch = (event: VyteEvent): VyteEvent => ({ ...event, images });
-      patchResource(this._list, updateById(id, patch));
+      patchResource(this._events, updateById(id, patch));
       if (this._selectedId() === id) {
-        patchResource(this._detail, (event) => event && patch(event));
+        patchResource(this._event, (event) => event && patch(event));
       }
     });
   }
@@ -195,9 +195,9 @@ export class EventsStore {
     request: Observable<VyteEvent>,
   ): Promise<VyteEvent | undefined> {
     return target.run(request, (event) => {
-      patchResource(this._list, replaceById(event));
+      patchResource(this._events, replaceById(event));
       if (this._selectedId() === id) {
-        this._detail.set(event);
+        this._event.set(event);
       }
     });
   }

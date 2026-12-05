@@ -83,11 +83,11 @@ export class NoteEditor {
    * The note being edited. Compared by id, so deleting one of its images does not count as a
    * new note, which would reset what the user typed.
    */
-  private readonly _note = computed(() => (this._isEdit() ? this._store.selected() : undefined), {
+  private readonly _note = computed(() => (this._isEdit() ? this._store.note() : undefined), {
     equal: (a, b) => a?.id === b?.id,
   });
   private readonly _images = computed(() =>
-    this._isEdit() ? (this._store.selected()?.images ?? []) : [],
+    this._isEdit() ? (this._store.note()?.images ?? []) : [],
   );
   private readonly _freeImages = computed(() => NOTE_IMAGES_MAX - this._images().length);
 
@@ -161,7 +161,7 @@ export class NoteEditor {
       return;
     }
     this._imageAction.set('remove');
-    if (await this._store.removeImage(id, image.id)) {
+    if (await this._store.deleteImage(id, image.id)) {
       this._toast.success(this._i18n.translate('noteEditor.images.removed'));
     }
   }

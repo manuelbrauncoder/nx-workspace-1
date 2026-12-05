@@ -34,7 +34,7 @@ export class NotesList {
   private readonly _i18n = inject(I18nService);
 
   private async _remove(id: string): Promise<void> {
-    if (await this._store.remove(id)) {
+    if (await this._store.delete(id)) {
       this._toast.success(this._i18n.translate('notes.deleted'));
     }
   }

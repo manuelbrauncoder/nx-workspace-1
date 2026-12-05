@@ -20,7 +20,7 @@ describe('AdminHub', () => {
             users: signal([{}, {}, {}]),
             adminCount: signal(1),
             usersState: signal(success()),
-            reloadUsers: vi.fn(),
+            reload: vi.fn(),
           },
         },
         {

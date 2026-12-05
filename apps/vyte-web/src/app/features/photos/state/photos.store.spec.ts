@@ -127,7 +127,7 @@ describe('PhotosStore', () => {
   });
 
   it('removes a deleted photo from the list', async () => {
-    expect(await store.remove('p2')).toBe(true);
+    expect(await store.delete('p2')).toBe(true);
 
     expect(ids()).toEqual(['p1', 'p3']);
     expect(store.hiddenCount()).toBe(0);
@@ -137,7 +137,7 @@ describe('PhotosStore', () => {
     api.failWith = new Failure('forbidden', 'Not yours');
 
     expect(await store.setHidden('p1', true)).toBeUndefined();
-    expect(await store.remove('p1')).toBe(false);
+    expect(await store.delete('p1')).toBe(false);
 
     expect(store.mutationState().failure?.kind).toBe('forbidden');
     expect(ids()).toEqual(['p1', 'p2', 'p3']);
@@ -146,7 +146,7 @@ describe('PhotosStore', () => {
 
   it('resets the mutation when another event is selected', async () => {
     api.failWith = new Failure('conflict', 'Over');
-    await store.remove('p1');
+    await store.delete('p1');
     expect(store.mutationState().failure).toBeDefined();
 
     store.select('e2');
@@ -167,7 +167,7 @@ describe('PhotosStore', () => {
     const fresh = TestBed.inject(PhotosStore);
 
     expect(await fresh.setHidden('p1', true)).toBeUndefined();
-    expect(await fresh.remove('p1')).toBe(false);
+    expect(await fresh.delete('p1')).toBe(false);
     expect(setHidden).not.toHaveBeenCalled();
   });
 });

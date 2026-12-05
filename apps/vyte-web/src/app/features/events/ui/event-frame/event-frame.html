@@ -1,4 +1,4 @@
-@let event = _store.selected();
+@let event = _store.event();
 <header class="event-frame__header">
   <app-ui-breadcrumb [items]="_breadcrumb()" />
   <div class="event-frame__top">
@@ -74,7 +74,7 @@
   </div>
 
   <!-- Not for an event that does not exist: its tabs would lead nowhere. -->
-  @if (_store.detailState().loadingState !== 'failure') {
+  @if (_store.eventState().loadingState !== 'failure') {
     <app-ui-tab-nav class="event-frame__tabs" [items]="_tabs()" [label]="'events.frame.tabs' | t" />
   }
 </header>

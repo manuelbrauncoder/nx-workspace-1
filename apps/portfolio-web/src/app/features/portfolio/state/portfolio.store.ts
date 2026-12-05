@@ -33,14 +33,16 @@ export class PortfolioStore {
   readonly seo = computed(() => this._portfolio()?.seo);
 
   /** Loaded content stays on screen while it is fetched again in the background. */
-  readonly state = computed(() => (this._content.hasValue() ? success() : this._contentState()));
+  readonly portfolioState = computed(() =>
+    this._content.hasValue() ? success() : this._contentState(),
+  );
 
   /**
    * Called by the route before the page opens. The first visit waits for the content, so the
    * sections exist when the router scrolls to a `#fragment`. Later visits show what is loaded
    * and refresh it in the background.
    */
-  async load(): Promise<void> {
+  async loadPortfolio(): Promise<void> {
     if (this._content.hasValue()) {
       this._content.reload();
       return;

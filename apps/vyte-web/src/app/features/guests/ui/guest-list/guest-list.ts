@@ -263,7 +263,7 @@ export class GuestList {
   }
 
   private _add(): void {
-    this._store.resetMutation();
+    this._store.resetMutations();
     const ref = this._dialog.open<Guest, GuestFormDialogData>(GuestFormDialog, {
       data: { save: (draft) => this._store.create(draft), state: this._store.mutationState },
     });
@@ -277,7 +277,7 @@ export class GuestList {
   }
 
   private _addMany(): void {
-    this._store.resetMutation();
+    this._store.resetMutations();
     const ref = this._dialog.open<Guest[], GuestsBulkDialogData>(GuestsBulkDialog, {
       data: { save: (bulk) => this._store.createBulk(bulk), state: this._store.mutationState },
     });
@@ -298,7 +298,7 @@ export class GuestList {
   }
 
   private _edit(guest: Guest): void {
-    this._store.resetMutation();
+    this._store.resetMutations();
     const ref = this._dialog.open<Guest, GuestFormDialogData>(GuestFormDialog, {
       data: {
         guest,
@@ -315,7 +315,7 @@ export class GuestList {
   }
 
   private _answer(guest: Guest): void {
-    this._store.resetMutation();
+    this._store.resetMutations();
     const ref = this._dialog.open<Guest, HostAnswerDialogData>(HostAnswerDialog, {
       data: {
         guest,
@@ -360,7 +360,7 @@ export class GuestList {
       confirmLabel: this._i18n.translate('guestList.remove.confirm'),
       variant: 'destructive',
     });
-    if (confirmed && (await this._store.remove(guest.id))) {
+    if (confirmed && (await this._store.delete(guest.id))) {
       this._toast.success(this._i18n.translate('guestList.remove.done', { name: guest.name }));
       // The row that held the focus is gone.
       this._listHeading()?.nativeElement.focus();

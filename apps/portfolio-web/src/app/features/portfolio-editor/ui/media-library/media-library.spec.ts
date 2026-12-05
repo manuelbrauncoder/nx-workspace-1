@@ -24,12 +24,12 @@ const file = (name: string) => new File(['a'], name, { type: 'image/png' });
 describe('MediaLibrary', () => {
   const store = {
     portfolio: signal({ about: { image: { id: 'used' } } }),
-    state: signal(success()),
+    portfolioState: signal(success()),
     media: signal([media('used'), media('free')]),
     mediaState: signal(success()),
-    uploadState: signal<AsyncState>(idle()),
-    deleteState: signal<AsyncState>(idle()),
-    resetMutation: vi.fn(),
+    uploadMutationState: signal<AsyncState>(idle()),
+    deleteMutationState: signal<AsyncState>(idle()),
+    resetMutations: vi.fn(),
     loadMedia: vi.fn(),
     reload: vi.fn(),
     upload: vi.fn(),
@@ -39,7 +39,7 @@ describe('MediaLibrary', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    store.deleteState.set(idle());
+    store.deleteMutationState.set(idle());
     // jsdom has no object URLs.
     URL.createObjectURL = vi.fn(() => 'blob:preview');
     URL.revokeObjectURL = vi.fn();
@@ -97,7 +97,7 @@ describe('MediaLibrary', () => {
   });
 
   it('explains a refused deletion', async () => {
-    store.deleteState.set(failed(new Failure('conflict', 'The image is used')));
+    store.deleteMutationState.set(failed(new Failure('conflict', 'The image is used')));
     const { element } = await render();
 
     expect(element.querySelector('app-failure-alert')?.textContent).toContain(
@@ -141,7 +141,7 @@ describe('MediaLibrary', () => {
   });
 
   it('is accessible, also with a refused deletion', async () => {
-    store.deleteState.set(failed(new Failure('conflict', 'The image is used')));
+    store.deleteMutationState.set(failed(new Failure('conflict', 'The image is used')));
     const { element } = await render();
 
     await expect(element).toBeAccessible();

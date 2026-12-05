@@ -84,7 +84,7 @@ export class TeamStore {
     );
   }
 
-  revokeInvite(inviteId: string): Promise<boolean> {
+  deleteInvite(inviteId: string): Promise<boolean> {
     return this._succeeded(
       this._inviteMutation,
       (id) => this._teamRepository.deleteInvite(id, inviteId),
@@ -92,10 +92,10 @@ export class TeamStore {
     );
   }
 
-  removeMember(userId: string): Promise<boolean> {
+  deleteMember(userId: string): Promise<boolean> {
     return this._succeeded(
       this._memberMutation,
-      (id) => this._teamRepository.removeMember(id, userId),
+      (id) => this._teamRepository.deleteMember(id, userId),
       () => patchResource(this._members, (members) => members.filter((m) => m.userId !== userId)),
     );
   }
@@ -116,7 +116,7 @@ export class TeamStore {
       return false;
     }
     return this._succeeded(this._memberMutation, (id) =>
-      this._teamRepository.removeMember(id, me.userId),
+      this._teamRepository.deleteMember(id, me.userId),
     );
   }
 

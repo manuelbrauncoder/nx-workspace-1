@@ -26,9 +26,9 @@ export class LegalStore {
   });
 
   readonly html = valueOr(this._content, '');
-  readonly state = asyncState(this._content);
+  readonly htmlState = asyncState(this._content);
 
-  open(name: LegalPageName): void {
+  select(name: LegalPageName): void {
     this._page.set(name);
   }
 

@@ -19,7 +19,7 @@ describe('SignUp', () => {
         provideRouter([]),
         {
           provide: AuthStore,
-          useValue: { mutationState: signal(mutationState), signUp, resetMutation: vi.fn() },
+          useValue: { mutationState: signal(mutationState), signUp, resetMutations: vi.fn() },
         },
       ],
     });

@@ -91,7 +91,7 @@ export class EventsRepository {
   }
 
   /** Turns the save-the-date page off, its link stops working. Also possible after the event. */
-  removeSaveTheDate(id: string): Observable<VyteEvent> {
+  deleteSaveTheDate(id: string): Observable<VyteEvent> {
     return this._http
       .delete<EventResponseDto>(this._saveTheDateUrl(id))
       .pipe(map((response) => this._mapper.toModel(response.event)));

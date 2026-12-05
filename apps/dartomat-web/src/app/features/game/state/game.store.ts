@@ -28,7 +28,7 @@ export class GameStore {
   readonly game = valueOr(this._game, undefined);
   readonly gameState = asyncState(this._game);
   /** The API does not know the game, or the id in the link is not one at all. */
-  readonly notFound = computed(() => {
+  readonly isNotFound = computed(() => {
     const kind = this.gameState().failure?.kind;
     return kind === 'not-found' || kind === 'bad-request';
   });
@@ -36,7 +36,7 @@ export class GameStore {
   /** State of the most recent dart, undo or change. */
   readonly mutationState = this._mutation.state;
   /** A write is on its way; further taps wait for it. */
-  readonly busy = computed(() => this._mutation.state().loadingState === 'loading');
+  readonly isBusy = computed(() => this._mutation.state().loadingState === 'loading');
 
   readonly isFinished = computed(() => this.game()?.status === 'finished');
   readonly currentPlayer = computed(() => {
@@ -59,7 +59,7 @@ export class GameStore {
       .map(({ player, idx }, i) => ({ ...player, rank: i + 1, isWinner: idx === game.winnerIdx }));
   });
 
-  load(id: string): void {
+  select(id: string): void {
     this._id.set(id);
     this._mutation.reset();
   }
@@ -88,7 +88,7 @@ export class GameStore {
   /** Every answer carries the whole game, it replaces the loaded one. */
   private async _write(operation: (id: string) => Observable<Game>): Promise<Game | undefined> {
     const id = this._id();
-    if (!id || this.busy()) {
+    if (!id || this.isBusy()) {
       return undefined;
     }
     return this._mutation.run(operation(id), (game) => this._game.set(game));

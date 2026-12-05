@@ -92,7 +92,7 @@ export class SignUp {
 
   constructor() {
     // The store outlives the page, so a failure of an earlier attempt would still be shown.
-    this._store.resetMutation();
+    this._store.resetMutations();
   }
 
   private async _signUp(): Promise<void> {

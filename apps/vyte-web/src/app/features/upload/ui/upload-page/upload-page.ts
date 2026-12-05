@@ -140,7 +140,7 @@ export class UploadPage {
     }
     const picked = this._store.add(files, name);
     // The picker goes once nothing is left, it held the focus: the list of photos takes it.
-    if (this._store.free() === 0) {
+    if (this._store.freeCount() === 0) {
       this._focusOwnPhotos();
     }
     const parts = [

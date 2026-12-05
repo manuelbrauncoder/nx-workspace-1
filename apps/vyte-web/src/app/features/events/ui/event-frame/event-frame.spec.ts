@@ -24,7 +24,7 @@ const EVENT = {
 
 describe('EventFrame', () => {
   const select = vi.fn();
-  const remove = vi.fn();
+  const deleteEvent = vi.fn();
   const confirm = vi.fn();
   const toast = { success: vi.fn() };
 
@@ -33,9 +33,9 @@ describe('EventFrame', () => {
   async function render(state: AsyncState, event?: VyteEvent) {
     const store = {
       select,
-      remove,
-      selected: signal(event),
-      detailState: signal(state),
+      delete: deleteEvent,
+      event: signal(event),
+      eventState: signal(state),
       mutationState: signal<AsyncState>(idle()),
     };
     TestBed.configureTestingModule({
@@ -186,14 +186,14 @@ describe('EventFrame', () => {
 
   it('deletes after confirming, shows a toast and goes back to the list', async () => {
     confirm.mockResolvedValue(true);
-    remove.mockResolvedValue(true);
+    deleteEvent.mockResolvedValue(true);
     const { fixture, item, navigate } = await openMenu(EVENT);
 
     item('Löschen')!.click();
     await fixture.whenStable();
 
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
-    expect(remove).toHaveBeenCalledWith('e1');
+    expect(deleteEvent).toHaveBeenCalledWith('e1');
     expect(toast.success).toHaveBeenCalledWith('Event gelöscht');
     expect(navigate).toHaveBeenCalledWith(['/events']);
   });
@@ -205,14 +205,14 @@ describe('EventFrame', () => {
     item('Löschen')!.click();
     await fixture.whenStable();
 
-    expect(remove).not.toHaveBeenCalled();
+    expect(deleteEvent).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('stays and shows the failure alert when deleting fails', async () => {
     confirm.mockResolvedValue(true);
-    remove.mockResolvedValue(false);
+    deleteEvent.mockResolvedValue(false);
     const { fixture, element, item, navigate, mutationState } = await openMenu(EVENT);
 
     item('Löschen')!.click();

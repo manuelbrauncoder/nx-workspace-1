@@ -38,11 +38,11 @@ describe('EventPhotoStand', () => {
         {
           provide: EventsStore,
           useValue: {
-            selected: signal(event),
-            detailState: signal(state),
+            event: signal(event),
+            eventState: signal(state),
             mutationState: signal(idle()),
-            saveTheDateState: signal(idle()),
-            photoStandState: signal(idle()),
+            saveTheDateMutationState: signal(idle()),
+            photoStandMutationState: signal(idle()),
           },
         },
         { provide: AppConfigService, useValue: { siteUrl: 'https://vyte.example.com' } },

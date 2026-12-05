@@ -13,7 +13,7 @@
 
 <app-async-content
   class="events-body"
-  [state]="_store.listState()"
+  [state]="_store.eventsState()"
   [failureHeading]="'eventsList.loadFailed' | t"
   [loadingLabel]="'eventsList.loading' | t"
   (retry)="_store.reload()"

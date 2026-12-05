@@ -14,7 +14,7 @@ import { welcomeI18n } from './welcome.i18n';
 describe('Welcome', () => {
   const select = vi.fn();
   const acceptAccountInvite = vi.fn();
-  const resetMutation = vi.fn();
+  const resetMutations = vi.fn();
   const toast = { success: vi.fn() };
 
   beforeEach(() => vi.resetAllMocks());
@@ -35,7 +35,7 @@ describe('Welcome', () => {
         },
         {
           provide: AuthStore,
-          useValue: { acceptAccountInvite, resetMutation, mutationState: signal(mutationState) },
+          useValue: { acceptAccountInvite, resetMutations, mutationState: signal(mutationState) },
         },
         { provide: UiToastService, useValue: toast },
       ],

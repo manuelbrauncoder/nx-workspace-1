@@ -74,7 +74,7 @@ class FakeEventsRepository {
     return this._respond(() => withLink(id, { token: 'tok-1', note: note || null }));
   }
 
-  removeSaveTheDate(id: string): Observable<VyteEvent> {
+  deleteSaveTheDate(id: string): Observable<VyteEvent> {
     return this._respond(() => withLink(id, null));
   }
 
@@ -127,12 +127,12 @@ describe('EventsStore', () => {
       providers: [{ provide: EventsRepository, useValue: repository }, EventsStore],
     });
     store = TestBed.inject(EventsStore);
-    store.loadList();
+    store.loadEvents();
     await settle();
   });
 
   it('loads the events and splits them into upcoming and past', () => {
-    expect(store.listState().loadingState).toBe('success');
+    expect(store.eventsState().loadingState).toBe('success');
     expect(store.upcoming().map((existing) => existing.id)).toEqual(['e1', 'e2']);
     expect(store.past().map((existing) => existing.id)).toEqual(['e0']);
     expect(store.isEmpty()).toBe(false);
@@ -143,7 +143,7 @@ describe('EventsStore', () => {
     store.reload();
     await settle();
 
-    expect(store.listState().failure?.kind).toBe('network');
+    expect(store.eventsState().failure?.kind).toBe('network');
     expect(store.events()).toEqual([]);
   });
 
@@ -165,21 +165,21 @@ describe('EventsStore', () => {
     });
 
     expect(ids()).toEqual(['e2', 'e1', 'e0']);
-    expect(store.selected()?.title).toBe('Spätsommer');
+    expect(store.event()?.title).toBe('Spätsommer');
   });
 
   it('removes a deleted event and clears its selection', async () => {
     store.select('e1');
     await settle();
 
-    expect(await store.remove('e1')).toBe(true);
+    expect(await store.delete('e1')).toBe(true);
     expect(ids()).toEqual(['e2', 'e0']);
   });
 
   it('keeps the list when a write fails', async () => {
     repository.failWith = new Failure('conflict', 'Over');
 
-    expect(await store.remove('e1')).toBe(false);
+    expect(await store.delete('e1')).toBe(false);
     expect(store.mutationState().failure?.kind).toBe('conflict');
     expect(ids()).toEqual(['e1', 'e2', 'e0']);
   });
@@ -189,13 +189,13 @@ describe('EventsStore', () => {
     await settle();
 
     await store.uploadImages('e1', [new File(['a'], 'a.png')]);
-    expect(store.selected()?.images.map((existing) => existing.id)).toEqual(['i1', 'i2']);
+    expect(store.event()?.images.map((existing) => existing.id)).toEqual(['i1', 'i2']);
 
     await store.reorderImages('e1', [image('i2', 1), image('i1', 0)]);
-    expect(store.selected()?.images.map((existing) => existing.id)).toEqual(['i2', 'i1']);
+    expect(store.event()?.images.map((existing) => existing.id)).toEqual(['i2', 'i1']);
 
-    await store.removeImage('e1', 'i1');
-    expect(store.selected()?.images.map((existing) => existing.id)).toEqual(['i2']);
+    await store.deleteImage('e1', 'i1');
+    expect(store.event()?.images.map((existing) => existing.id)).toEqual(['i2']);
     expect(store.events().find((existing) => existing.id === 'e1')?.images).toHaveLength(1);
   });
 
@@ -211,16 +211,16 @@ describe('EventsStore', () => {
     store.select('nope');
     await settle();
 
-    expect(store.detailState().failure?.kind).toBe('not-found');
-    expect(store.selected()).toBeUndefined();
+    expect(store.eventState().failure?.kind).toBe('not-found');
+    expect(store.event()).toBeUndefined();
   });
 
   it('clears the selection and the write states with select(undefined)', async () => {
     store.select('e1');
     await settle();
-    expect(store.selected()?.id).toBe('e1');
+    expect(store.event()?.id).toBe('e1');
     repository.failWith = new Failure('conflict', 'Over');
-    await store.remove('e1');
+    await store.delete('e1');
     await store.uploadImages('e1', []);
     expect(store.mutationState().failure).toBeDefined();
     expect(store.imageMutationState().failure).toBeDefined();
@@ -228,7 +228,7 @@ describe('EventsStore', () => {
     store.select(undefined);
     await settle();
 
-    expect(store.selected()).toBeUndefined();
+    expect(store.event()).toBeUndefined();
     expect(store.mutationState().loadingState).toBe('idle');
     expect(store.imageMutationState().loadingState).toBe('idle');
   });
@@ -238,11 +238,11 @@ describe('EventsStore', () => {
     await settle();
     repository.failWith = new Failure('server', 'Boom');
 
-    expect(await store.removeImage('e1', 'i1')).toBeUndefined();
+    expect(await store.deleteImage('e1', 'i1')).toBeUndefined();
     expect(await store.reorderImages('e1', [image('i1', 0)])).toBeUndefined();
 
     expect(store.imageMutationState().failure?.kind).toBe('server');
-    expect(store.selected()?.images).toEqual([]);
+    expect(store.event()?.images).toEqual([]);
   });
 
   describe('save the date', () => {
@@ -252,16 +252,16 @@ describe('EventsStore', () => {
 
       const result = await store.setSaveTheDate('e1', 'Bald mehr');
       expect(result?.saveTheDate).toEqual({ token: 'tok-1', note: 'Bald mehr' });
-      expect(store.selected()?.saveTheDate?.token).toBe('tok-1');
+      expect(store.event()?.saveTheDate?.token).toBe('tok-1');
       expect(store.events().find((existing) => existing.id === 'e1')?.saveTheDate?.token).toBe(
         'tok-1',
       );
 
       await store.renewSaveTheDateToken('e1');
-      expect(store.selected()?.saveTheDate?.token).toBe('tok-2');
+      expect(store.event()?.saveTheDate?.token).toBe('tok-2');
 
-      await store.removeSaveTheDate('e1');
-      expect(store.selected()?.saveTheDate).toBeNull();
+      await store.deleteSaveTheDate('e1');
+      expect(store.event()?.saveTheDate).toBeNull();
       expect(ids()).toEqual(['e1', 'e2', 'e0']);
     });
 
@@ -271,20 +271,20 @@ describe('EventsStore', () => {
 
       await store.setSaveTheDate('e1', '');
 
-      expect(store.selected()?.saveTheDate).toBeUndefined();
+      expect(store.event()?.saveTheDate).toBeUndefined();
       expect(store.events().find((existing) => existing.id === 'e1')?.saveTheDate?.token).toBe(
         'tok-1',
       );
     });
 
-    it('puts a failure in saveTheDateState, not in mutationState', async () => {
+    it('puts a failure in saveTheDateMutationState, not in mutationState', async () => {
       repository.failWith = new Failure('conflict', 'Over');
 
       expect(await store.setSaveTheDate('e1', '')).toBeUndefined();
-      expect(await store.removeSaveTheDate('e1')).toBeUndefined();
+      expect(await store.deleteSaveTheDate('e1')).toBeUndefined();
       expect(await store.renewSaveTheDateToken('e1')).toBeUndefined();
 
-      expect(store.saveTheDateState().failure?.kind).toBe('conflict');
+      expect(store.saveTheDateMutationState().failure?.kind).toBe('conflict');
       expect(store.mutationState().loadingState).toBe('idle');
       expect(store.events().every((existing) => !existing.saveTheDate)).toBe(true);
     });
@@ -292,11 +292,11 @@ describe('EventsStore', () => {
     it('is reset by select()', async () => {
       repository.failWith = new Failure('conflict', 'Over');
       await store.setSaveTheDate('e1', '');
-      expect(store.saveTheDateState().failure).toBeDefined();
+      expect(store.saveTheDateMutationState().failure).toBeDefined();
 
       store.select('e2');
 
-      expect(store.saveTheDateState().loadingState).toBe('idle');
+      expect(store.saveTheDateMutationState().loadingState).toBe('idle');
     });
   });
 
@@ -310,16 +310,16 @@ describe('EventsStore', () => {
 
       const result = await store.enablePhotoStand('e1');
       expect(standOf(result)?.token).toBe('stand-1');
-      expect(standOf(store.selected())?.token).toBe('stand-1');
+      expect(standOf(store.event())?.token).toBe('stand-1');
       expect(standOf(store.events().find((existing) => existing.id === 'e1'))?.token).toBe(
         'stand-1',
       );
 
       await store.renewPhotoStandToken('e1');
-      expect(standOf(store.selected())?.token).toBe('stand-2');
+      expect(standOf(store.event())?.token).toBe('stand-2');
 
       await store.disablePhotoStand('e1');
-      expect(standOf(store.selected())).toBeNull();
+      expect(standOf(store.event())).toBeNull();
       expect(ids()).toEqual(['e1', 'e2', 'e0']);
     });
 
@@ -329,21 +329,21 @@ describe('EventsStore', () => {
 
       await store.enablePhotoStand('e1');
 
-      expect(standOf(store.selected())).toBeUndefined();
+      expect(standOf(store.event())).toBeUndefined();
       expect(standOf(store.events().find((existing) => existing.id === 'e1'))?.token).toBe(
         'stand-1',
       );
     });
 
-    it('puts a failure in photoStandState only', async () => {
+    it('puts a failure in photoStandMutationState only', async () => {
       repository.failWith = new Failure('conflict', 'Over');
 
       expect(await store.enablePhotoStand('e1')).toBeUndefined();
       expect(await store.disablePhotoStand('e1')).toBeUndefined();
       expect(await store.renewPhotoStandToken('e1')).toBeUndefined();
 
-      expect(store.photoStandState().failure?.kind).toBe('conflict');
-      expect(store.saveTheDateState().loadingState).toBe('idle');
+      expect(store.photoStandMutationState().failure?.kind).toBe('conflict');
+      expect(store.saveTheDateMutationState().loadingState).toBe('idle');
       expect(store.mutationState().loadingState).toBe('idle');
       expect(store.events().every((existing) => !('photoStand' in existing))).toBe(true);
     });
@@ -351,15 +351,15 @@ describe('EventsStore', () => {
     it('is reset by select()', async () => {
       repository.failWith = new Failure('conflict', 'Over');
       await store.enablePhotoStand('e1');
-      expect(store.photoStandState().failure).toBeDefined();
+      expect(store.photoStandMutationState().failure).toBeDefined();
 
       store.select('e2');
 
-      expect(store.photoStandState().loadingState).toBe('idle');
+      expect(store.photoStandMutationState().loadingState).toBe('idle');
     });
   });
 
-  describe('without loadList()', () => {
+  describe('without loadEvents()', () => {
     it('does not request the list, also not when an event is selected', async () => {
       TestBed.resetTestingModule();
       const fake = new FakeEventsRepository();
@@ -373,9 +373,9 @@ describe('EventsStore', () => {
 
       expect(getAll).not.toHaveBeenCalled();
       expect(lazy.events()).toEqual([]);
-      expect(lazy.selected()?.id).toBe('e1');
+      expect(lazy.event()?.id).toBe('e1');
 
-      lazy.loadList();
+      lazy.loadEvents();
       await settle();
 
       expect(getAll).toHaveBeenCalledTimes(1);

@@ -13,13 +13,13 @@ import { Note, NoteDraft, NoteImage } from '../model/note';
 export class NotesStore {
   private readonly _notesRepository = inject(NotesRepository);
 
-  private readonly _list = rxResource({
+  private readonly _notes = rxResource({
     stream: () => this._notesRepository.getAll(),
     defaultValue: [] as Note[],
   });
 
   private readonly _selectedId = signal<string | undefined>(undefined);
-  private readonly _detail = rxResource({
+  private readonly _note = rxResource({
     params: () => this._selectedId(),
     stream: ({ params: id }) => this._notesRepository.getById(id),
   });
@@ -29,12 +29,12 @@ export class NotesStore {
   // not hide that the note was saved.
   private readonly _imageMutation = mutation();
 
-  readonly notes = valueOr(this._list, []);
+  readonly notes = valueOr(this._notes, []);
   readonly isEmpty = computed(() => this.notes().length === 0);
-  readonly listState = asyncState(this._list);
+  readonly notesState = asyncState(this._notes);
 
-  readonly selected = valueOr(this._detail, undefined);
-  readonly detailState = asyncState(this._detail);
+  readonly note = valueOr(this._note, undefined);
+  readonly noteState = asyncState(this._note);
 
   /** State of the most recent create, update or delete. */
   readonly mutationState = this._mutation.state;
@@ -49,25 +49,25 @@ export class NotesStore {
   }
 
   reload(): void {
-    this._list.reload();
+    this._notes.reload();
   }
 
   create(draft: NoteDraft): Promise<Note | undefined> {
     return this._mutation.run(this._notesRepository.create(draft), (note) =>
-      patchResource(this._list, prepend(note)),
+      patchResource(this._notes, prepend(note)),
     );
   }
 
   update(id: string, draft: NoteDraft): Promise<Note | undefined> {
     return this._mutation.run(this._notesRepository.update(id, draft), (note) => {
-      patchResource(this._list, moveToTop(note));
-      if (this._selectedId() === id) this._detail.set(note);
+      patchResource(this._notes, moveToTop(note));
+      if (this._selectedId() === id) this._note.set(note);
     });
   }
 
-  remove(id: string): Promise<boolean> {
+  delete(id: string): Promise<boolean> {
     return this._mutation.succeeded(this._notesRepository.delete(id), () => {
-      patchResource(this._list, withoutId(id));
+      patchResource(this._notes, withoutId(id));
       if (this._selectedId() === id) this._selectedId.set(undefined);
     });
   }
@@ -79,7 +79,7 @@ export class NotesStore {
     );
   }
 
-  removeImage(id: string, imageId: string): Promise<boolean> {
+  deleteImage(id: string, imageId: string): Promise<boolean> {
     return this._imageMutation.succeeded(this._notesRepository.deleteImage(id, imageId), () =>
       this._patchImages(id, withoutId(imageId)),
     );
@@ -87,9 +87,9 @@ export class NotesStore {
 
   private _patchImages(id: string, change: (images: NoteImage[]) => NoteImage[]): void {
     const patchNote = (note: Note): Note => ({ ...note, images: change(note.images) });
-    patchResource(this._list, updateById(id, patchNote));
+    patchResource(this._notes, updateById(id, patchNote));
     if (this._selectedId() === id) {
-      patchResource(this._detail, (note) => note && patchNote(note));
+      patchResource(this._note, (note) => note && patchNote(note));
     }
   }
 }

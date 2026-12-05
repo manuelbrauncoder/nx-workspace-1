@@ -36,7 +36,7 @@ describe('AppShell', () => {
             isAdmin: () => false,
             demo: signal(demo),
             isDemo: () => demo !== undefined,
-            signOutState: () => ({ loadingState: 'idle' }),
+            signOutMutationState: () => ({ loadingState: 'idle' }),
           },
         },
       ],

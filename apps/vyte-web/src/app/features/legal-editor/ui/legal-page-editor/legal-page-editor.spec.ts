@@ -17,7 +17,7 @@ const STORED: LegalPage = {
 
 describe('LegalPageEditor', () => {
   const save = vi.fn();
-  const resetMutation = vi.fn();
+  const resetMutations = vi.fn();
   const reload = vi.fn();
   const toast = { success: vi.fn(), error: vi.fn() };
 
@@ -44,10 +44,10 @@ describe('LegalPageEditor', () => {
           provide: LegalEditorStore,
           useValue: {
             pages: signal(pages),
-            state: signal(options.state ?? success()),
+            pagesState: signal(options.state ?? success()),
             mutationState: signal(options.mutationState ?? idle()),
             save,
-            resetMutation,
+            resetMutations,
             reload,
           },
         },
@@ -138,7 +138,7 @@ describe('LegalPageEditor', () => {
   it('drops an earlier failure when it opens', async () => {
     await render({ stored: STORED });
 
-    expect(resetMutation).toHaveBeenCalled();
+    expect(resetMutations).toHaveBeenCalled();
   });
 
   it('shows the load failure instead of the form and retries', async () => {

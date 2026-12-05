@@ -30,7 +30,7 @@ export class AdminStore {
   /** State of the most recent role change, sign-out or deletion of a user. */
   readonly userMutationState = this._userMutation.state;
 
-  reloadUsers(): void {
+  reload(): void {
     this._users.reload();
   }
 

@@ -17,7 +17,7 @@
   [state]="_store.usersState()"
   [failureHeading]="'userList.loadFailed' | t"
   [loadingLabel]="'userList.loading' | t"
-  (retry)="_store.reloadUsers()"
+  (retry)="_store.reload()"
   loadingIndicator="skeleton"
   retryable
 >

@@ -61,7 +61,7 @@ const IMAGES = [
 describe('Rsvp', () => {
   const select = vi.fn();
   const reload = vi.fn();
-  const resetAnswer = vi.fn();
+  const resetMutations = vi.fn();
   const answer = vi.fn();
   const setPage = vi.fn();
   const open = vi.fn();
@@ -71,7 +71,7 @@ describe('Rsvp', () => {
 
   async function render(
     current: Invitation | undefined,
-    options: { state?: AsyncState; answerState?: AsyncState } = {},
+    options: { state?: AsyncState; answerMutationState?: AsyncState } = {},
   ) {
     const invitationSignal = signal<Invitation | undefined>(current);
     TestBed.configureTestingModule({
@@ -81,11 +81,11 @@ describe('Rsvp', () => {
           useValue: {
             select,
             reload,
-            resetAnswer,
+            resetMutations,
             answer,
             invitation: invitationSignal,
             invitationState: signal(options.state ?? (current ? success() : loading())),
-            answerState: signal(options.answerState ?? idle()),
+            answerMutationState: signal(options.answerMutationState ?? idle()),
             previewImage: () => PREVIEW,
             imageUrl: (id: string) => `https://api.example.com/rsvp/tok/images/${id}`,
             calendarUrl: () => 'https://api.example.com/rsvp/tok/calendar',
@@ -102,7 +102,7 @@ describe('Rsvp', () => {
     const element = fixture.nativeElement as HTMLElement;
     const store = TestBed.inject(RsvpStore) as unknown as {
       invitation: WritableSignal<Invitation | undefined>;
-      answerState: WritableSignal<AsyncState>;
+      answerMutationState: WritableSignal<AsyncState>;
     };
     return { fixture, element, store };
   }
@@ -423,7 +423,7 @@ describe('Rsvp', () => {
 
       await choose(element, 'Klappt nicht');
       await submit(element);
-      store.answerState.set(failed(new Failure('server', 'Down')));
+      store.answerMutationState.set(failed(new Failure('server', 'Down')));
       await settle();
 
       expect(element.querySelector('form')).not.toBeNull();
@@ -434,7 +434,7 @@ describe('Rsvp', () => {
 
     it('explains a conflict: the deadline passed meanwhile', async () => {
       const { element } = await render(invitation(), {
-        answerState: failed(new Failure('conflict', 'Closed')),
+        answerMutationState: failed(new Failure('conflict', 'Closed')),
       });
 
       expect(element.querySelector('app-failure-alert')?.textContent).toContain(
@@ -443,7 +443,7 @@ describe('Rsvp', () => {
     });
 
     it('shows a busy submit button while sending', async () => {
-      const { element } = await render(invitation(), { answerState: loading() });
+      const { element } = await render(invitation(), { answerMutationState: loading() });
 
       const button = element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
       expect(button.getAttribute('aria-busy')).toBe('true');
@@ -550,7 +550,7 @@ describe('Rsvp', () => {
       buttonWith(element, 'Antwort ändern')!.click();
       await fixture.whenStable();
 
-      expect(resetAnswer).toHaveBeenCalled();
+      expect(resetMutations).toHaveBeenCalled();
       expect(element.querySelector('form')).not.toBeNull();
       expect(heading(element)).toBe('Sommerfest');
       expect(checked(element)).toContain('Bin dabei');
@@ -687,7 +687,7 @@ describe('Rsvp', () => {
 
     it('has no violations for the form with errors, stepper and failure', async () => {
       const { element } = await render(invitation(), {
-        answerState: failed(new Failure('conflict', 'Closed')),
+        answerMutationState: failed(new Failure('conflict', 'Closed')),
       });
       await choose(element, 'Bin dabei');
       await submit(element);
