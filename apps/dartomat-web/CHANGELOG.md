@@ -1,3 +1,7 @@
+## 1.2.1 (2026-12-05)
+
+No changes in this app itself, only in the shared libs it uses.
+
 ## 1.2.0 (2026-11-19)
 
 ### 🩹 Fixes

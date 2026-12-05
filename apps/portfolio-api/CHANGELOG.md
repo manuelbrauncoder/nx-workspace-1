@@ -1,3 +1,7 @@
+## 3.4.1 (2026-12-05)
+
+No changes in this app itself, only in the shared libs it uses.
+
 ## 3.4.0 (2026-11-29)
 
 ### 🚀 Features
