@@ -1,12 +1,10 @@
-import { inject, Service } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
 import { UsersRepository } from '@api/users/users.repository';
-import { asyncState } from '@core/state/async-state';
-import { prepend, replaceById, withoutId } from '@core/state/list-updaters';
-import { mutation } from '@core/state/mutation';
-import { patchResource } from '@core/state/patch-resource';
-import { valueOr } from '@core/state/resource-value';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom } from 'rxjs';
 import { AccountInvite, User, UserRole } from '../model/admin';
 
 /**
@@ -28,22 +26,23 @@ export class AdminStore {
   });
 
   // Each part of the page shows its own failure: the form, the links and the accounts.
-  private readonly _createMutation = mutation();
-  private readonly _inviteMutation = mutation();
-  private readonly _userMutation = mutation();
+  private readonly _createMutationState = signal<AsyncState>(idle());
+  private readonly _inviteMutationState = signal<AsyncState>(idle());
+  private readonly _userMutationState = signal<AsyncState>(idle());
 
-  readonly users = valueOr(this._users, []);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly users = computed(() => (this._users.hasValue() ? this._users.value() : []));
   readonly usersState = asyncState(this._users);
 
-  readonly invites = valueOr(this._invites, []);
+  readonly invites = computed(() => (this._invites.hasValue() ? this._invites.value() : []));
   readonly invitesState = asyncState(this._invites);
 
   /** State of the most recent new account link. */
-  readonly createMutationState = this._createMutation.state;
+  readonly createMutationState = this._createMutationState.asReadonly();
   /** State of the most recent revoked account link. */
-  readonly inviteMutationState = this._inviteMutation.state;
+  readonly inviteMutationState = this._inviteMutationState.asReadonly();
   /** State of the most recent role change, sign-out or deletion of an account. */
-  readonly userMutationState = this._userMutation.state;
+  readonly userMutationState = this._userMutationState.asReadonly();
 
   reloadUsers(): void {
     this._users.reload();
@@ -55,38 +54,76 @@ export class AdminStore {
 
   /** Drops failures of earlier writes, e.g. when the page opens again. */
   resetMutations(): void {
-    this._createMutation.reset();
-    this._inviteMutation.reset();
-    this._userMutation.reset();
+    this._createMutationState.set(idle());
+    this._inviteMutationState.set(idle());
+    this._userMutationState.set(idle());
   }
 
   /** The new link goes to the top of the open links. */
-  createInvite(name: string): Promise<AccountInvite | undefined> {
-    return this._createMutation.run(this._accountInvitesRepository.create(name), (invite) =>
-      patchResource(this._invites, prepend(invite)),
-    );
+  async createInvite(name: string): Promise<AccountInvite | undefined> {
+    this._createMutationState.set(loading());
+    try {
+      const invite = await firstValueFrom(this._accountInvitesRepository.create(name));
+      this._invites.update((invites) => [invite, ...invites]);
+      this._createMutationState.set(success());
+      return invite;
+    } catch (error) {
+      this._createMutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
-  deleteInvite(id: string): Promise<boolean> {
-    return this._inviteMutation.succeeded(this._accountInvitesRepository.delete(id), () =>
-      patchResource(this._invites, withoutId(id)),
-    );
+  async deleteInvite(id: string): Promise<boolean> {
+    this._inviteMutationState.set(loading());
+    try {
+      await firstValueFrom(this._accountInvitesRepository.delete(id));
+      this._invites.update((invites) => invites.filter((existing) => existing.id !== id));
+      this._inviteMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._inviteMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
-  setRole(id: string, role: UserRole): Promise<User | undefined> {
-    return this._userMutation.run(this._usersRepository.setRole(id, role), (user) =>
-      patchResource(this._users, replaceById(user)),
-    );
+  async setRole(id: string, role: UserRole): Promise<User | undefined> {
+    this._userMutationState.set(loading());
+    try {
+      const user = await firstValueFrom(this._usersRepository.setRole(id, role));
+      this._users.update((users) =>
+        users.map((existing) => (existing.id === id ? user : existing)),
+      );
+      this._userMutationState.set(success());
+      return user;
+    } catch (error) {
+      this._userMutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
   /** Signs the account out on every device. Changes nothing in the list. */
-  revokeSessions(id: string): Promise<boolean> {
-    return this._userMutation.succeeded(this._usersRepository.revokeSessions(id));
+  async revokeSessions(id: string): Promise<boolean> {
+    this._userMutationState.set(loading());
+    try {
+      await firstValueFrom(this._usersRepository.revokeSessions(id));
+      this._userMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._userMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
-  deleteUser(id: string): Promise<boolean> {
-    return this._userMutation.succeeded(this._usersRepository.delete(id), () =>
-      patchResource(this._users, withoutId(id)),
-    );
+  async deleteUser(id: string): Promise<boolean> {
+    this._userMutationState.set(loading());
+    try {
+      await firstValueFrom(this._usersRepository.delete(id));
+      this._users.update((users) => users.filter((existing) => existing.id !== id));
+      this._userMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._userMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 }

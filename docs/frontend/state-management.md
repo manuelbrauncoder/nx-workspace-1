@@ -1,8 +1,8 @@
 # State management
 
-State lives in plain signals. There is no state library and no store base class. Each feature has one store that reads through `rxResource`, writes through `mutation()` and exposes every asynchronous operation in the same shape, `AsyncState`.
+State lives in plain signals. There is no state library and no store base class. Each feature has one store that reads through `rxResource`, writes in plain `async` methods and exposes every asynchronous operation in the same shape, `AsyncState`. Stores are written out on purpose: what a method does can be read in the method, without knowing a helper.
 
-The building blocks are in [packages/shared/core/src/state/](../../packages/shared/core/src/state). The reference store is [notes.store.ts](../../apps/angular-base/src/app/features/notes/state/notes.store.ts).
+`AsyncState` and `asyncState()` are in [packages/shared/core/src/state/](../../packages/shared/core/src/state). The reference store is [notes.store.ts](../../apps/angular-base/src/app/features/notes/state/notes.store.ts).
 
 ## `AsyncState`
 
@@ -59,55 +59,47 @@ private readonly _note = rxResource({
   stream: ({ params: id }) => this._notesRepository.getById(id),
 });
 
-readonly notes = valueOr(this._notes, []);
+// `value()` of a failed resource throws, so every read checks `hasValue()` first.
+readonly notes = computed(() => (this._notes.hasValue() ? this._notes.value() : []));
 readonly isEmpty = computed(() => this.notes().length === 0);
 readonly notesState = asyncState(this._notes);
 
-readonly note = valueOr(this._note, undefined);
+readonly note = computed(() => (this._note.hasValue() ? this._note.value() : undefined));
 readonly noteState = asyncState(this._note);
 ```
 
 Points to note:
 
 - Resources stay private. The store hands out readonly signals and `computed` values, so components cannot write to the state
-- `value()` of a resource in the error state throws. Read it through `valueOr(resource, fallback)` ([resource-value.ts](../../packages/shared/core/src/state/resource-value.ts)), which gives the fallback while the resource has no value
+- `value()` of a resource in the error state throws, hence the `hasValue()` check in every read
 - A resource with `params` loads when the params change and stays `idle` while they are `undefined`. `select(id)` only sets a signal, the resource does the rest
 - `asyncState()` maps `reloading` to `loading`
 
 ### Writing
 
-Writes are methods that send their operation through a `Mutation` and return its promise:
-
-[packages/shared/core/src/state/mutation.ts](../../packages/shared/core/src/state/mutation.ts)
+A write is an `async` method. It sets its state to `loading()`, awaits the request, changes the loaded data and ends in `success()`. A failure ends in `failed(toFailure(error))` and resolves with `undefined` or `false`, so the method never throws and the component needs no `try/catch`:
 
 ```ts
-export interface Mutation {
-  readonly state: Signal<AsyncState>;
-  /** Resolves with the result, or with `undefined` when the write failed. */
-  run<T>(operation: Observable<T>, onSuccess?: (result: T) => void): Promise<T | undefined>;
-  /** Resolves with whether the write worked, for writes without a result worth returning. */
-  succeeded<T>(operation: Observable<T>, onSuccess?: (result: T) => void): Promise<boolean>;
-  /** Back to `idle`, e.g. to drop the failure of an earlier write. */
-  reset(): void;
-}
-```
-
-`run()` sets the state to `loading`, awaits the observable, and ends in `success` or `failure`. It does not throw. A failed write resolves with `undefined` and the failure is in `state`. That is why a store contains no `try/catch`.
-
-What the store does after a successful write, usually patching the loaded list, goes into `onSuccess`. It runs only on success and gets the result:
-
-```ts
-private readonly _mutation = mutation();
+private readonly _mutationState = signal<AsyncState>(idle());
 
 /** State of the most recent create, update or delete. */
-readonly mutationState = this._mutation.state;
+readonly mutationState = this._mutationState.asReadonly();
 
-create(draft: NoteDraft): Promise<Note | undefined> {
-  return this._mutation.run(this._notesRepository.create(draft), (note) =>
-    patchResource(this._notes, prepend(note)),
-  );
+async create(draft: NoteDraft): Promise<Note | undefined> {
+  this._mutationState.set(loading());
+  try {
+    const note = await firstValueFrom(this._notesRepository.create(draft));
+    this._notes.update((notes) => [note, ...notes]);
+    this._mutationState.set(success());
+    return note;
+  } catch (error) {
+    this._mutationState.set(failed(toFailure(error)));
+    return undefined;
+  }
 }
 ```
+
+A write without a result, like a delete, resolves with `true` or `false`.
 
 The caller gets the result back and decides what happens next:
 
@@ -125,58 +117,29 @@ private async _save(): Promise<void> {
 }
 ```
 
-A write without a result, like a delete, cannot tell success from failure through `run()`, since both would be `undefined`. `succeeded()` resolves with `true` or `false` instead:
+The frame is the same in every write. Several writes with the same follow-up, such as the requests of `EventsStore` that all answer with the whole event, share a private method in the store. Shared behavior does not move into a helper in `core`, so every store can be read on its own.
+
+### One state or several
+
+A store normally has one `_mutationState` and exposes it as `mutationState`. It describes the most recent write, which is enough when only one write runs at a time, as with a form that is submitted.
+
+Writes that can run in parallel and must not overwrite each other's state each get their own signal, for example a background autosave next to an explicit delete. `NotesStore` keeps one for images (`imageMutationState`): they are uploaded after the note itself, and a failed upload must not hide that the note was saved.
+
+Set the state back to `idle()` when an old failure should no longer be shown. `NotesStore.select()` does this, so a failed save does not reappear when the user opens another note.
+
+### Changing the loaded data after a write
+
+After a successful write, change the loaded data with `update()` or `set()` of the resource instead of fetching it again. A `reload()` would make `asyncState()` report `loading`, and `app-async-content` would replace the list with its skeleton for a moment:
 
 ```ts
-delete(id: string): Promise<boolean> {
-  return this._mutation.succeeded(this._notesRepository.delete(id), () => {
-    patchResource(this._notes, withoutId(id));
-    if (this._selectedId() === id) this._selectedId.set(undefined);
-  });
-}
+this._notes.update((notes) => notes.filter((existing) => existing.id !== id));
 ```
 
-`onSuccess` cannot wait for anything. When the caller must only continue after a second request, such as loading the signed-in user after joining an event, the method awaits `run()` and makes that request itself.
+The change is a plain, pure function that returns a new array. Signals are never mutated in place. A resource that is only loaded on request (`loadEvents()`, `loadMedia()`) is changed only once it was requested.
 
-### One mutation or several
+### Why no state library and no helpers
 
-A store normally has one `mutation()` and exposes its state as `mutationState`. The state then describes the most recent write, which is enough when only one write runs at a time, as with a form that is submitted.
-
-Writes that can run in parallel and must not overwrite each other's state each get their own `mutation()`, for example a background autosave next to an explicit delete. `NotesStore` keeps one for images (`imageMutationState`): they are uploaded after the note itself, and a failed upload must not hide that the note was saved.
-
-Call `reset()` when an old failure should no longer be shown. `NotesStore.select()` does this, so a failed save does not reappear when the user opens another note.
-
-### Updating the list after a write
-
-After a successful write, update the loaded data locally instead of fetching it again:
-
-[packages/shared/core/src/state/patch-resource.ts](../../packages/shared/core/src/state/patch-resource.ts)
-
-```ts
-export function patchResource<T>(resource: WritableResource<T>, change: (value: T) => T): void {
-  const status = resource.status();
-  if (status === 'resolved' || status === 'local') {
-    resource.update(change);
-  } else {
-    resource.reload();
-  }
-}
-```
-
-`patchResource()` applies the change only when the resource holds loaded data. Writing to a resource that is still loading would cancel that load, so in every other state it reloads instead. Use it for every local update of a list.
-
-The common changes to a list of items with an `id` are ready in [list-updaters.ts](../../packages/shared/core/src/state/list-updaters.ts): `prepend(item)`, `append(...items)`, `moveToTop(item)`, `replaceById(item)`, `updateById(id, change)` and `withoutId(id)`:
-
-```ts
-patchResource(this._notes, withoutId(id));
-patchResource(this._users, replaceById(user));
-```
-
-A change that is none of these is an inline function. It must be pure and return a new array. Signals are never mutated in place.
-
-### Why no state library
-
-NgRx SignalStore was compared against these helpers on `NotesStore`. It would not have shortened the writes, since NgRx has no concept of a write and the store would still need `mutation()` and `patchResource()`. Its entity helpers only work when the list is loaded through `rxMethod` instead of a resource, which loses waiting for the data during SSR, cancelling on a param change and `asyncState()`. The helpers here give the same readability without a dependency.
+NgRx SignalStore was compared on `NotesStore`. It has no concept of a write with a state, so each write would still need the same frame, inside `withMethods`. The store helpers that existed for a while (`mutation()`, `valueOr()`, `patchResource()`, list updaters) made the stores shorter but harder to read: what a write did depended on a callback and on helpers one had to know. Written out, a store is longer, but every method reads from top to bottom.
 
 ## Naming
 
@@ -198,11 +161,11 @@ The names follow the repository, so one verb runs from the HTTP call to the temp
 | Boolean                             | `is…`, `has…`, `can…`                                              | `isEmpty`, `isBusy`, `canStart`                                         |
 | Count                               | `<thing>Count`                                                     | `unreadCount`, `freeCount`                                              |
 
-`delete` always means a request to the server, `remove` only a change in memory. Reads end in `State` and writes in `MutationState`, so the template shows which one it renders. A private resource carries the name of its data (`_notes`, `_note`), a private mutation the scope of its state (`_imageMutation`).
+`delete` always means a request to the server, `remove` only a change in memory. Reads end in `State` and writes in `MutationState`, so the template shows which one it renders. A private resource carries the name of its data (`_notes`, `_note`), a private state signal the name of what it exposes (`_imageMutationState`).
 
 ### Waiting for data before a page opens
 
-Normally a page opens at once and `app-async-content` shows a spinner. When the content must be there the moment the page opens, a route guard can wait for it with `settled(resource, injector)` ([settled.ts](../../packages/shared/core/src/state/settled.ts)), which resolves once the resource is no longer loading, whether it failed or not. In `portfolio-web` `PortfolioStore.loadPortfolio()` uses it, so the router finds the section of a `/#projects` link. Route providers outlive the page, so such a store loads again on every visit and keeps the old data on screen while it does.
+Normally a page opens at once and `app-async-content` shows a spinner. When the content must be there the moment the page opens, a route guard can wait for it. In `portfolio-web` `PortfolioStore.loadPortfolio()` does this, so the router finds the section of a `/#projects` link: it turns `isLoading` of the resource into an observable and waits until it is `false`. Route providers outlive the page, so such a store loads again on every visit and keeps the old data on screen while it does.
 
 ## In the component
 
@@ -240,10 +203,10 @@ private readonly _saving = computed(() => this._store.mutationState().loadingSta
 ## Rules in short
 
 - One store per feature, `@Service({ autoProvided: false })`, provided in the feature routes
-- Read with `rxResource`, expose `asyncState(resource)` and the data through `valueOr()`
-- Write through `mutation().run()` or `succeeded()`, follow-up work in `onSuccess`, no `try/catch` in the store
-- After a successful write call `patchResource()` with a list updater instead of reloading
+- Read with `rxResource`, expose `asyncState(resource)` and the data through a `computed` that checks `hasValue()`
+- Write in `async` methods: `loading()`, request, change the data, `success()`, and `failed(toFailure(error))` in the `catch`. Resolve with `undefined` or `false` on failure, never throw
+- After a successful write change the resource with `update()` or `set()` instead of reloading
 - Create `AsyncState` values only through `idle()`, `loading()`, `success()`, `failed()`
 - Use `set` and `update` on signals, never mutate their value
-- No store base class. Shared behavior becomes a function in `packages/shared/core/src/state/`
+- No store base class and no store helpers. A frame shared by several writes is a private method of the store
 - Names as in [Naming](#naming): the verbs of the repository, `<data>State` for reads, `…MutationState` for writes

@@ -2,13 +2,10 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsRepository } from '@api/events/events.repository';
 import { TeamRepository } from '@api/team/team.repository';
-import { asyncState } from '@core/state/async-state';
-import { prepend, withoutId } from '@core/state/list-updaters';
-import { Mutation, mutation } from '@core/state/mutation';
-import { patchResource } from '@core/state/patch-resource';
-import { valueOr } from '@core/state/resource-value';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { AuthStore } from '@features/auth/public-api';
-import { Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { EditorInvite, Member } from '../model/team';
 
 /**
@@ -33,9 +30,10 @@ export class TeamStore {
     defaultValue: [] as Member[],
   });
 
-  readonly event = valueOr(this._event, undefined);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly event = computed(() => (this._event.hasValue() ? this._event.value() : undefined));
   readonly eventState = asyncState(this._event);
-  readonly members = valueOr(this._members, []);
+  readonly members = computed(() => (this._members.hasValue() ? this._members.value() : []));
   readonly membersState = asyncState(this._members);
 
   /** The signed-in user in this team. From the members, so it follows a handover at once. */
@@ -48,22 +46,22 @@ export class TeamStore {
     stream: ({ params: id }) => this._teamRepository.getInvites(id),
     defaultValue: [] as EditorInvite[],
   });
-  readonly invites = valueOr(this._invites, []);
+  readonly invites = computed(() => (this._invites.hasValue() ? this._invites.value() : []));
   readonly invitesState = asyncState(this._invites);
 
   // Each part of the page shows its own failure: the members and the invites.
-  private readonly _memberMutation = mutation();
-  private readonly _inviteMutation = mutation();
+  private readonly _memberMutationState = signal<AsyncState>(idle());
+  private readonly _inviteMutationState = signal<AsyncState>(idle());
 
   /** State of the most recent removal, handover or leaving. */
-  readonly memberMutationState = this._memberMutation.state;
+  readonly memberMutationState = this._memberMutationState.asReadonly();
   /** State of the most recent new or revoked invite. */
-  readonly inviteMutationState = this._inviteMutation.state;
+  readonly inviteMutationState = this._inviteMutationState.asReadonly();
 
   select(eventId: string): void {
     this._eventId.set(eventId);
-    this._memberMutation.reset();
-    this._inviteMutation.reset();
+    this._memberMutationState.set(idle());
+    this._inviteMutationState.set(idle());
   }
 
   reload(): void {
@@ -76,66 +74,95 @@ export class TeamStore {
   }
 
   /** The new link goes to the top of the open links. */
-  createInvite(): Promise<EditorInvite | undefined> {
-    return this._run(
-      this._inviteMutation,
-      (id) => this._teamRepository.createInvite(id),
-      (invite) => patchResource(this._invites, prepend(invite)),
-    );
+  async createInvite(): Promise<EditorInvite | undefined> {
+    const id = this._eventId();
+    if (!id) {
+      return undefined;
+    }
+
+    this._inviteMutationState.set(loading());
+    try {
+      const invite = await firstValueFrom(this._teamRepository.createInvite(id));
+      this._invites.update((invites) => [invite, ...invites]);
+      this._inviteMutationState.set(success());
+      return invite;
+    } catch (error) {
+      this._inviteMutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
-  deleteInvite(inviteId: string): Promise<boolean> {
-    return this._succeeded(
-      this._inviteMutation,
-      (id) => this._teamRepository.deleteInvite(id, inviteId),
-      () => patchResource(this._invites, withoutId(inviteId)),
-    );
+  async deleteInvite(inviteId: string): Promise<boolean> {
+    const id = this._eventId();
+    if (!id) {
+      return false;
+    }
+
+    this._inviteMutationState.set(loading());
+    try {
+      await firstValueFrom(this._teamRepository.deleteInvite(id, inviteId));
+      this._invites.update((invites) => invites.filter((invite) => invite.id !== inviteId));
+      this._inviteMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._inviteMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
-  deleteMember(userId: string): Promise<boolean> {
-    return this._succeeded(
-      this._memberMutation,
-      (id) => this._teamRepository.deleteMember(id, userId),
-      () => patchResource(this._members, (members) => members.filter((m) => m.userId !== userId)),
-    );
+  async deleteMember(userId: string): Promise<boolean> {
+    const id = this._eventId();
+    if (!id) {
+      return false;
+    }
+
+    this._memberMutationState.set(loading());
+    try {
+      await firstValueFrom(this._teamRepository.deleteMember(id, userId));
+      this._members.update((members) => members.filter((member) => member.userId !== userId));
+      this._memberMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._memberMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
   /** The editor becomes owner, the signed-in owner an editor. The invites are then not theirs. */
-  handOver(userId: string): Promise<Member[] | undefined> {
-    return this._run(
-      this._memberMutation,
-      (id) => this._teamRepository.handOver(id, userId),
-      (members) => this._members.set(members),
-    );
+  async handOver(userId: string): Promise<Member[] | undefined> {
+    const id = this._eventId();
+    if (!id) {
+      return undefined;
+    }
+
+    this._memberMutationState.set(loading());
+    try {
+      const members = await firstValueFrom(this._teamRepository.handOver(id, userId));
+      this._members.set(members);
+      this._memberMutationState.set(success());
+      return members;
+    } catch (error) {
+      this._memberMutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
   /** The signed-in editor leaves. The page then has nothing left to show. */
   async leave(): Promise<boolean> {
+    const id = this._eventId();
     const me = this.me();
-    if (!me) {
+    if (!id || !me) {
       return false;
     }
-    return this._succeeded(this._memberMutation, (id) =>
-      this._teamRepository.deleteMember(id, me.userId),
-    );
-  }
 
-  /** Writes only once the event is known; without it there is nothing to write to. */
-  private async _run<T>(
-    target: Mutation,
-    request: (eventId: string) => Observable<T>,
-    onSuccess?: (result: T) => void,
-  ): Promise<T | undefined> {
-    const id = this._eventId();
-    return id ? target.run(request(id), onSuccess) : undefined;
-  }
-
-  private async _succeeded<T>(
-    target: Mutation,
-    request: (eventId: string) => Observable<T>,
-    onSuccess?: (result: T) => void,
-  ): Promise<boolean> {
-    const id = this._eventId();
-    return id ? target.succeeded(request(id), onSuccess) : false;
+    this._memberMutationState.set(loading());
+    try {
+      await firstValueFrom(this._teamRepository.deleteMember(id, me.userId));
+      this._memberMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._memberMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 }

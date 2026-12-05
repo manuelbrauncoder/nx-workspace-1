@@ -38,7 +38,7 @@ Details: [Start page](../portfolio/web/portfolio.md), [Admin area](../portfolio/
 ## Differences to angular-base
 
 - **Look**: Trail theme (spruce ink on lichen grey-green, trail-marker yellow) with the font Overpass. `--brand` is the yellow, so `variant="brand"` is the yellow main button. `.page-container` is 81rem wide with 3rem padding from `md` up
-- **Start page**: `shellLayout('full-bleed')`, the header navigation jumps to sections (`fragment`), the drawer waits for the sheet's `closed` before it scrolls. A route guard waits for the content with `settled()`
+- **Start page**: `shellLayout('full-bleed')`, the header navigation jumps to sections (`fragment`), the drawer waits for the sheet's `closed` before it scrolls. A route guard waits for the content through `PortfolioStore.loadPortfolio()`
 - **Texts from the backend**: the content is `Localized` (`{ de, en }`) and shown with the pipe `localized`, a language switch needs no request
 - **Projects**: several screenshots per project in `app-ui-carousel`, the description is rich text shown with `app-ui-rich-text`. In the editor every project is a row of an accordion (name, draft and error markers), only one is open at a time, and saving with an error opens the first project that has one. It takes an ordered list of screenshots (`ImagesField`, 1 to 10) and a rich-text editor per language. A new project is a draft (`Published` switch off), drafts carry a `Draft` badge on the start page for the admin, tags (e.g. "Work project") sit under the title in one of six fixed colours, see [Projects](../portfolio/web/portfolio.md#projects)
 - **SEO**: title, description and preview image of the start page come from the `seo` section (`PageSeoImage`). `APP_NAME` is `Manuel Braun`

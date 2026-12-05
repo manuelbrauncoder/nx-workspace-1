@@ -1,7 +1,9 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { AuthRepository } from '@api/auth/auth.repository';
+import { toFailure } from '@core/failure/to-failure';
 import { AppLog } from '@core/log/app-log';
-import { mutation } from '@core/state/mutation';
+import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom } from 'rxjs';
 import { Credentials, Me, Registration } from '../model/me';
 
 /**
@@ -16,18 +18,17 @@ export class AuthStore {
 
   private readonly _me = signal<Me | undefined>(undefined);
 
-  private readonly _getMeMutation = mutation();
-  private readonly _mutation = mutation();
+  private readonly _mutationState = signal<AsyncState>(idle());
   // Runs from the header, so it must not share its state with the forms.
-  private readonly _signOutMutation = mutation();
+  private readonly _signOutMutationState = signal<AsyncState>(idle());
 
   readonly me = this._me.asReadonly();
   readonly isSignedIn = computed(() => this._me() !== undefined);
   readonly isAdmin = computed(() => this._me()?.role === 'admin');
 
   /** State of the most recent sign-in or sign-up. */
-  readonly mutationState = this._mutation.state;
-  readonly signOutMutationState = this._signOutMutation.state;
+  readonly mutationState = this._mutationState.asReadonly();
+  readonly signOutMutationState = this._signOutMutationState.asReadonly();
 
   /**
    * Asks the backend who is signed in. Runs once before the first render, see `provideAuth()`.
@@ -35,39 +36,61 @@ export class AuthStore {
    * the user signed out.
    */
   async getMe(): Promise<void> {
-    this._setMe(await this._getMeMutation.run(this._authRepository.getMe()));
-    const failure = this._getMeMutation.state().failure;
-    if (failure) {
-      this._log.warn('Could not load the session, continuing signed out.', failure);
+    try {
+      this._me.set(await firstValueFrom(this._authRepository.getMe()));
+    } catch (error) {
+      this._log.warn('Could not load the session, continuing signed out.', toFailure(error));
+      this._me.set(undefined);
     }
   }
 
-  signIn(credentials: Credentials): Promise<Me | undefined> {
-    return this._mutation.run(this._authRepository.signIn(credentials), (me) => this._setMe(me));
+  async signIn(credentials: Credentials): Promise<Me | undefined> {
+    this._mutationState.set(loading());
+    try {
+      const me = await firstValueFrom(this._authRepository.signIn(credentials));
+      this._me.set(me);
+      this._mutationState.set(success());
+      return me;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
   /** Creates the account and signs it in. */
-  signUp(registration: Registration): Promise<Me | undefined> {
-    return this._mutation.run(this._authRepository.signUp(registration), (me) => this._setMe(me));
+  async signUp(registration: Registration): Promise<Me | undefined> {
+    this._mutationState.set(loading());
+    try {
+      const me = await firstValueFrom(this._authRepository.signUp(registration));
+      this._me.set(me);
+      this._mutationState.set(success());
+      return me;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
-  signOut(): Promise<boolean> {
-    return this._signOutMutation.succeeded(this._authRepository.signOut(), () =>
-      this._setMe(undefined),
-    );
+  async signOut(): Promise<boolean> {
+    this._signOutMutationState.set(loading());
+    try {
+      await firstValueFrom(this._authRepository.signOut());
+      this._me.set(undefined);
+      this._signOutMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._signOutMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
   /** Forgets the user without a request, e.g. after the backend ended the session. */
   clearMe(): void {
-    this._setMe(undefined);
+    this._me.set(undefined);
   }
 
   /** Drops the failure of an earlier sign-in or sign-up. */
   resetMutations(): void {
-    this._mutation.reset();
-  }
-
-  private _setMe(me: Me | undefined): void {
-    this._me.set(me);
+    this._mutationState.set(idle());
   }
 }

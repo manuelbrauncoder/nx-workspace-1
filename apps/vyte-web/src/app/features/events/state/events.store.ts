@@ -1,12 +1,9 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, inject, Service, signal, WritableSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsRepository } from '@api/events/events.repository';
-import { asyncState } from '@core/state/async-state';
-import { replaceById, updateById, withoutId } from '@core/state/list-updaters';
-import { Mutation, mutation } from '@core/state/mutation';
-import { patchResource } from '@core/state/patch-resource';
-import { valueOr } from '@core/state/resource-value';
-import { Observable } from 'rxjs';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom, Observable } from 'rxjs';
 import { EventDraft, EventImage, VyteEvent } from '../model/event';
 
 /** Upcoming events soonest first, then past ones latest first, as the API sorts them. */
@@ -38,39 +35,40 @@ export class EventsStore {
     stream: ({ params: id }) => this._eventsRepository.getById(id),
   });
 
-  private readonly _mutation = mutation();
+  private readonly _mutationState = signal<AsyncState>(idle());
   // Images are written after the event itself. With a state of their own, a failed upload does
   // not hide that the event was saved.
-  private readonly _imageMutation = mutation();
+  private readonly _imageMutationState = signal<AsyncState>(idle());
   // A failed save the date must not read like a failed deletion of the event.
-  private readonly _saveTheDateMutation = mutation();
-  private readonly _photoStandMutation = mutation();
+  private readonly _saveTheDateMutationState = signal<AsyncState>(idle());
+  private readonly _photoStandMutationState = signal<AsyncState>(idle());
 
-  readonly events = valueOr(this._events, []);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly events = computed(() => (this._events.hasValue() ? this._events.value() : []));
   readonly upcoming = computed(() => this.events().filter((event) => !event.past));
   readonly past = computed(() => this.events().filter((event) => event.past));
   readonly isEmpty = computed(() => this.events().length === 0);
   readonly eventsState = asyncState(this._events);
 
-  readonly event = valueOr(this._event, undefined);
+  readonly event = computed(() => (this._event.hasValue() ? this._event.value() : undefined));
   readonly eventState = asyncState(this._event);
 
   /** State of the most recent create, update or delete. */
-  readonly mutationState = this._mutation.state;
+  readonly mutationState = this._mutationState.asReadonly();
   /** State of the most recent upload, reordering or deletion of images. */
-  readonly imageMutationState = this._imageMutation.state;
+  readonly imageMutationState = this._imageMutationState.asReadonly();
   /** State of the most recent change to the save-the-date page. */
-  readonly saveTheDateMutationState = this._saveTheDateMutation.state;
+  readonly saveTheDateMutationState = this._saveTheDateMutationState.asReadonly();
   /** State of the most recent change to the photo stand. */
-  readonly photoStandMutationState = this._photoStandMutation.state;
+  readonly photoStandMutationState = this._photoStandMutationState.asReadonly();
 
   /** Loads a single event. Pass `undefined` to clear the selection. */
   select(id: string | undefined): void {
     this._selectedId.set(id);
-    this._mutation.reset();
-    this._imageMutation.reset();
-    this._saveTheDateMutation.reset();
-    this._photoStandMutation.reset();
+    this._mutationState.set(idle());
+    this._imageMutationState.set(idle());
+    this._saveTheDateMutationState.set(idle());
+    this._photoStandMutationState.set(idle());
   }
 
   /** Starts loading the list of events, once. */
@@ -82,36 +80,57 @@ export class EventsStore {
     this._events.reload();
   }
 
-  create(draft: EventDraft): Promise<VyteEvent | undefined> {
-    return this._mutation.run(this._eventsRepository.create(draft), (event) =>
-      patchResource(this._events, (events) => sortEvents([...events, event])),
-    );
+  async create(draft: EventDraft): Promise<VyteEvent | undefined> {
+    this._mutationState.set(loading());
+    try {
+      const event = await firstValueFrom(this._eventsRepository.create(draft));
+      this._changeEvents((events) => sortEvents([...events, event]));
+      this._mutationState.set(success());
+      return event;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
-  update(id: string, draft: EventDraft): Promise<VyteEvent | undefined> {
-    return this._mutation.run(this._eventsRepository.update(id, draft), (event) => {
-      patchResource(this._events, (events) =>
+  async update(id: string, draft: EventDraft): Promise<VyteEvent | undefined> {
+    this._mutationState.set(loading());
+    try {
+      const event = await firstValueFrom(this._eventsRepository.update(id, draft));
+      this._changeEvents((events) =>
         sortEvents([...events.filter((existing) => existing.id !== id), event]),
       );
       if (this._selectedId() === id) {
         this._event.set(event);
       }
-    });
+      this._mutationState.set(success());
+      return event;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
-  delete(id: string): Promise<boolean> {
-    return this._mutation.succeeded(this._eventsRepository.delete(id), () => {
-      patchResource(this._events, withoutId(id));
+  async delete(id: string): Promise<boolean> {
+    this._mutationState.set(loading());
+    try {
+      await firstValueFrom(this._eventsRepository.delete(id));
+      this._changeEvents((events) => events.filter((existing) => existing.id !== id));
       if (this._selectedId() === id) {
         this._selectedId.set(undefined);
       }
-    });
+      this._mutationState.set(success());
+      return true;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
   /** Turns the save-the-date page on or changes its note. */
   async setSaveTheDate(id: string, note: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
-      this._saveTheDateMutation,
+      this._saveTheDateMutationState,
       id,
       this._eventsRepository.setSaveTheDate(id, note),
     );
@@ -119,7 +138,7 @@ export class EventsStore {
 
   async deleteSaveTheDate(id: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
-      this._saveTheDateMutation,
+      this._saveTheDateMutationState,
       id,
       this._eventsRepository.deleteSaveTheDate(id),
     );
@@ -127,7 +146,7 @@ export class EventsStore {
 
   async renewSaveTheDateToken(id: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
-      this._saveTheDateMutation,
+      this._saveTheDateMutationState,
       id,
       this._eventsRepository.renewSaveTheDateToken(id),
     );
@@ -135,7 +154,7 @@ export class EventsStore {
 
   async enablePhotoStand(id: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
-      this._photoStandMutation,
+      this._photoStandMutationState,
       id,
       this._eventsRepository.enablePhotoStand(id),
     );
@@ -143,7 +162,7 @@ export class EventsStore {
 
   async disablePhotoStand(id: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
-      this._photoStandMutation,
+      this._photoStandMutationState,
       id,
       this._eventsRepository.disablePhotoStand(id),
     );
@@ -151,7 +170,7 @@ export class EventsStore {
 
   async renewPhotoStandToken(id: string): Promise<VyteEvent | undefined> {
     return this._writeEvent(
-      this._photoStandMutation,
+      this._photoStandMutationState,
       id,
       this._eventsRepository.renewPhotoStandToken(id),
     );
@@ -172,33 +191,57 @@ export class EventsStore {
   }
 
   /** Every image request answers with all images of the event, which replace the old ones. */
-  private _writeImages(
+  private async _writeImages(
     id: string,
     request: Observable<EventImage[]>,
   ): Promise<EventImage[] | undefined> {
-    return this._imageMutation.run(request, (images) => {
-      const patch = (event: VyteEvent): VyteEvent => ({ ...event, images });
-      patchResource(this._events, updateById(id, patch));
+    this._imageMutationState.set(loading());
+    try {
+      const images = await firstValueFrom(request);
+      const withNewImages = (event: VyteEvent): VyteEvent =>
+        event.id === id ? { ...event, images } : event;
+      this._changeEvents((events) => events.map(withNewImages));
       if (this._selectedId() === id) {
-        patchResource(this._event, (event) => event && patch(event));
+        this._event.update((event) => event && withNewImages(event));
       }
-    });
+      this._imageMutationState.set(success());
+      return images;
+    } catch (error) {
+      this._imageMutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
   /**
    * Save-the-date and photo-stand requests answer with the whole event, which replaces the
    * loaded one. Each part has its own state, so a failure shows where it happened.
    */
-  private _writeEvent(
-    target: Mutation,
+  private async _writeEvent(
+    state: WritableSignal<AsyncState>,
     id: string,
     request: Observable<VyteEvent>,
   ): Promise<VyteEvent | undefined> {
-    return target.run(request, (event) => {
-      patchResource(this._events, replaceById(event));
+    state.set(loading());
+    try {
+      const event = await firstValueFrom(request);
+      this._changeEvents((events) =>
+        events.map((existing) => (existing.id === id ? event : existing)),
+      );
       if (this._selectedId() === id) {
         this._event.set(event);
       }
-    });
+      state.set(success());
+      return event;
+    } catch (error) {
+      state.set(failed(toFailure(error)));
+      return undefined;
+    }
+  }
+
+  /** Only a loaded list is changed. The frame of an event never loads it, see `loadEvents()`. */
+  private _changeEvents(change: (events: VyteEvent[]) => VyteEvent[]): void {
+    if (this._listWanted()) {
+      this._events.update(change);
+    }
   }
 }

@@ -1,9 +1,9 @@
-import { inject, Service, signal } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RsvpRepository } from '@api/rsvp/rsvp.repository';
-import { asyncState } from '@core/state/async-state';
-import { mutation } from '@core/state/mutation';
-import { valueOr } from '@core/state/resource-value';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom } from 'rxjs';
 import type { PreviewImage } from '../model/invitation';
 import { Invitation, RsvpAnswer } from '../model/invitation';
 
@@ -20,16 +20,19 @@ export class RsvpStore {
     params: () => this._token(),
     stream: ({ params: token }) => this._rsvpRepository.getByToken(token),
   });
-  private readonly _mutation = mutation();
+  private readonly _answerMutationState = signal<AsyncState>(idle());
 
-  readonly invitation = valueOr(this._invitation, undefined);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly invitation = computed(() =>
+    this._invitation.hasValue() ? this._invitation.value() : undefined,
+  );
   readonly invitationState = asyncState(this._invitation);
   /** State of the most recent answer. */
-  readonly answerMutationState = this._mutation.state;
+  readonly answerMutationState = this._answerMutationState.asReadonly();
 
   select(token: string): void {
     this._token.set(token);
-    this._mutation.reset();
+    this._answerMutationState.set(idle());
   }
 
   reload(): void {
@@ -37,7 +40,7 @@ export class RsvpStore {
   }
 
   resetMutations(): void {
-    this._mutation.reset();
+    this._answerMutationState.set(idle());
   }
 
   /** Saves the answer. The API answers with the whole invitation, which replaces the old one. */
@@ -46,9 +49,17 @@ export class RsvpStore {
     if (!token) {
       return undefined;
     }
-    return this._mutation.run(this._rsvpRepository.answer(token, answer), (invitation) =>
-      this._invitation.set(invitation),
-    );
+
+    this._answerMutationState.set(loading());
+    try {
+      const invitation = await firstValueFrom(this._rsvpRepository.answer(token, answer));
+      this._invitation.set(invitation);
+      this._answerMutationState.set(success());
+      return invitation;
+    } catch (error) {
+      this._answerMutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
   imageUrl(imageId: string): string | undefined {

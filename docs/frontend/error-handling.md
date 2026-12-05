@@ -83,10 +83,10 @@ It is registered in [app.config.ts](../../apps/angular-base/src/app/app.config.t
 
 ### Into the state
 
-The two helpers a store uses convert on their own:
+A store converts in two places:
 
 - `asyncState(resource)` calls `toFailure(resource.error())` for a failed read
-- `mutation().run()` catches a failed write and stores `failed(toFailure(error))`
+- every write catches its error and sets `failed(toFailure(error))`
 
 In both cases the store exposes an `AsyncState` whose `failure` is set exactly when `loadingState` is `'failure'`. See [State management](state-management.md).
 

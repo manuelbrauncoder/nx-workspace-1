@@ -49,7 +49,7 @@ How the Angular apps are built. The examples come from `angular-base`.
 | ---------------------------------------------------- | -------------------------------------------------------------------------- |
 | [Architecture](frontend/architecture.md)             | Layers, folder map, import rules, the `notes` reference feature, app shell |
 | [API and runtime config](frontend/api-and-config.md) | DTOs, models, mappers, repositories, `app-config.json`                     |
-| [State management](frontend/state-management.md)     | Feature stores, `AsyncState`, `mutation()`, `patchResource()`, `settled()` |
+| [State management](frontend/state-management.md)     | Feature stores, `AsyncState`, reading and writing                          |
 | [Error handling](frontend/error-handling.md)         | `Failure`, the HTTP interceptor, how failures reach the user               |
 | [Authentication](frontend/auth.md)                   | Session cookie, `AuthStore`, guards, sign-in and sign-up, server rendering |
 | [Forms](frontend/forms.md)                           | Signal Forms and the `app-form-*` controls                                 |

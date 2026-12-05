@@ -1,10 +1,10 @@
-import { inject, Service, signal } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { InvitesRepository } from '@api/invites/invites.repository';
-import { asyncState } from '@core/state/async-state';
-import { mutation } from '@core/state/mutation';
-import { valueOr } from '@core/state/resource-value';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { AuthStore } from '@features/auth/public-api';
+import { firstValueFrom } from 'rxjs';
 import { Registration, VyteEvent } from '../model/invite';
 
 /**
@@ -21,16 +21,17 @@ export class InviteStore {
     params: () => this._token(),
     stream: ({ params: token }) => this._invitesRepository.getByToken(token),
   });
-  private readonly _mutation = mutation();
+  private readonly _mutationState = signal<AsyncState>(idle());
 
-  readonly preview = valueOr(this._preview, undefined);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly preview = computed(() => (this._preview.hasValue() ? this._preview.value() : undefined));
   readonly previewState = asyncState(this._preview);
   /** State of the most recent accept or sign-up. */
-  readonly mutationState = this._mutation.state;
+  readonly mutationState = this._mutationState.asReadonly();
 
   select(token: string): void {
     this._token.set(token);
-    this._mutation.reset();
+    this._mutationState.set(idle());
   }
 
   reload(): void {
@@ -40,7 +41,19 @@ export class InviteStore {
   /** The signed-in user becomes an editor. A member just gets the event. */
   async accept(): Promise<VyteEvent | undefined> {
     const token = this._token();
-    return token ? this._mutation.run(this._invitesRepository.accept(token)) : undefined;
+    if (!token) {
+      return undefined;
+    }
+
+    this._mutationState.set(loading());
+    try {
+      const event = await firstValueFrom(this._invitesRepository.accept(token));
+      this._mutationState.set(success());
+      return event;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
   /**
@@ -52,11 +65,17 @@ export class InviteStore {
     if (!token) {
       return undefined;
     }
-    // `onSuccess` cannot wait, and the page needs the signed-in user once this resolves.
-    const event = await this._mutation.run(this._invitesRepository.signUp(token, registration));
-    if (event) {
+
+    this._mutationState.set(loading());
+    try {
+      const event = await firstValueFrom(this._invitesRepository.signUp(token, registration));
+      // The page needs the signed-in user once this resolves.
       await this._auth.getMe();
+      this._mutationState.set(success());
+      return event;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
     }
-    return event;
   }
 }

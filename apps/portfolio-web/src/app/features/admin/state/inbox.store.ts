@@ -1,11 +1,10 @@
-import { computed, inject, linkedSignal, Service } from '@angular/core';
+import { computed, inject, linkedSignal, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ContactRepository } from '@api/contact/contact.repository';
-import { AsyncState, asyncState } from '@core/state/async-state';
-import { replaceById, withoutId } from '@core/state/list-updaters';
-import { mutation } from '@core/state/mutation';
-import { valueOr } from '@core/state/resource-value';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { AuthStore } from '@features/auth/public-api';
+import { firstValueFrom } from 'rxjs';
 import { ReceivedMessage } from '../model/admin';
 
 /**
@@ -24,9 +23,10 @@ export class InboxStore {
     defaultValue: [] as ReceivedMessage[],
   });
   private readonly _loadState = asyncState(this._messages);
-  private readonly _mutation = mutation();
+  private readonly _mutationState = signal<AsyncState>(idle());
 
-  readonly messages = valueOr(this._messages, []);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly messages = computed(() => (this._messages.hasValue() ? this._messages.value() : []));
   /** A reload of a loaded list stays `success`, so an open page does not flash its skeleton. */
   readonly messagesState = linkedSignal<AsyncState, AsyncState>({
     source: this._loadState,
@@ -39,7 +39,7 @@ export class InboxStore {
   readonly unreadCount = computed(() => this.unread().length);
 
   /** State of the most recent change or deletion of a message. */
-  readonly mutationState = this._mutation.state;
+  readonly mutationState = this._mutationState.asReadonly();
 
   reload(): void {
     this._messages.reload();
@@ -47,24 +47,41 @@ export class InboxStore {
 
   /** Drops the failure of an earlier write, e.g. when a page opens again. */
   resetMutations(): void {
-    this._mutation.reset();
+    this._mutationState.set(idle());
   }
 
-  setRead(id: string, read: boolean): Promise<ReceivedMessage | undefined> {
-    return this._mutation.run(this._contactRepository.setRead(id, read), (message) => {
-      this._patch(replaceById(message));
-    });
+  async setRead(id: string, read: boolean): Promise<ReceivedMessage | undefined> {
+    this._mutationState.set(loading());
+    try {
+      const message = await firstValueFrom(this._contactRepository.setRead(id, read));
+      this._patch((messages) =>
+        messages.map((existing) => (existing.id === id ? message : existing)),
+      );
+      this._mutationState.set(success());
+      return message;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 
-  deleteMessage(id: string): Promise<boolean> {
-    return this._mutation.succeeded(this._contactRepository.deleteMessage(id), () =>
-      this._patch(withoutId(id)),
-    );
+  async deleteMessage(id: string): Promise<boolean> {
+    this._mutationState.set(loading());
+    try {
+      await firstValueFrom(this._contactRepository.deleteMessage(id));
+      this._patch((messages) => messages.filter((existing) => existing.id !== id));
+      this._mutationState.set(success());
+      return true;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
   /**
-   * Like `patchResource()`, but also applies the change while the list reloads: the reload started
-   * before the write and would bring the old state back, `update` cancels it.
+   * Changes the loaded list, also while it reloads: the reload started before the write and would
+   * bring the old state back, `update` cancels it. Before the first load there is nothing to
+   * change, so the list loads instead.
    */
   private _patch(change: (messages: ReceivedMessage[]) => ReceivedMessage[]): void {
     const status = this._messages.status();

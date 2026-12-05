@@ -1,9 +1,8 @@
-import { inject, Service, signal } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { LegalRepository } from '@api/legal/legal.repository';
 import { I18nService } from '@core/i18n/i18n.service';
 import { asyncState } from '@core/state/async-state';
-import { valueOr } from '@core/state/resource-value';
 import { LegalPageName } from '../model/legal';
 
 /**
@@ -25,7 +24,8 @@ export class LegalStore {
     stream: ({ params }) => this._legalRepository.getHtml(params.name, params.language),
   });
 
-  readonly html = valueOr(this._content, '');
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly html = computed(() => (this._content.hasValue() ? this._content.value() : ''));
   readonly htmlState = asyncState(this._content);
 
   select(name: LegalPageName): void {

@@ -1,7 +1,8 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { GamesRepository } from '@api/games/games.repository';
-import { append } from '@core/state/list-updaters';
-import { mutation } from '@core/state/mutation';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom } from 'rxjs';
 import { Game, PLAYERS_MAX } from '../model/setup';
 import { RecentPlayers } from './recent-players';
 
@@ -16,7 +17,7 @@ export class SetupStore {
 
   private readonly _players = signal<string[]>([]);
   private readonly _remembered = signal<string[]>([]);
-  private readonly _mutation = mutation();
+  private readonly _mutationState = signal<AsyncState>(idle());
 
   /** In the order they throw. */
   readonly players = this._players.asReadonly();
@@ -29,7 +30,7 @@ export class SetupStore {
       .slice(0, RECENT_SHOWN),
   );
   /** State of starting the game. */
-  readonly mutationState = this._mutation.state;
+  readonly mutationState = this._mutationState.asReadonly();
 
   /** Reads the remembered names. Only in the browser, so the server render stays the same. */
   loadRecent(): void {
@@ -47,7 +48,7 @@ export class SetupStore {
     if (!trimmed || this.hasPlayer(trimmed) || this.isFull()) {
       return;
     }
-    this._players.update(append(trimmed));
+    this._players.update((players) => [...players, trimmed]);
   }
 
   removePlayer(index: number): void {
@@ -68,10 +69,18 @@ export class SetupStore {
   }
 
   /** Starts the game and remembers the names. Resolves with `undefined` when it failed. */
-  start(doubleOut: boolean): Promise<Game | undefined> {
+  async start(doubleOut: boolean): Promise<Game | undefined> {
     const names = this._players();
-    return this._mutation.run(this._gamesRepository.create({ names, doubleOut }), () =>
-      this._recentPlayers.remember(names),
-    );
+
+    this._mutationState.set(loading());
+    try {
+      const game = await firstValueFrom(this._gamesRepository.create({ names, doubleOut }));
+      this._recentPlayers.remember(names);
+      this._mutationState.set(success());
+      return game;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 }

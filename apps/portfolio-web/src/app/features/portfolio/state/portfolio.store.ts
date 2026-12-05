@@ -1,9 +1,8 @@
 import { computed, inject, Injector, Service, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable } from '@angular/core/rxjs-interop';
 import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
 import { asyncState, success } from '@core/state/async-state';
-import { valueOr } from '@core/state/resource-value';
-import { settled } from '@core/state/settled';
+import { filter, firstValueFrom } from 'rxjs';
 
 /**
  * The content of the start page. Provided in the feature routes, which outlive the page, so the
@@ -22,7 +21,10 @@ export class PortfolioStore {
   });
   private readonly _contentState = asyncState(this._content);
 
-  private readonly _portfolio = valueOr(this._content, undefined);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  private readonly _portfolio = computed(() =>
+    this._content.hasValue() ? this._content.value() : undefined,
+  );
 
   readonly hero = computed(() => this._portfolio()?.hero);
   readonly about = computed(() => this._portfolio()?.about);
@@ -53,7 +55,12 @@ export class PortfolioStore {
     } else {
       this._requested.set(true);
     }
-    await settled(this._content, this._injector);
+    // Waits until the resource stops loading, whether it succeeded or failed.
+    await firstValueFrom(
+      toObservable(this._content.isLoading, { injector: this._injector }).pipe(
+        filter((isLoading) => !isLoading),
+      ),
+    );
   }
 
   reload(): void {

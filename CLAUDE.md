@@ -229,20 +229,20 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 - Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahme ist `AuthStore`, der app-weit lebt
 - Jeder asynchrone Vorgang wird als `AsyncState` (`{ loadingState, failure }`, `packages/shared/core/src/state/async-state.ts`) nach außen gegeben, `loadingState` ist `'idle' | 'loading' | 'success' | 'failure'`. Zustände nur über `idle()`, `loading()`, `success()`, `failed()` erzeugen
-- Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard mit `settled(resource, injector)` (`@core/state/settled`)
-- Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher die Daten über `valueOr(resource, fallback)` (`@core/state/resource-value`) herausgeben
-- Schreiben über Methoden, die den Vorgang durch `mutation().run(op, onSuccess)` (`packages/shared/core/src/state/mutation.ts`) schicken. `run()` setzt den `AsyncState` der Mutation, ruft `onSuccess` mit dem Ergebnis nur bei Erfolg und liefert bei einem Fehler `undefined`, statt zu werfen. Für Vorgänge ohne Ergebnis (Löschen) `succeeded(op, onSuccess)`, das `true`/`false` liefert, kein `map(() => true)`. Kein eigenes `try/catch` im Store
-- Ein Store hat im Normalfall eine `mutation()` und gibt deren `state` als `mutationState` heraus. Schreibvorgänge, die parallel laufen können, bekommen je eine eigene
-- Nach einem erfolgreichen Schreiben die geladene Liste über `patchResource()` (`packages/shared/core/src/state/patch-resource.ts`) lokal aktualisieren statt neu zu laden, mit den Updatern aus `@core/state/list-updaters` (`prepend`, `append`, `moveToTop`, `replaceById`, `updateById`, `withoutId`)
-- Keine State-Library: NgRx SignalStore wurde verglichen und bringt mit Resources keinen Gewinn (Begründung in `docs/frontend/state-management.md`)
-- Keine Store-Basisklasse. Gemeinsames Verhalten kommt als Funktion nach `packages/shared/core/src/state/`
+- Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard über eine Methode des Stores darauf, dass `isLoading` der Resource `false` wird (`PortfolioStore.loadPortfolio()` in portfolio-web)
+- Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher prüft jedes `computed` zuerst `hasValue()`
+- Schreiben in `async`-Methoden, ausgeschrieben: `loading()` setzen, Request mit `firstValueFrom`, Daten ändern, `success()`, im `catch` `failed(toFailure(error))`. Bei einem Fehler `undefined` bzw. `false` zurückgeben, nie werfen. Mehrere Schreibvorgänge mit gleicher Nachbearbeitung teilen sich eine private Methode im Store, keine Helfer in `core`
+- Ein Store hat im Normalfall ein Signal `_mutationState` und gibt es als `mutationState` heraus. Schreibvorgänge, die parallel laufen können, bekommen je ein eigenes (`imageMutationState`)
+- Nach einem erfolgreichen Schreiben die geladene Resource über `update()`/`set()` ändern statt neu zu laden, sonst zeigt `app-async-content` kurz das Skeleton
+- Keine State-Library und keine Store-Helfer: NgRx SignalStore und eigene Helfer (`mutation()`, `valueOr()`) wurden verglichen, ausgeschriebene Stores lesen sich besser (Begründung in `docs/frontend/state-management.md`)
+- Keine Store-Basisklasse
 
 ### Benennung
 
 - Repository: `getAll`, `getById`, `getBy<Key>`, `get<Resource>` ohne Schlüssel, `create`, `update`, `set<Feld>` für ein Feld, `delete`, `<thing>Url` für URLs ohne Request, sonst das Verb der Domäne (`signIn`, `handOver`). Die Hauptressource bekommt das nackte Verb, eine Unterressource ihr Nomen (`deleteMember`, `uploadImages`)
 - Store übernimmt die Verben des Repositorys. `delete` heißt immer Request, `remove`/`add`/`move` nur lokaler Zustand. `save` für Anlegen-oder-Ändern
 - Store liest: `select(key)` setzt die Params der Detail-Resource, `load<Thing>()` startet eine lazy Resource, `reload()` bzw. `reload<Thing>()` bei mehreren Resources, `resetMutations()` verwirft alte Fehler
-- Signals: Daten als Nomen (`notes`, `note`), Lesezustand `<daten>State` (`notesState`), Schreibzustand `mutationState` bzw. `<scope>MutationState`, Booleans `is…`/`has…`/`can…`, Zahlen `<thing>Count`. Private Resources heißen wie ihre Daten (`_notes`), Mutations wie ihr Zustand (`_imageMutation`)
+- Signals: Daten als Nomen (`notes`, `note`), Lesezustand `<daten>State` (`notesState`), Schreibzustand `mutationState` bzw. `<scope>MutationState`, Booleans `is…`/`has…`/`can…`, Zahlen `<thing>Count`. Private Resources heißen wie ihre Daten (`_notes`), Schreibzustände wie das öffentliche Signal mit `_` (`_imageMutationState`)
 - Details und Tabellen in `docs/frontend/state-management.md#naming` und `docs/frontend/api-and-config.md#naming`
 
 ## State Management

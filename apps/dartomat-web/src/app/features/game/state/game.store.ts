@@ -1,10 +1,9 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { GamesRepository } from '@api/games/games.repository';
-import { asyncState } from '@core/state/async-state';
-import { mutation } from '@core/state/mutation';
-import { valueOr } from '@core/state/resource-value';
-import { Observable } from 'rxjs';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom, Observable } from 'rxjs';
 import { DartThrow, Game, Player } from '../model/game';
 
 export interface Standing extends Player {
@@ -23,9 +22,10 @@ export class GameStore {
     stream: ({ params: id }) => this._gamesRepository.getById(id),
   });
   // Darts follow each other, so one write at a time is enough.
-  private readonly _mutation = mutation();
+  private readonly _mutationState = signal<AsyncState>(idle());
 
-  readonly game = valueOr(this._game, undefined);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly game = computed(() => (this._game.hasValue() ? this._game.value() : undefined));
   readonly gameState = asyncState(this._game);
   /** The API does not know the game, or the id in the link is not one at all. */
   readonly isNotFound = computed(() => {
@@ -34,9 +34,9 @@ export class GameStore {
   });
 
   /** State of the most recent dart, undo or change. */
-  readonly mutationState = this._mutation.state;
+  readonly mutationState = this._mutationState.asReadonly();
   /** A write is on its way; further taps wait for it. */
-  readonly isBusy = computed(() => this._mutation.state().loadingState === 'loading');
+  readonly isBusy = computed(() => this._mutationState().loadingState === 'loading');
 
   readonly isFinished = computed(() => this.game()?.status === 'finished');
   readonly currentPlayer = computed(() => {
@@ -61,7 +61,7 @@ export class GameStore {
 
   select(id: string): void {
     this._id.set(id);
-    this._mutation.reset();
+    this._mutationState.set(idle());
   }
 
   reload(): void {
@@ -91,6 +91,16 @@ export class GameStore {
     if (!id || this.isBusy()) {
       return undefined;
     }
-    return this._mutation.run(operation(id), (game) => this._game.set(game));
+
+    this._mutationState.set(loading());
+    try {
+      const game = await firstValueFrom(operation(id));
+      this._game.set(game);
+      this._mutationState.set(success());
+      return game;
+    } catch (error) {
+      this._mutationState.set(failed(toFailure(error)));
+      return undefined;
+    }
   }
 }

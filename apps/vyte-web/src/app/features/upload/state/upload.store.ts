@@ -3,14 +3,11 @@ import { computed, DestroyRef, inject, PLATFORM_ID, Service, signal } from '@ang
 import { rxResource } from '@angular/core/rxjs-interop';
 import { UploadsRepository } from '@api/upload/uploads.repository';
 import { Failure } from '@core/failure/failure';
-import { asyncState } from '@core/state/async-state';
-import { append } from '@core/state/list-updaters';
-import { mutation } from '@core/state/mutation';
-import { patchResource } from '@core/state/patch-resource';
-import { valueOr } from '@core/state/resource-value';
-import { switchMap } from 'rxjs';
+import { toFailure } from '@core/failure/to-failure';
+import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { firstValueFrom, switchMap } from 'rxjs';
 import { PickedPhotos, pickPhotos } from '../model/pick-photos';
-import { PHOTO_TYPES, Upload, UploadLink } from '../model/upload';
+import { PHOTO_TYPES, UploadLink } from '../model/upload';
 
 /** A chosen photo on its way up. Once it is through it leaves the queue and joins the photos. */
 export interface QueuedPhoto {
@@ -56,10 +53,11 @@ export class UploadStore {
    */
   private readonly _batch = signal({ total: 0, done: 0 });
 
-  private readonly _uploadMutation = mutation();
-  private readonly _deleteMutation = mutation();
+  // The uploads report their failures in the queue, one per photo.
+  private readonly _deleteMutationState = signal<AsyncState>(idle());
 
-  readonly upload = valueOr(this._upload, undefined);
+  // `value()` of a failed resource throws, so every read checks `hasValue()` first.
+  readonly upload = computed(() => (this._upload.hasValue() ? this._upload.value() : undefined));
   readonly uploadState = asyncState(this._upload);
   readonly queue = this._queue.asReadonly();
   readonly batch = this._batch.asReadonly();
@@ -67,7 +65,7 @@ export class UploadStore {
     () => this._queue().filter((item) => item.state === 'failed').length,
   );
   /** State of the most recent deletion of an own photo. */
-  readonly deleteMutationState = this._deleteMutation.state;
+  readonly deleteMutationState = this._deleteMutationState.asReadonly();
 
   /** Photos that may still be chosen: what the backend allows minus what is queued. */
   readonly freeCount = computed(() => {
@@ -85,7 +83,7 @@ export class UploadStore {
 
   select(link: UploadLink): void {
     this._link.set(link);
-    this._deleteMutation.reset();
+    this._deleteMutationState.set(idle());
   }
 
   reload(): void {
@@ -114,7 +112,7 @@ export class UploadStore {
         preview: URL.createObjectURL(file),
         state: 'waiting',
       }));
-      this._queue.update(append(...items));
+      this._queue.update((queue) => [...queue, ...items]);
       this._batch.update((batch) => ({ ...batch, total: batch.total + items.length }));
       void this._process(name);
     }
@@ -140,12 +138,20 @@ export class UploadStore {
   /** Takes back an own photo. Possible outside the upload window too. */
   async deletePhoto(photoId: string): Promise<boolean> {
     const link = this._link();
-    return link
-      ? this._deleteMutation.succeeded(
-          this._uploadsRepository.deletePhoto(link, photoId),
-          (upload) => this._setUpload(upload),
-        )
-      : false;
+    if (!link) {
+      return false;
+    }
+
+    this._deleteMutationState.set(loading());
+    try {
+      const upload = await firstValueFrom(this._uploadsRepository.deletePhoto(link, photoId));
+      this._upload.set(upload);
+      this._deleteMutationState.set(success());
+      return true;
+    } catch (error) {
+      this._deleteMutationState.set(failed(toFailure(error)));
+      return false;
+    }
   }
 
   /** Uploads the waiting photos one at a time, so a slow phone connection is not split up. */
@@ -159,16 +165,15 @@ export class UploadStore {
     while (next) {
       const item = next;
       this._setState(item.id, 'uploading');
-      const upload = await this._uploadMutation.run(
-        this._uploadsRepository.upload(link, item.file, name),
-      );
-      if (upload) {
+      try {
+        const upload = await firstValueFrom(this._uploadsRepository.upload(link, item.file, name));
         URL.revokeObjectURL(item.preview);
         this._queue.update((queue) => queue.filter((queued) => queued.id !== item.id));
         this._batch.update((batch) => ({ ...batch, done: batch.done + 1 }));
-        this._setUpload(upload);
-      } else {
-        this._setState(item.id, 'failed', this._uploadMutation.state().failure);
+        // Every answer holds the photos and the number left, it replaces the old.
+        this._upload.set(upload);
+      } catch (error) {
+        this._setState(item.id, 'failed', toFailure(error));
       }
       next = this._queue().find((queued) => queued.state === 'waiting');
     }
@@ -179,10 +184,5 @@ export class UploadStore {
     this._queue.update((queue) =>
       queue.map((item) => (item.id === id ? { ...item, state, failure } : item)),
     );
-  }
-
-  /** Every answer of the backend holds the photos and the number left, it replaces the old. */
-  private _setUpload(upload: Upload): void {
-    patchResource(this._upload, () => upload);
   }
 }
