@@ -12,6 +12,8 @@ export default defineConfig(() => ({
   test: {
     name: 'ui',
     watch: false,
+    // axe walks the whole DOM, which can pass the 5s default on a loaded CI runner
+    testTimeout: 15_000,
     globals: true,
     environment: 'jsdom',
     include: ['src/**/*.spec.ts'],

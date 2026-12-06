@@ -20,6 +20,11 @@
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
     },
+    "test": {
+      "options": {
+        "args": ["--run"]
+      }
+    },
     "lint": {
       "inputs": [
         "default",
