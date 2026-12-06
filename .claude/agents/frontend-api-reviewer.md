@@ -1,6 +1,6 @@
 ---
 name: frontend-api-reviewer
-description: Reviews the API layer of an Angular app (apps/*/src/api) against the conventions of this workspace: type-only DTO re-exports, mappers in both directions, repositories that return models, encoded ids and tokens, one spec per repository. Use after a repository or mapper is written, before committing. Read-only, returns findings.
+description: Reviews the API layer of an Angular app (apps/*/src/api) against the conventions of this workspace: type-only DTO re-exports, mappers in both directions, API classes that return models, encoded ids and tokens, one spec per API class. Use after an API class or mapper is written, before committing. Read-only, returns findings.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -12,7 +12,7 @@ This is the frontend counterpart of `api-reviewer`, which covers the Express sid
 ## Sources
 
 - `docs/frontend/api-and-config.md`, in full: the layer, the file set, the checklist "Adding an API resource", the base URL and the envelope
-- `docs/frontend/auth.md` for the session and the auth repository
+- `docs/frontend/auth.md` for the session and the auth API class
 - `CLAUDE.md`, section "Architektur" and its API and runtime config part
 - `apps/angular-base/src/api/notes` as the reference resource, `apps/angular-base/src/api/dto-mapper.ts` for the base class
 - The contracts of the API under `packages/*/contracts/src` for the wire format
@@ -27,11 +27,11 @@ What the caller names: an app, a resource folder or a diff. Without one, review 
 - **DTO files**: `<x>.dto.ts` contains only `export type` re-exports from the contracts (Zod stays out of the bundle). Limits come from the `*-limits` files as values, through the model file
 - **Models**: `<x>.ts` holds the app's types: dates as `Date`, `null` where the wire has `null`. Image, photo and download addresses are built from the runtime config (`AppConfigService.apiBaseUrl`) and are part of the model
 - **Mappers**: extend `DtoMapper`, implement `toModel` and `toDto`. Dates converted both ways. A round trip spec exists
-- **Repositories**: `@Service()`, inject `AppConfigService`, build URLs in a getter from `apiBaseUrl`. Every id and token in a path goes through `encodeURIComponent`. Responses are unwrapped and mapped, so no DTO leaves the repository. No error handling of its own (the `failureInterceptor` does it), except where the doc names an exception (`getMe` maps 401 to `undefined`)
+- **API classes**: `@Service()`, inject `AppConfigService`, build URLs in a getter from `apiBaseUrl`. Every id and token in a path goes through `encodeURIComponent`. Responses are unwrapped and mapped, so no DTO leaves the API class. No error handling of its own (the `failureInterceptor` does it), except where the doc names an exception (`getMe` maps 401 to `undefined`)
 - **Void responses**: 204 responses are typed `void` or mapped with `map(() => undefined)`
 - **Multipart**: files go as `FormData` with the field names the API expects (`images`, `photo`, `name`). Empty optional fields are left out, not sent as empty strings
-- **Specs**: each repository has a spec with `HttpTestingController`, `afterEach(verify)`, the method, the URL with encoded id, the body and the mapped answer. Each mapper has a round trip spec
-- **Naming**: files `<entity>.dto.ts`, `<entity>.ts`, `<entity>-dto.mapper.ts`, `<plural>.repository.ts`. Private members start with `_`
+- **Specs**: each API class has a spec with `HttpTestingController`, `afterEach(verify)`, the method, the URL with encoded id, the body and the mapped answer. Each mapper has a round trip spec
+- **Naming**: files `<entity>.dto.ts`, `<entity>.ts`, `<entity>-dto.mapper.ts`, `<plural>.api.ts`. Private members start with `_`
 
 ## Output
 

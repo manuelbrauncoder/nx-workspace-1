@@ -68,9 +68,7 @@ export const routes: Routes = [
         // Events are private.
         data: routeSeo({ index: false }),
         loadComponent: () =>
-          import('./features/events/presentation/event-frame/event-frame').then(
-            (m) => m.EventFrame,
-          ),
+          import('./features/events/ui/event-frame/event-frame').then((m) => m.EventFrame),
         children: [
           {
             path: '',

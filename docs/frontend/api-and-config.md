@@ -6,12 +6,12 @@ How the app talks to a backend: the API layer in `apps/angular-base/src/api`, an
 
 `apps/angular-base/src/api` stands on its own. It knows `core`, but no feature, and it is the only place in the project that makes HTTP calls. Each backend resource gets a folder with four parts:
 
-| File                  | Role                                                     |
-| --------------------- | -------------------------------------------------------- |
-| `note.dto.ts`         | DTO: the wire format, types from `@contracts/notes`      |
-| `note.ts`             | Model: what the app works with                           |
-| `note-dto.mapper.ts`  | Mapper: translates between the two, in both directions   |
-| `notes.repository.ts` | Repository: the HTTP calls. Hands out models, never DTOs |
+| File                 | Role                                                    |
+| -------------------- | ------------------------------------------------------- |
+| `note.dto.ts`        | DTO: the wire format, types from `@contracts/notes`     |
+| `note.ts`            | Model: what the app works with                          |
+| `note-dto.mapper.ts` | Mapper: translates between the two, in both directions  |
+| `notes.api.ts`       | API class: the HTTP calls. Hands out models, never DTOs |
 
 ### DTO and model
 
@@ -118,15 +118,15 @@ export class NoteDtoMapper extends DtoMapper<NoteDto, Note> {
 
 Additional shapes such as the draft or the images get their own method on the same mapper.
 
-### Repository
+### API class
 
-The repository builds its URL from the runtime config, unwraps the envelope of the response and maps it before it leaves the layer:
+The API class builds its URL from the runtime config, unwraps the envelope of the response and maps it before it leaves the layer:
 
-[apps/angular-base/src/api/notes/notes.repository.ts](../../apps/angular-base/src/api/notes/notes.repository.ts)
+[apps/angular-base/src/api/notes/notes.api.ts](../../apps/angular-base/src/api/notes/notes.api.ts)
 
 ```ts
 @Service()
-export class NotesRepository {
+export class NotesApi {
   private readonly _http = inject(HttpClient);
   private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(NoteDtoMapper);
@@ -164,15 +164,34 @@ Files go to the backend as multipart form data. A note with images is therefore 
 
 The backend describes itself at `/docs/openapi.json`.
 
-Repositories return observables and do no error handling. Failed requests are already a `Failure` when they arrive, see [Error handling](error-handling.md).
+API classes return observables and do no error handling. Failed requests are already a `Failure` when they arrive, see [Error handling](error-handling.md).
+
+### Naming
+
+One name per HTTP operation, in every API class:
+
+| Request                          | Name                   | Example                                  |
+| -------------------------------- | ---------------------- | ---------------------------------------- |
+| `GET` a list                     | `getAll(…)`            | `NotesApi.getAll()`                      |
+| `GET` one by id                  | `getById(id)`          | `NotesApi.getById(id)`                   |
+| `GET` one by another key         | `getBy<Key>(key)`      | `AccountInvitesApi.getByToken(token)`    |
+| `GET` one without a key          | `get<Resource>()`      | `AuthApi.getMe()`                        |
+| `POST`                           | `create(…)`            | `NotesApi.create(draft)`                 |
+| `PATCH`/`PUT` of the whole thing | `update(id, …)`        | `NotesApi.update(id, draft)`             |
+| `PATCH` of one field             | `set<Field>(…)`        | `UsersApi.setRole(id, role)`             |
+| `DELETE`                         | `delete(id)`           | `NotesApi.delete(id)`                    |
+| A URL without a request          | `<thing>Url(…)`        | `GuestsApi.exportUrl(eventId, language)` |
+| Anything else                    | the verb of the domain | `signIn()`, `handOver()`, `renewToken()` |
+
+The main resource of an API class gets the bare verb. A sub-resource adds its noun: `getMembers()`, `deleteMember()`, `uploadImages()`, `deleteImage()`. The store uses the same verbs, see [State management](state-management.md#naming).
 
 ### Adding an API resource
 
-1. Create `apps/angular-base/src/api/<resource>/` with the DTO, the model, a mapper extending `DtoMapper` and the repository. For an endpoint of an API app of the workspace, define the schemas in `packages/contracts` and re-export their types as the DTO
+1. Create `apps/angular-base/src/api/<resource>/` with the DTO, the model, a mapper extending `DtoMapper` and the API class. For an endpoint of an API app of the workspace, define the schemas in `packages/contracts` and re-export their types as the DTO
 2. Read the base URL from `AppConfigService.apiBaseUrl`, never hard-code it
-3. Return models from every repository method
-4. Add specs for the mapper and the repository, following [note-dto.mapper.spec.ts](../../apps/angular-base/src/api/notes/note-dto.mapper.spec.ts) and [notes.repository.spec.ts](../../apps/angular-base/src/api/notes/notes.repository.spec.ts)
-5. Consume the repository from the use case of a feature. Features reach the API layer only through their `domain` folder, see [Architecture](architecture.md#domain)
+3. Return models from every API class method
+4. Add specs for the mapper and the API class, following [note-dto.mapper.spec.ts](../../apps/angular-base/src/api/notes/note-dto.mapper.spec.ts) and [notes.api.spec.ts](../../apps/angular-base/src/api/notes/notes.api.spec.ts)
+5. Inject the API class into the store of a feature. Only `state` and `model` of a feature reach the API layer, `model` for types and constants only, see [Architecture](architecture.md#state)
 
 ## Runtime config
 

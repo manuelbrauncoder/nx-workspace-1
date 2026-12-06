@@ -1,6 +1,6 @@
 ---
 name: frontend-test-writer
-description: Writes and runs Vitest specs for components, stores, mappers and repositories of an Angular app in the style of this workspace, including the accessibility check. Use when a frontend feature is written and needs tests, or when a review found missing cases. Writes only spec files; reports bugs instead of fixing them.
+description: Writes and runs Vitest specs for components, stores, mappers and API classes of an Angular app in the style of this workspace, including the accessibility check. Use when a frontend feature is written and needs tests, or when a review found missing cases. Writes only spec files; reports bugs instead of fixing them.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
@@ -11,8 +11,8 @@ This is the frontend counterpart of `api-test-writer`.
 
 ## Patterns to follow
 
-- Repositories and mappers: `apps/angular-base/src/api/notes/notes.repository.spec.ts` and `note-dto.mapper.spec.ts`
-- Stores and use cases: `apps/angular-base/src/app/features/notes/` (the `*.store.spec.ts` and `*.usecase.spec.ts` beside them)
+- API classes and mappers: `apps/angular-base/src/api/notes/notes.api.spec.ts` and `note-dto.mapper.spec.ts`
+- Stores: `apps/angular-base/src/app/features/notes/state/notes.store.spec.ts` (mocks `NotesApi`); pure functions in `model/`: `apps/vyte-web/src/app/features/guests/model/guest-list.spec.ts`
 - Components and layout: `apps/vyte-web/src/app/layout/app-shell/app-shell.spec.ts` (router harness, mocked `AuthStore`)
 - Components with i18n: load the scope before rendering with `await loadI18nScopes(<scope>)` (`@core/i18n/testing/provide-i18n-testing`), as `home.spec.ts` does
 - Accessibility: `await expect(element).toBeAccessible()` (the matcher is registered in the project's `src/test-setup.ts`, the helper is `packages/shared/ui/src/testing/accessibility.ts`). Add one such test per component that renders a page or a form

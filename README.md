@@ -6,7 +6,7 @@ Everything needed to run it locally is on this page. Architecture, apps, libs an
 
 ## Highlights
 
-- **Architecture enforced by lint**: Nx tags keep the products apart from each other and browser code apart from server code. Inside an app every feature is layered `presentation → application → domain → api`, and ESLint rejects an import against that direction. See [Workspace](docs/workspace.md) and [Frontend architecture](docs/frontend/architecture.md)
+- **Architecture enforced by lint**: Nx tags keep the products apart from each other and browser code apart from server code. Inside an app every feature is layered `ui → state → model → api`, and ESLint rejects an import against that direction. See [Workspace](docs/workspace.md) and [Frontend architecture](docs/frontend/architecture.md)
 - **One wire format**: Zod schemas in `packages/contracts` validate every request in the APIs, the Angular apps import only their types. A test per API fails when a route and its OpenAPI entry drift apart
 - **Current Angular**: standalone components without zone.js, signals for all state, Signal Forms with own form controls, SSR with a runtime config instead of build-time environments, German and English at runtime
 - **Accessible by default**: WCAG 2.2 AA is a requirement, 44 px touch targets, and 67 component specs run axe through `toBeAccessible()`

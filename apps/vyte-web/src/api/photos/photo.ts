@@ -1,7 +1,7 @@
 /** How a photo came in: through the place card of a guest, or through the photo stand. */
 export type PhotoSource = 'guest' | 'stand';
 
-/** A photo of an event as its hosts see it. Its address comes from `PhotosRepository.photoUrl()`. */
+/** A photo of an event as its hosts see it. Its address comes from `PhotosApi.photoUrl()`. */
 export interface Photo {
   id: string;
   source: PhotoSource;

@@ -4,7 +4,7 @@ import angularConfig from '../../eslint.angular.mjs';
 import baseConfig from '../../eslint.config.mjs';
 
 /**
- * Architecture boundaries inside the app: presentation -> application -> domain -> api. The
+ * Architecture boundaries inside the app: ui -> state -> model -> api. The
  * boundaries between the app and the shared libs, and the ban on the UI libraries outside of
  * `ui`, are set through Nx tags in the root `eslint.config.mjs`.
  * A later block replaces the rule of an earlier one, so each block lists every restriction
@@ -25,13 +25,13 @@ const LAYOUT = {
 };
 const API_LAYER = {
   regex: '^@api/',
-  message: 'Only the domain layer of a feature may import from the API layer.',
+  message: 'Only state and model of a feature may import from the API layer.',
 };
 // The wire format of the API is known to the API layer only, the rest of the app uses models.
 const CONTRACTS = {
   regex: '^@(portfolio/)?contracts/',
   message:
-    'Only the API layer may import from @contracts and @portfolio/contracts. Use the models of the domain instead.',
+    'Only the API layer may import from @contracts and @portfolio/contracts. Use the models of the feature instead.',
 };
 // The translation library stays behind `core/i18n`, so swapping it stays local as well.
 const I18N_LIBRARY = {
@@ -69,30 +69,38 @@ export default defineConfig([
     [CROSS_FEATURE, API_LAYER, CONTRACTS, I18N_LIBRARY],
   ),
   restrictImports(
-    ['src/app/features/*/presentation/**/*.ts'],
+    ['src/app/features/*/ui/**/*.ts'],
     [CROSS_FEATURE, API_LAYER, CONTRACTS, I18N_LIBRARY],
   ),
+  // A component spec renders the real store and mocks the API class behind it.
+  restrictImports(['src/app/features/*/ui/**/*.spec.ts'], [CROSS_FEATURE, CONTRACTS, I18N_LIBRARY]),
+  // Stores call the API classes of the API layer directly.
   restrictImports(
-    ['src/app/features/*/application/**/*.ts'],
+    ['src/app/features/*/state/**/*.ts'],
     [
       CROSS_FEATURE,
-      API_LAYER,
       CONTRACTS,
       I18N_LIBRARY,
-      { regex: '(^|/)presentation/', message: 'application must not depend on presentation.' },
+      { regex: '(^|/)ui/', message: 'state must not depend on ui.' },
     ],
   ),
+  // `model` holds the types of the feature and pure functions on them, so it uses the API layer for
+  // types and constants only.
   restrictImports(
-    ['src/app/features/*/domain/**/*.ts'],
+    ['src/app/features/*/model/**/*.ts'],
     [
       CROSS_FEATURE,
       CONTRACTS,
       I18N_LIBRARY,
       {
-        regex: '(^|/)(application|presentation)/',
-        message: 'domain must not depend on application or presentation.',
+        regex: '(^|/)(state|ui)/',
+        message: 'model must not depend on state or ui.',
       },
-      { regex: '^@angular/common/http', message: 'domain must stay free of HTTP concerns.' },
+      {
+        regex: '^@api/.*\\.api$',
+        message: 'model holds types and pure functions. Stores call the API classes.',
+      },
+      { regex: '^@angular/common/http', message: 'model must stay free of HTTP concerns.' },
     ],
   ),
 ]);

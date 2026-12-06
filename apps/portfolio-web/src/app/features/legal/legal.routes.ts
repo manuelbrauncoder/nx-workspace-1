@@ -1,18 +1,17 @@
 import { Routes } from '@angular/router';
 import { loadI18nScope } from '@core/i18n/i18n-scope';
 import { routeSeo } from '@core/seo/route-seo';
-import { LegalStore } from './application/legal.store';
-import { LegalPageName } from './domain/legal';
-import { LegalUseCase } from './domain/legal.usecase';
-import { legalPageI18n } from './presentation/legal-page/legal-page.i18n';
+import { LegalPageName } from './model/legal';
+import { LegalStore } from './state/legal.store';
+import { legalPageI18n } from './ui/legal-page/legal-page.i18n';
 
-const loadLegalPage = () => import('./presentation/legal-page/legal-page').then((m) => m.LegalPage);
+const loadLegalPage = () => import('./ui/legal-page/legal-page').then((m) => m.LegalPage);
 
 export const legalRoutes: Routes = [
   {
     path: '',
-    // They live as long as the feature. The use case is its only way to the API layer.
-    providers: [LegalUseCase, LegalStore],
+    // The stores live as long as the feature.
+    providers: [LegalStore],
     // Reachable through the footer, but of no use in a search result. Applies to every child.
     data: routeSeo({ index: false }),
     canActivate: [loadI18nScope(legalPageI18n)],

@@ -16,7 +16,7 @@ export interface UpcomingSaveTheDate {
   note: string | null;
   /**
    * Size of the cover in pixels, `null` when the event has no image. Its address comes from
-   * `SaveTheDateRepository.coverUrl()`.
+   * `SaveTheDateApi.coverUrl()`.
    */
   cover: { width: number; height: number } | null;
 }

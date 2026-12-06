@@ -72,7 +72,7 @@ The text is a suggestion, not legal advice. Edit the privacy policy in `/admin/l
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | [packages/portfolio/contracts/src/analytics.ts](../../packages/portfolio/contracts/src/analytics.ts)  | Request and response schemas, the formats in `analytics-limits.ts`     |
 | [apps/portfolio-api/src/features/analytics/](../../apps/portfolio-api/src/features/analytics)         | Table, service (counting, bots, device, summary), GeoIP lookup, routes |
-| [apps/portfolio-web/src/api/analytics/](../../apps/portfolio-web/src/api/analytics)                   | Repository and mappers                                                 |
+| [apps/portfolio-web/src/api/analytics/](../../apps/portfolio-web/src/api/analytics)                   | API classes and mappers                                                |
 | [apps/portfolio-web/src/app/features/analytics/](../../apps/portfolio-web/src/app/features/analytics) | `PageViewTracker`, `DeviceOptOut`, the page `/admin/analytics`         |
 
-`AnalyticsUseCase` and `PageViewTracker` are app-wide (`@Service()`): the tracker reports views of every page. `provideAnalytics()` in `app.config.ts` starts it in the browser. The public API of the feature exports only `provideAnalytics()` and `countPageViews()`, the page is loaded through `analytics.routes.ts` below `/admin`.
+`PageViewTracker` is app-wide (`@Service()`) and talks to `AnalyticsApi` directly: the tracker reports views of every page. `provideAnalytics()` in `app.config.ts` starts it in the browser. The public API of the feature exports only `provideAnalytics()` and `countPageViews()`, the page is loaded through `analytics.routes.ts` below `/admin`.

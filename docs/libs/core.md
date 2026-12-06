@@ -20,7 +20,7 @@ App-wide infrastructure every Angular app builds on. Knows neither apps nor `ui`
 | `layout/`     | `shellLayout()`: how the app shell frames a page                                | [Frontend architecture](../frontend/architecture.md#app-shell)      |
 | `log/`        | `AppLog`, `AppErrorHandler`, the developer greeting                             | [Logging](../frontend/logging.md)                                   |
 | `seo/`        | `SeoService`, `routeSeo()`, `injectPageSeo()`, `PageSeoImage`                   | [SEO](../frontend/seo.md)                                           |
-| `state/`      | `AsyncState`, `mutation()`, `patchResource()`, `settled()`                      | [State management](../frontend/state-management.md)                 |
+| `state/`      | `AsyncState`, `asyncState()`                                                    | [State management](../frontend/state-management.md)                 |
 | `theme/`      | `ThemeService` for light and dark mode                                          | [Styling](../frontend/styling.md)                                   |
 | `testing/`    | `setupTestEnvironment()` for the `test-setup.ts` of every Angular project       | [Workspace](../workspace.md#conventions)                            |
 | `app-name.ts` | The token `APP_NAME`, set by every app                                          | [Frontend architecture](../frontend/architecture.md#app-wide-setup) |

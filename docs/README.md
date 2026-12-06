@@ -48,8 +48,8 @@ How the Angular apps are built. The examples come from `angular-base`.
 | Page                                                 | What it covers                                                             |
 | ---------------------------------------------------- | -------------------------------------------------------------------------- |
 | [Architecture](frontend/architecture.md)             | Layers, folder map, import rules, the `notes` reference feature, app shell |
-| [API and runtime config](frontend/api-and-config.md) | DTOs, models, mappers, repositories, `app-config.json`                     |
-| [State management](frontend/state-management.md)     | Feature stores, `AsyncState`, `mutation()`, `patchResource()`, `settled()` |
+| [API and runtime config](frontend/api-and-config.md) | DTOs, models, mappers, API classes, `app-config.json`                      |
+| [State management](frontend/state-management.md)     | Feature stores, `AsyncState`, reading and writing                          |
 | [Error handling](frontend/error-handling.md)         | `Failure`, the HTTP interceptor, how failures reach the user               |
 | [Authentication](frontend/auth.md)                   | Session cookie, `AuthStore`, guards, sign-in and sign-up, server rendering |
 | [Forms](frontend/forms.md)                           | Signal Forms and the `app-form-*` controls                                 |
@@ -97,6 +97,6 @@ Event planning with a guest list and a personal link per guest. API and web app 
 
 ## Conventions in these docs
 
-- Code samples are taken from the repository. The link above a sample points to the file it comes from.
+- Code samples are taken from the API class. The link above a sample points to the file it comes from.
 - The UI is translated, German is the default language. Samples that explain something else show German texts inline to stay short, in the code they are translation keys. Code, comments and log messages are English.
 - When a doc and the code disagree, the code is right. Please fix the doc in the same change.

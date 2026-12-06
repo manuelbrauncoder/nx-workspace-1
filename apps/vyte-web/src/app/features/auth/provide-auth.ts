@@ -1,6 +1,6 @@
 import { EnvironmentProviders, inject, provideAppInitializer } from '@angular/core';
 import { AppConfigService } from '@core/config/app-config';
-import { AuthStore } from './application/auth.store';
+import { AuthStore } from './state/auth.store';
 
 /**
  * Finds out who is signed in before the app starts, so guards and the header know it on the

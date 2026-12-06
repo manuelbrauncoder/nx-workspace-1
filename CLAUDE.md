@@ -78,7 +78,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 ## Architektur
 
-Nx-Workspace mit zwei Seiten: Angular-Apps (`apps/angular-base`, Libs in `packages/shared/`) und API-Apps (`apps/express-api-base`, Libs in `packages/server/`, siehe Abschnitt „API-Apps“). Beide teilen das Wire-Format über `packages/contracts`. Das Portfolio (`apps/portfolio-web`, `apps/portfolio-api`, `packages/portfolio/contracts`), Dartomat (`apps/dartomat-web`, `apps/dartomat-api`, `packages/dartomat/contracts`) und Vyte (`apps/vyte-web`, `apps/vyte-api`, `packages/vyte/contracts`) sind genauso gebaut, Details in `docs/apps/`, `docs/portfolio/` und `docs/vyte/`. Tasks laufen immer über Nx (`pnpm nx …`). Innerhalb einer App feature-basierte Clean Architecture, Abhängigkeiten zeigen nur in eine Richtung: `presentation → application → domain → api`.
+Nx-Workspace mit zwei Seiten: Angular-Apps (`apps/angular-base`, Libs in `packages/shared/`) und API-Apps (`apps/express-api-base`, Libs in `packages/server/`, siehe Abschnitt „API-Apps“). Beide teilen das Wire-Format über `packages/contracts`. Das Portfolio (`apps/portfolio-web`, `apps/portfolio-api`, `packages/portfolio/contracts`), Dartomat (`apps/dartomat-web`, `apps/dartomat-api`, `packages/dartomat/contracts`) und Vyte (`apps/vyte-web`, `apps/vyte-api`, `packages/vyte/contracts`) sind genauso gebaut, Details in `docs/apps/`, `docs/portfolio/` und `docs/vyte/`. Tasks laufen immer über Nx (`pnpm nx …`). Innerhalb einer App eine feature-basierte Schichtenarchitektur, Abhängigkeiten zeigen nur in eine Richtung: `ui → state → model → api`.
 
 Die Grenzen erzwingt ESLint an zwei Stellen: zwischen Projekten über Nx-Tags (`@nx/enforce-module-boundaries` in der Root-`eslint.config.mjs`), innerhalb der App über `no-restricted-imports` in `apps/angular-base/eslint.config.mjs`.
 
@@ -108,18 +108,18 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - `apps/angular-base/src/app/layout/`: die `AppShell` mit Header, `<main>` samt `<router-outlet>`, Footer und Drawer für Mobile. Sie ist die Eltern-Route aller Seiten in `app.routes.ts`, eine Route ohne Rahmen (z. B. Login im Vollbild) steht daneben. Kennt weder Features noch `apps/angular-base/src/api`, einzige Ausnahme ist `@features/auth/public-api` für das Account-Menü im Header (`portfolio-web` zusätzlich `@features/admin/public-api` für die Nachrichten-Glocke). Navigationspunkte stehen in `app-nav-items.ts`, Header und Drawer rendern sie mit `app-ui-nav-menu`, die Footer-Links zu den Legal Pages dort in `APP_FOOTER_ITEMS`
 - Eine Seite, deren Abschnitte über die volle Breite laufen, setzt `shellLayout('full-bleed')` (`@core/layout/shell-layout`) in den `data` ihrer Route, Standard ist `contained` im `page-container`
 - `apps/angular-base/src/app/features/<feature>/`: ein Ordner pro Feature, lazy über `<feature>.routes.ts` geladen
-  - `domain/`: UseCase des Features und Re-Export der Models aus dem API-Layer. Einziger Ort im Feature, der `@api/*` importiert. Der UseCase reicht aktuell das Repository durch und ist die Stelle, an der ein Feature mehrere API-Layer kombiniert. Kein HTTP
-  - `application/`: Store des Features. Nutzt nur `domain`
-  - `presentation/`: Pages und Komponenten. Nutzt nur `application` und `domain`
-  - `<feature>.routes.ts`: stellt UseCase und Store bereit, beide leben so lange wie das Feature
-- `apps/angular-base/src/api/<feature>/`: eigenständiger API-Layer, kennt keine Features. Enthält das DTO (Wire-Format, z. B. `NoteDto`), das Model (z. B. `Note`), den Mapper und das Repository mit den HTTP-Calls. Das Repository gibt nur Models heraus, nie DTOs
+  - `model/`: Re-Export der Models aus dem API-Layer und reine Funktionen darauf (z. B. `guest-list.ts` in vyte), mit Specs. Kein Angular, kein HTTP, aus `@api/*` nur Typen und Konstanten, keine Apis
+  - `state/`: Store des Features. Injiziert die API-Klassen aus `@api/*` direkt, nutzt sonst nur `model`. Braucht ein Feature mehrere API-Layer, injiziert der Store mehrere API-Klassen
+  - `ui/`: Pages und Komponenten. Nutzt nur `state` und `model`, nie `@api/*` (nur ihre Specs, um die API-Klasse hinter dem echten Store zu mocken). Nicht zu verwechseln mit der Lib `ui` (`@shared/*`)
+  - `<feature>.routes.ts`: stellt den Store bereit, er lebt so lange wie das Feature. API-Klassen sind app-weit (`@Service()`) und brauchen keinen Provider
+- `apps/angular-base/src/api/<feature>/`: eigenständiger API-Layer, kennt keine Features. Enthält das DTO (Wire-Format, z. B. `NoteDto`), das Model (z. B. `Note`), den Mapper und die API-Klasse mit den HTTP-Calls. Die API-Klasse gibt nur Models heraus, nie DTOs
 - DTOs für Endpunkte der eigenen API-Apps kommen aus `packages/contracts` (`@contracts/*`): Die `*.dto.ts` re-exportiert die Typen (`export type { NoteDto } from '@contracts/notes'`), Limits kommen aus `@contracts/notes-limits`. Nur Typen importieren, damit Zod nicht ins Bundle kommt. `@contracts/*` nur im API-Layer der App und in der Lib `ui` (Rich Text), ESLint erzwingt das
 - Mapper sind Klassen, die `DtoMapper` (`apps/angular-base/src/api/dto-mapper.ts`) implementieren, z. B. `NoteDtoMapper`. Pflicht sind beide Richtungen: `toModel` und `toDto`
 - `apps/angular-base/src/server/`: Teile des Express-Servers (SEO-Routen, Config, Log), eingehängt in `apps/angular-base/src/server.ts`. Keine Mock-API, die App spricht mit dem echten Backend. Dessen Beschreibung liegt unter `<apiBaseUrl>/docs/openapi.json`
 - Features importieren sich nie gegenseitig, einzige Ausnahme ist `@features/auth/public-api`. Innerhalb eines Features relative Imports, sonst die Aliase `@core/*`, `@shared/*`, `@api/*`, `@features/*`
 - `notes` ist das Referenz-Feature für CRUD. Ein neues Feature folgt demselben Aufbau
 - `legal` enthält Impressum (`/imprint`), Datenschutz (`/privacy`) und Barrierefreiheit (`/accessibility`), alle mit `index: false`. Die Betreiberangaben stehen einmal in `SITE_OWNER` (`apps/angular-base/src/app/site-owner.ts`), Anschrift und Telefon erscheinen erst, wenn sie dort gesetzt sind. Details in `docs/frontend/legal-pages.md`
-- `auth` enthält Anmelden (`/sign-in`), Registrieren (`/sign-up`) und den Zustand „wer ist angemeldet“. `AuthStore` und `AuthUseCase` sind app-weit bereitgestellt (`@Service()`), nicht in den Feature-Routen, weil Header und Guards sie auf jeder Seite brauchen. Die App-Shell und andere Features greifen nur über `apps/angular-base/src/app/features/auth/public-api.ts` zu (`AuthStore`, `authGuard`, `guestGuard`, `adminGuard`, `AccountMenu`, Typ `Me`). Details in `docs/frontend/auth.md`
+- `auth` enthält Anmelden (`/sign-in`), Registrieren (`/sign-up`) und den Zustand „wer ist angemeldet“. `AuthStore` ist app-weit bereitgestellt (`@Service()`), nicht in den Feature-Routen, weil Header und Guards ihn auf jeder Seite brauchen. Die App-Shell und andere Features greifen nur über `apps/angular-base/src/app/features/auth/public-api.ts` zu (`AuthStore`, `authGuard`, `guestGuard`, `adminGuard`, `AccountMenu`, Typ `Me`). Details in `docs/frontend/auth.md`
 - Eine Route hinter dem Login bekommt `canActivate: [authGuard]`. Der Guard leitet auf `/sign-in?returnUrl=…` um, auf dem Server als Redirect
 - Der Router scrollt bei einer neuen Seite nach oben und stellt bei „Zurück“ die Position wieder her (`withInMemoryScrolling` in `app.config.ts`). Kein eigenes `scrollTo` nach einer Navigation
 
@@ -130,7 +130,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - HTTP-Calls stehen ausschließlich in `apps/angular-base/src/api`
 - Die Session ist ein HTTP-only-Cookie des Backends (`sid`), die App speichert kein Token. `credentialsInterceptor` (`packages/shared/core/src/http/`) schickt das Cookie an Requests auf `apiBaseUrl` mit, auf dem Server reicht er das Cookie des eingehenden Requests weiter. `provideAuth()` lädt `/auth/me` per App-Initializer vor dem ersten Rendern
 - Das Backend meldet Fehler als `{ "error": { "message": "...", "details": [...] } }`, auf Englisch und ohne Codes. Unterschieden wird nur über den Status, `details` wertet die App nicht aus
-- Antworten sind in ein Objekt verpackt (`{ note }`, `{ notes }`, `{ images }`), das Repository packt sie aus
+- Antworten sind in ein Objekt verpackt (`{ note }`, `{ notes }`, `{ images }`), die API-Klasse packt sie aus
 - Dateien gehen als `FormData` ans Backend. Eine Notiz mit Bildern wird in zwei Schritten gespeichert: erst die Notiz als JSON, dann die Dateien an `/notes/{id}/images`. Bilder zeigt ein `<img>` direkt über `NoteImage.url` an, der Browser schickt das Cookie mit
 - Es gibt genau einen Fehlertyp: `Failure` (`packages/shared/core/src/failure/`) mit den Kinds `network`, `bad-request`, `unauthorized`, `forbidden`, `not-found`, `conflict` (409), `too-many-requests` (429), `server`, `unknown`. `failureInterceptor` wandelt jeden fehlgeschlagenen Request um, alles andere läuft über `toFailure()`. Stores und Komponenten arbeiten nie mit rohen Fehlern
 - Einen `AsyncState` im Template immer über `app-async-content` (`packages/shared/ui/src/async-content/`) rendern, kein eigenes `@switch` über `loadingState`. Die Komponente zeigt den Ladezustand (Spinner als Default, `loadingIndicator="skeleton"` für ein Skeleton) und Fehler, der Inhalt steht in einem `<ng-template>` und wird erst erzeugt, wenn er angezeigt wird
@@ -229,12 +229,21 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 - Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahme ist `AuthStore`, der app-weit lebt
 - Jeder asynchrone Vorgang wird als `AsyncState` (`{ loadingState, failure }`, `packages/shared/core/src/state/async-state.ts`) nach außen gegeben, `loadingState` ist `'idle' | 'loading' | 'success' | 'failure'`. Zustände nur über `idle()`, `loading()`, `success()`, `failed()` erzeugen
-- Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard mit `settled(resource, injector)` (`@core/state/settled`)
-- Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher mit `hasValue()` absichern
-- Schreiben über `async`-Methoden, die den Vorgang durch `mutation().run()` (`packages/shared/core/src/state/mutation.ts`) schicken. `run()` setzt den `AsyncState` der Mutation und liefert bei einem Fehler `undefined`, statt zu werfen. Kein eigenes `try/catch` im Store
-- Ein Store hat im Normalfall eine `mutation()` und gibt deren `state` als `mutationState` heraus. Schreibvorgänge, die parallel laufen können, bekommen je eine eigene
-- Nach einem erfolgreichen Schreiben die geladene Liste über `patchResource()` (`packages/shared/core/src/state/patch-resource.ts`) lokal aktualisieren statt neu zu laden
-- Keine Store-Basisklasse. Gemeinsames Verhalten kommt als Funktion nach `packages/shared/core/src/state/`
+- Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard über eine Methode des Stores darauf, dass `isLoading` der Resource `false` wird (`PortfolioStore.loadPortfolio()` in portfolio-web)
+- Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher prüft jedes `computed` zuerst `hasValue()`
+- Schreiben in `async`-Methoden, ausgeschrieben: `loading()` setzen, Request mit `firstValueFrom`, Daten ändern, `success()`, im `catch` `failed(toFailure(error))`. Bei einem Fehler `undefined` bzw. `false` zurückgeben, nie werfen. Mehrere Schreibvorgänge mit gleicher Nachbearbeitung teilen sich eine private Methode im Store, keine Helfer in `core`
+- Ein Store hat im Normalfall ein Signal `_mutationState` und gibt es als `mutationState` heraus. Schreibvorgänge, die parallel laufen können, bekommen je ein eigenes (`imageMutationState`)
+- Nach einem erfolgreichen Schreiben die geladene Resource über `update()`/`set()` ändern statt neu zu laden, sonst zeigt `app-async-content` kurz das Skeleton
+- Keine State-Library und keine Store-Helfer: NgRx SignalStore und eigene Helfer (`mutation()`, `valueOr()`) wurden verglichen, ausgeschriebene Stores lesen sich besser (Begründung in `docs/frontend/state-management.md`)
+- Keine Store-Basisklasse
+
+### Benennung
+
+- API-Klasse: `getAll`, `getById`, `getBy<Key>`, `get<Resource>` ohne Schlüssel, `create`, `update`, `set<Feld>` für ein Feld, `delete`, `<thing>Url` für URLs ohne Request, sonst das Verb der Domäne (`signIn`, `handOver`). Die Hauptressource bekommt das nackte Verb, eine Unterressource ihr Nomen (`deleteMember`, `uploadImages`)
+- Store übernimmt die Verben der API-Klasse. `delete` heißt immer Request, `remove`/`add`/`move` nur lokaler Zustand. `save` für Anlegen-oder-Ändern
+- Store liest: `select(key)` setzt die Params der Detail-Resource, `load<Thing>()` startet eine lazy Resource, `reload()` bzw. `reload<Thing>()` bei mehreren Resources, `resetMutations()` verwirft alte Fehler
+- Signals: Daten als Nomen (`notes`, `note`), Lesezustand `<daten>State` (`notesState`), Schreibzustand `mutationState` bzw. `<scope>MutationState`, Booleans `is…`/`has…`/`can…`, Zahlen `<thing>Count`. Private Resources heißen wie ihre Daten (`_notes`), Schreibzustände wie das öffentliche Signal mit `_` (`_imageMutationState`)
+- Details und Tabellen in `docs/frontend/state-management.md#naming` und `docs/frontend/api-and-config.md#naming`
 
 ## State Management
 

@@ -10,7 +10,7 @@ Forms are built with Signal Forms (`@angular/forms/signals`) and the form contro
 
 The note editor is the reference.
 
-[apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.ts](../../apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.ts)
+[apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.ts](../../apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.ts)
 
 ```ts
 /** Starts empty and is replaced by the loaded note once it arrives. */
@@ -44,7 +44,7 @@ private readonly _noteForm = form(
 );
 ```
 
-[apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.html](../../apps/angular-base/src/app/features/notes/presentation/note-editor/note-editor.html)
+[apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.html](../../apps/angular-base/src/app/features/notes/ui/note-editor/note-editor.html)
 
 <!-- prettier-ignore -->
 ```html
@@ -97,7 +97,7 @@ Errors are shown once the field is touched: after the user left it, or after a s
 
 Where the form element cannot carry `[formRoot]`, call `submit()` yourself. It behaves the same way: all fields are marked as touched and the callback only runs for a valid form.
 
-[apps/angular-base/src/app/features/showcase/presentation/forms/forms.ts](../../apps/angular-base/src/app/features/showcase/presentation/forms/forms.ts)
+[apps/angular-base/src/app/features/showcase/ui/forms/forms.ts](../../apps/angular-base/src/app/features/showcase/ui/forms/forms.ts)
 
 ```ts
 private async _save(event: Event): Promise<void> {
@@ -414,7 +414,7 @@ Why: the helm controls set `outline-none` and show focus only through a half tra
 2. Implement `FormValueControl<T>` or `FormCheckboxControl` and declare the state inputs the control needs
 3. Wrap the template in `app-form-control-shell` and pass `controlId`, `label`, `description`, `errors`, `required`, `disabled`
 4. Emit `touch` when the user leaves the control and add a `focus()` method
-5. Add the control to the showcase page [forms.html](../../apps/angular-base/src/app/features/showcase/presentation/forms/forms.html)
+5. Add the control to the showcase page [forms.html](../../apps/angular-base/src/app/features/showcase/ui/forms/forms.html)
 6. Add the name to the list in [CLAUDE.md](../../CLAUDE.md)
 
 `shared/form-controls` is one of the two folders that may import Spartan and Tiptap. See [UI components](ui-components.md#why-wrappers).

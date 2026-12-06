@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
 import { loadI18nScope } from '@core/i18n/i18n-scope';
 import { routeSeo } from '@core/seo/route-seo';
-import { AnalyticsStore } from './application/analytics.store';
-import { analyticsOverviewI18n } from './presentation/analytics-overview/analytics-overview.i18n';
+import { AnalyticsStore } from './state/analytics.store';
+import { analyticsOverviewI18n } from './ui/analytics-overview/analytics-overview.i18n';
 
-// `adminGuard` sits on the parent route in `app.routes.ts`. `AnalyticsUseCase` is app-wide, the
-// tracker needs it on every page.
+// `adminGuard` sits on the parent route in `app.routes.ts`. The tracker reports
+// page views on every page and talks to `AnalyticsApi` directly.
 export const analyticsRoutes: Routes = [
   {
     path: '',
@@ -15,8 +15,6 @@ export const analyticsRoutes: Routes = [
     data: routeSeo({ index: false }),
     canActivate: [loadI18nScope(analyticsOverviewI18n)],
     loadComponent: () =>
-      import('./presentation/analytics-overview/analytics-overview').then(
-        (m) => m.AnalyticsOverview,
-      ),
+      import('./ui/analytics-overview/analytics-overview').then((m) => m.AnalyticsOverview),
   },
 ];
