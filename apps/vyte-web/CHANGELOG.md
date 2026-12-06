@@ -1,3 +1,9 @@
+## 0.0.9 (2026-12-06)
+
+### 🩹 Fixes
+
+- **workspace:** run tests once and give axe specs more time ([a5a31d3](https://github.com/manuelbrauncoder/nx-workspace-1/commit/a5a31d3))
+
 ## 0.0.8 (2026-12-05)
 
 No changes in this app itself, only in the shared libs it uses.
