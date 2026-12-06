@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { ContactMessage } from './contact-message';
 import { ContactMessageDtoMapper } from './contact-message-dto.mapper';
@@ -13,14 +13,13 @@ import { ReceivedMessageResponseDto, ReceivedMessagesResponseDto } from './recei
  * received messages is admin only.
  */
 @Service()
-export class ContactApi {
+export class ContactApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(ContactMessageDtoMapper);
   private readonly _receivedMapper = inject(ReceivedMessageDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/contact`;
+    return this.url('/contact');
   }
 
   /** Hands the message to the backend, which forwards it by email. Answers without a body. */

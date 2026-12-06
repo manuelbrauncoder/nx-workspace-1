@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { PreviewImage, previewImage } from '../preview-image';
 import { Invitation, RsvpAnswer } from './invitation';
@@ -13,9 +13,8 @@ import { InvitationResponseDto } from './invitation.dto';
  * never DTOs.
  */
 @Service()
-export class RsvpApi {
+export class RsvpApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(InvitationDtoMapper);
 
   getByToken(token: string): Observable<Invitation> {
@@ -47,6 +46,6 @@ export class RsvpApi {
   }
 
   private _url(token: string): string {
-    return `${this._config.apiBaseUrl}/rsvp/${encodeURIComponent(token)}`;
+    return this.url(`/rsvp/${encodeURIComponent(token)}`);
   }
 }

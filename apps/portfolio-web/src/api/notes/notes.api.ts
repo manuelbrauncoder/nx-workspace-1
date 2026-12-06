@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Note, NoteDraft, NoteImage } from './note';
 import { NoteDtoMapper } from './note-dto.mapper';
@@ -8,13 +8,12 @@ import { NoteImagesResponseDto, NoteResponseDto, NotesResponseDto } from './note
 
 /** Talks to the notes endpoints and hands out models, never DTOs. */
 @Service()
-export class NotesApi {
+export class NotesApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(NoteDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/notes`;
+    return this.url('/notes');
   }
 
   /** The notes of the signed-in user, newest first. */

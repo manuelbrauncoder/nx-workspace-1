@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { EditorInviteDtoMapper } from './editor-invite-dto.mapper';
 import { EditorInvite, Member } from './member';
@@ -16,9 +16,8 @@ import {
  * models, never DTOs. Invites and the handover are for the owner only (403 for an editor).
  */
 @Service()
-export class TeamApi {
+export class TeamApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(MemberDtoMapper);
   private readonly _inviteMapper = inject(EditorInviteDtoMapper);
 
@@ -60,6 +59,6 @@ export class TeamApi {
   }
 
   private _url(eventId: string): string {
-    return `${this._config.apiBaseUrl}/events/${encodeURIComponent(eventId)}`;
+    return this.url(`/events/${encodeURIComponent(eventId)}`);
   }
 }

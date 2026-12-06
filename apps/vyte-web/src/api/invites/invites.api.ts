@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Registration } from '../auth/me';
 import { MeDtoMapper } from '../auth/me-dto.mapper';
@@ -16,9 +16,8 @@ import { InvitePreviewResponseDto } from './invite-preview.dto';
  * `TeamApi`. An unknown, used or expired link is a 404. Hands out models, never DTOs.
  */
 @Service()
-export class InvitesApi {
+export class InvitesApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(InvitePreviewDtoMapper);
   private readonly _eventMapper = inject(EventDtoMapper);
   private readonly _meMapper = inject(MeDtoMapper);
@@ -51,6 +50,6 @@ export class InvitesApi {
   }
 
   private _url(token: string): string {
-    return `${this._config.apiBaseUrl}/invites/${encodeURIComponent(token)}`;
+    return this.url(`/invites/${encodeURIComponent(token)}`);
   }
 }

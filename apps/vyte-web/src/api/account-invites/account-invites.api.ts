@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Me, Registration } from '../auth/me';
 import { MeDtoMapper } from '../auth/me-dto.mapper';
@@ -18,14 +18,13 @@ import {
  * account. Sign-up is closed, so this is how a host gets an account. Hands out models, never DTOs.
  */
 @Service()
-export class AccountInvitesApi {
+export class AccountInvitesApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(AccountInviteDtoMapper);
   private readonly _meMapper = inject(MeDtoMapper);
 
   private get _adminUrl(): string {
-    return `${this._config.apiBaseUrl}/admin/account-invites`;
+    return this.url('/admin/account-invites');
   }
 
   /** Admin only. The open links, used and expired ones are gone. */
@@ -62,6 +61,6 @@ export class AccountInvitesApi {
   }
 
   private _publicUrl(token: string): string {
-    return `${this._config.apiBaseUrl}/auth/account-invites/${encodeURIComponent(token)}`;
+    return this.url(`/auth/account-invites/${encodeURIComponent(token)}`);
   }
 }

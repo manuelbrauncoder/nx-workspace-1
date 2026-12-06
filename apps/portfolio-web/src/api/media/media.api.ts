@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Media } from './media';
 import { MediaDtoMapper } from './media-dto.mapper';
@@ -8,13 +8,12 @@ import { MediaListResponseDto, MediaResponseDto } from './media.dto';
 
 /** Talks to the media endpoints, admin only. Hands out models, never DTOs. */
 @Service()
-export class MediaApi {
+export class MediaApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(MediaDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/media`;
+    return this.url('/media');
   }
 
   /** Every uploaded image, newest first. */
