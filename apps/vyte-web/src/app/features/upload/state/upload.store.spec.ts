@@ -1,6 +1,6 @@
 import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { UploadsRepository } from '@api/upload/uploads.repository';
+import { UploadsApi } from '@api/upload/uploads.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { OwnPhoto, Upload, UploadLink } from '../model/upload';
@@ -36,7 +36,7 @@ interface Pending {
   subject: Subject<Upload>;
 }
 
-class FakeUploadsRepository {
+class FakeUploadsApi {
   calls: string[] = [];
   initial = upload(5);
   failGet: Error | undefined;
@@ -70,7 +70,7 @@ class FakeUploadsRepository {
 }
 
 describe('UploadStore', () => {
-  let repository: FakeUploadsRepository;
+  let api: FakeUploadsApi;
   let createObjectURL: ReturnType<typeof vi.fn>;
   let revokeObjectURL: ReturnType<typeof vi.fn>;
 
@@ -79,7 +79,7 @@ describe('UploadStore', () => {
   async function create(link: UploadLink = STAND, platform = 'browser') {
     TestBed.configureTestingModule({
       providers: [
-        { provide: UploadsRepository, useValue: repository },
+        { provide: UploadsApi, useValue: api },
         { provide: PLATFORM_ID, useValue: platform },
         UploadStore,
       ],
@@ -92,19 +92,19 @@ describe('UploadStore', () => {
 
   /** Resolves the oldest unfinished upload with `answer`. */
   const finish = async (answer: Upload) => {
-    const next = repository.pending.shift()!;
+    const next = api.pending.shift()!;
     next.subject.next(answer);
     next.subject.complete();
     await settle();
   };
   const fail = async (failure: Failure) => {
-    repository.pending.shift()!.subject.error(failure);
+    api.pending.shift()!.subject.error(failure);
     await settle();
   };
   const states = (store: UploadStore) => store.queue().map((item) => item.state);
 
   beforeEach(() => {
-    repository = new FakeUploadsRepository();
+    api = new FakeUploadsApi();
     let count = 0;
     createObjectURL = vi.fn(() => `blob:preview-${count++}`);
     revokeObjectURL = vi.fn();
@@ -116,7 +116,7 @@ describe('UploadStore', () => {
     it('registers the device before it reads the page at the stand in the browser', async () => {
       const store = await create(STAND);
 
-      expect(repository.calls).toEqual(['registerDevice:tok', 'get:stand']);
+      expect(api.calls).toEqual(['registerDevice:tok', 'get:stand']);
       expect(store.uploadState().loadingState).toBe('success');
       expect(store.upload()?.left).toBe(5);
     });
@@ -124,18 +124,18 @@ describe('UploadStore', () => {
     it('does not register a device on the server', async () => {
       const store = await create(STAND, 'server');
 
-      expect(repository.calls).toEqual(['get:stand']);
+      expect(api.calls).toEqual(['get:stand']);
       expect(store.upload()).toBeDefined();
     });
 
     it('does not register a device for a guest page', async () => {
       await create(GUEST);
 
-      expect(repository.calls).toEqual(['get:guest']);
+      expect(api.calls).toEqual(['get:guest']);
     });
 
     it('reports a failed load', async () => {
-      repository.failGet = new Failure('not-found', 'Nope');
+      api.failGet = new Failure('not-found', 'Nope');
       const store = await create();
 
       expect(store.uploadState().failure?.kind).toBe('not-found');
@@ -151,7 +151,7 @@ describe('UploadStore', () => {
 
     it('has no photo address before a link is selected', () => {
       TestBed.configureTestingModule({
-        providers: [{ provide: UploadsRepository, useValue: repository }, UploadStore],
+        providers: [{ provide: UploadsApi, useValue: api }, UploadStore],
       });
 
       expect(TestBed.inject(UploadStore).photoUrl('p1')).toBeUndefined();
@@ -160,7 +160,7 @@ describe('UploadStore', () => {
 
   describe('add', () => {
     it('queues the accepted files and gives back what was left out', async () => {
-      repository.initial = upload(2);
+      api.initial = upload(2);
       const store = await create();
 
       const picked = store.add(
@@ -185,7 +185,7 @@ describe('UploadStore', () => {
 
       expect(store.queue()).toEqual([]);
       expect(store.batch()).toEqual({ total: 0, done: 0 });
-      expect(repository.pending).toEqual([]);
+      expect(api.pending).toEqual([]);
       expect(createObjectURL).not.toHaveBeenCalled();
     });
 
@@ -194,7 +194,7 @@ describe('UploadStore', () => {
 
       store.add([photo('a.jpg')], 'Ada');
 
-      expect(repository.pending[0]!.name).toBe('Ada');
+      expect(api.pending[0]!.name).toBe('Ada');
     });
 
     it('uploads strictly one after the other', async () => {
@@ -202,14 +202,12 @@ describe('UploadStore', () => {
 
       store.add([photo('a.jpg'), photo('b.jpg'), photo('c.jpg')], '');
 
-      expect(repository.calls.filter((call) => call.startsWith('upload'))).toEqual([
-        'upload:a.jpg',
-      ]);
+      expect(api.calls.filter((call) => call.startsWith('upload'))).toEqual(['upload:a.jpg']);
       expect(states(store)).toEqual(['uploading', 'waiting', 'waiting']);
 
       await finish(upload(4, [own('p1')]));
       await vi.waitFor(() =>
-        expect(repository.calls.filter((call) => call.startsWith('upload'))).toEqual([
+        expect(api.calls.filter((call) => call.startsWith('upload'))).toEqual([
           'upload:a.jpg',
           'upload:b.jpg',
         ]),
@@ -217,8 +215,8 @@ describe('UploadStore', () => {
       expect(states(store)).toEqual(['uploading', 'waiting']);
 
       await finish(upload(3, [own('p1'), own('p2')]));
-      await vi.waitFor(() => expect(repository.pending).toHaveLength(1));
-      expect(repository.calls.at(-1)).toBe('upload:c.jpg');
+      await vi.waitFor(() => expect(api.pending).toHaveLength(1));
+      expect(api.calls.at(-1)).toBe('upload:c.jpg');
     });
 
     it('joins photos added while the queue runs to the same run', async () => {
@@ -227,11 +225,11 @@ describe('UploadStore', () => {
       store.add([photo('a.jpg')], '');
       store.add([photo('b.jpg')], '');
 
-      expect(repository.pending).toHaveLength(1);
+      expect(api.pending).toHaveLength(1);
       expect(store.batch()).toEqual({ total: 2, done: 0 });
       await finish(upload(4, [own('p1')]));
-      await vi.waitFor(() => expect(repository.pending).toHaveLength(1));
-      expect(repository.pending[0]!.file.name).toBe('b.jpg');
+      await vi.waitFor(() => expect(api.pending).toHaveLength(1));
+      expect(api.pending[0]!.file.name).toBe('b.jpg');
     });
 
     it('replaces the upload with every answer and removes the item from the queue', async () => {
@@ -274,7 +272,7 @@ describe('UploadStore', () => {
 
   describe('free', () => {
     it('is what is left minus the photos that are waiting or uploading', async () => {
-      repository.initial = upload(4);
+      api.initial = upload(4);
       const store = await create();
       expect(store.freeCount()).toBe(4);
 
@@ -284,7 +282,7 @@ describe('UploadStore', () => {
     });
 
     it('does not count a failed photo', async () => {
-      repository.initial = upload(2);
+      api.initial = upload(2);
       const store = await create();
       store.add([photo('a.jpg'), photo('b.jpg')], '');
       expect(store.freeCount()).toBe(0);
@@ -299,7 +297,7 @@ describe('UploadStore', () => {
     });
 
     it('is never below 0', async () => {
-      repository.initial = upload(0);
+      api.initial = upload(0);
       const store = await create();
 
       expect(store.freeCount()).toBe(0);
@@ -320,7 +318,7 @@ describe('UploadStore', () => {
       expect(store.queue()[0]!.failure?.kind).toBe('conflict');
       expect(store.upload()?.left).toBe(5);
       expect(store.batch()).toEqual({ total: 2, done: 0 });
-      expect(repository.pending[0]!.file.name).toBe('b.jpg');
+      expect(api.pending[0]!.file.name).toBe('b.jpg');
     });
 
     it('keeps the batch while a failed item stays in the queue', async () => {
@@ -345,7 +343,7 @@ describe('UploadStore', () => {
 
       expect(states(store)).toEqual(['uploading']);
       expect(store.queue()[0]!.failure).toBeUndefined();
-      expect(repository.pending[0]!.name).toBe('Ada');
+      expect(api.pending[0]!.name).toBe('Ada');
 
       await finish(upload(4, [own('p1')]));
       expect(store.queue()).toEqual([]);
@@ -404,8 +402,8 @@ describe('UploadStore', () => {
 
   describe('deletePhoto', () => {
     it('replaces the upload with the answer', async () => {
-      repository.initial = upload(3, [own('p1'), own('p2')]);
-      repository.deleteResult = of(upload(4, [own('p2')]));
+      api.initial = upload(3, [own('p1'), own('p2')]);
+      api.deleteResult = of(upload(4, [own('p2')]));
       const store = await create();
 
       expect(await store.deletePhoto('p1')).toBe(true);
@@ -415,8 +413,8 @@ describe('UploadStore', () => {
     });
 
     it('puts a failure in deleteMutationState and keeps the photos', async () => {
-      repository.initial = upload(4, [own('p1')]);
-      repository.deleteResult = throwError(() => new Failure('not-found', 'Gone'));
+      api.initial = upload(4, [own('p1')]);
+      api.deleteResult = throwError(() => new Failure('not-found', 'Gone'));
       const store = await create();
 
       expect(await store.deletePhoto('p1')).toBe(false);
@@ -426,7 +424,7 @@ describe('UploadStore', () => {
     });
 
     it('is reset by select()', async () => {
-      repository.deleteResult = throwError(() => new Failure('server', 'Boom'));
+      api.deleteResult = throwError(() => new Failure('server', 'Boom'));
       const store = await create();
       await store.deletePhoto('p1');
       expect(store.deleteMutationState().failure).toBeDefined();
@@ -438,7 +436,7 @@ describe('UploadStore', () => {
 
     it('does nothing without a selected link', async () => {
       TestBed.configureTestingModule({
-        providers: [{ provide: UploadsRepository, useValue: repository }, UploadStore],
+        providers: [{ provide: UploadsApi, useValue: api }, UploadStore],
       });
 
       expect(await TestBed.inject(UploadStore).deletePhoto('p1')).toBe(false);

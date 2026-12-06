@@ -1,8 +1,8 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
-import { AuthRepository } from '@api/auth/auth.repository';
-import { DemoRepository } from '@api/demo/demo.repository';
+import { AccountInvitesApi } from '@api/account-invites/account-invites.api';
+import { AuthApi } from '@api/auth/auth.api';
+import { DemoApi } from '@api/demo/demo.api';
 import { asyncState } from '@core/state/async-state';
 
 /**
@@ -11,14 +11,14 @@ import { asyncState } from '@core/state/async-state';
  */
 @Service({ autoProvided: false })
 export class WelcomeStore {
-  private readonly _authRepository = inject(AuthRepository);
-  private readonly _accountInvitesRepository = inject(AccountInvitesRepository);
-  private readonly _demoRepository = inject(DemoRepository);
+  private readonly _authApi = inject(AuthApi);
+  private readonly _accountInvitesApi = inject(AccountInvitesApi);
+  private readonly _demoApi = inject(DemoApi);
 
   private readonly _token = signal<string | undefined>(undefined);
   private readonly _invite = rxResource({
     params: () => this._token(),
-    stream: ({ params: token }) => this._accountInvitesRepository.getByToken(token),
+    stream: ({ params: token }) => this._accountInvitesApi.getByToken(token),
   });
 
   // `value()` of a failed resource throws, so every read checks `hasValue()` first.

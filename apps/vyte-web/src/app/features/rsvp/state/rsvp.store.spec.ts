@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RsvpRepository } from '@api/rsvp/rsvp.repository';
+import { RsvpApi } from '@api/rsvp/rsvp.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { Invitation, RsvpAnswer, UpcomingInvitation } from '../model/invitation';
@@ -32,7 +32,7 @@ const INVITATION: UpcomingInvitation = {
   },
 };
 
-class FakeRsvpRepository {
+class FakeRsvpApi {
   failWith: Error | undefined;
   loaded: string[] = [];
 
@@ -53,14 +53,14 @@ class FakeRsvpRepository {
 }
 
 describe('RsvpStore', () => {
-  let repository: FakeRsvpRepository;
+  let api: FakeRsvpApi;
   let store: RsvpStore;
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
   beforeEach(() => {
-    repository = new FakeRsvpRepository();
+    api = new FakeRsvpApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: RsvpRepository, useValue: repository }, RsvpStore],
+      providers: [{ provide: RsvpApi, useValue: api }, RsvpStore],
     });
     store = TestBed.inject(RsvpStore);
   });
@@ -68,7 +68,7 @@ describe('RsvpStore', () => {
   it('loads nothing and has no addresses before a token is selected', async () => {
     await settle();
 
-    expect(repository.loaded).toEqual([]);
+    expect(api.loaded).toEqual([]);
     expect(store.invitation()).toBeUndefined();
     expect(store.imageUrl('i1')).toBeUndefined();
     expect(store.previewImage()).toBeUndefined();
@@ -82,13 +82,13 @@ describe('RsvpStore', () => {
     store.select('tok');
     await settle();
 
-    expect(repository.loaded).toEqual(['tok']);
+    expect(api.loaded).toEqual(['tok']);
     expect(store.invitation()).toEqual(INVITATION);
     expect(store.invitationState().loadingState).toBe('success');
   });
 
   it('exposes a failed load as a state and no invitation', async () => {
-    repository.failWith = new Failure('not-found', 'Unknown token');
+    api.failWith = new Failure('not-found', 'Unknown token');
     store.select('bad');
     await settle();
 
@@ -103,7 +103,7 @@ describe('RsvpStore', () => {
     store.reload();
     await settle();
 
-    expect(repository.loaded).toEqual(['tok', 'tok']);
+    expect(api.loaded).toEqual(['tok', 'tok']);
   });
 
   it('replaces the invitation with the one the answer returns', async () => {
@@ -121,13 +121,13 @@ describe('RsvpStore', () => {
     });
     expect(store.answerMutationState().loadingState).toBe('success');
     // Replaced, not loaded again.
-    expect(repository.loaded).toEqual(['tok']);
+    expect(api.loaded).toEqual(['tok']);
   });
 
   it('keeps the invitation and records the failure when the answer fails', async () => {
     store.select('tok');
     await settle();
-    repository.failWith = new Failure('conflict', 'Answers are closed');
+    api.failWith = new Failure('conflict', 'Answers are closed');
 
     expect(
       await store.answer({ response: 'accepted', companions: 0, message: '' }),
@@ -140,7 +140,7 @@ describe('RsvpStore', () => {
   it('drops the failure of an answer on request and with a new token', async () => {
     store.select('tok');
     await settle();
-    repository.failWith = new Failure('network', 'Offline');
+    api.failWith = new Failure('network', 'Offline');
     await store.answer({ response: 'declined', companions: 0, message: '' });
 
     store.resetMutations();

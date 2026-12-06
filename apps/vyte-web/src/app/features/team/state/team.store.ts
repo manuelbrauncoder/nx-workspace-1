@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { EventsRepository } from '@api/events/events.repository';
-import { TeamRepository } from '@api/team/team.repository';
+import { EventsApi } from '@api/events/events.api';
+import { TeamApi } from '@api/team/team.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { AuthStore } from '@features/auth/public-api';
@@ -14,19 +14,19 @@ import { EditorInvite, Member } from '../model/team';
  */
 @Service({ autoProvided: false })
 export class TeamStore {
-  private readonly _teamRepository = inject(TeamRepository);
-  private readonly _eventsRepository = inject(EventsRepository);
+  private readonly _teamApi = inject(TeamApi);
+  private readonly _eventsApi = inject(EventsApi);
   private readonly _auth = inject(AuthStore);
 
   private readonly _eventId = signal<string | undefined>(undefined);
 
   private readonly _event = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._eventsRepository.getById(id),
+    stream: ({ params: id }) => this._eventsApi.getById(id),
   });
   private readonly _members = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._teamRepository.getMembers(id),
+    stream: ({ params: id }) => this._teamApi.getMembers(id),
     defaultValue: [] as Member[],
   });
 
@@ -43,7 +43,7 @@ export class TeamStore {
   /** Only the owner may see the invites, the API refuses everyone else with a 403. */
   private readonly _invites = rxResource({
     params: () => (this.isOwner() ? this._eventId() : undefined),
-    stream: ({ params: id }) => this._teamRepository.getInvites(id),
+    stream: ({ params: id }) => this._teamApi.getInvites(id),
     defaultValue: [] as EditorInvite[],
   });
   readonly invites = computed(() => (this._invites.hasValue() ? this._invites.value() : []));
@@ -82,7 +82,7 @@ export class TeamStore {
 
     this._inviteMutationState.set(loading());
     try {
-      const invite = await firstValueFrom(this._teamRepository.createInvite(id));
+      const invite = await firstValueFrom(this._teamApi.createInvite(id));
       this._invites.update((invites) => [invite, ...invites]);
       this._inviteMutationState.set(success());
       return invite;
@@ -100,7 +100,7 @@ export class TeamStore {
 
     this._inviteMutationState.set(loading());
     try {
-      await firstValueFrom(this._teamRepository.deleteInvite(id, inviteId));
+      await firstValueFrom(this._teamApi.deleteInvite(id, inviteId));
       this._invites.update((invites) => invites.filter((invite) => invite.id !== inviteId));
       this._inviteMutationState.set(success());
       return true;
@@ -118,7 +118,7 @@ export class TeamStore {
 
     this._memberMutationState.set(loading());
     try {
-      await firstValueFrom(this._teamRepository.deleteMember(id, userId));
+      await firstValueFrom(this._teamApi.deleteMember(id, userId));
       this._members.update((members) => members.filter((member) => member.userId !== userId));
       this._memberMutationState.set(success());
       return true;
@@ -137,7 +137,7 @@ export class TeamStore {
 
     this._memberMutationState.set(loading());
     try {
-      const members = await firstValueFrom(this._teamRepository.handOver(id, userId));
+      const members = await firstValueFrom(this._teamApi.handOver(id, userId));
       this._members.set(members);
       this._memberMutationState.set(success());
       return members;
@@ -157,7 +157,7 @@ export class TeamStore {
 
     this._memberMutationState.set(loading());
     try {
-      await firstValueFrom(this._teamRepository.deleteMember(id, me.userId));
+      await firstValueFrom(this._teamApi.deleteMember(id, me.userId));
       this._memberMutationState.set(success());
       return true;
     } catch (error) {

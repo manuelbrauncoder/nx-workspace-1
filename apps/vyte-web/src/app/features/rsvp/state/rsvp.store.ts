@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RsvpRepository } from '@api/rsvp/rsvp.repository';
+import { RsvpApi } from '@api/rsvp/rsvp.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
@@ -13,12 +13,12 @@ import { Invitation, RsvpAnswer } from '../model/invitation';
  */
 @Service({ autoProvided: false })
 export class RsvpStore {
-  private readonly _rsvpRepository = inject(RsvpRepository);
+  private readonly _rsvpApi = inject(RsvpApi);
 
   private readonly _token = signal<string | undefined>(undefined);
   private readonly _invitation = rxResource({
     params: () => this._token(),
-    stream: ({ params: token }) => this._rsvpRepository.getByToken(token),
+    stream: ({ params: token }) => this._rsvpApi.getByToken(token),
   });
   private readonly _answerMutationState = signal<AsyncState>(idle());
 
@@ -52,7 +52,7 @@ export class RsvpStore {
 
     this._answerMutationState.set(loading());
     try {
-      const invitation = await firstValueFrom(this._rsvpRepository.answer(token, answer));
+      const invitation = await firstValueFrom(this._rsvpApi.answer(token, answer));
       this._invitation.set(invitation);
       this._answerMutationState.set(success());
       return invitation;
@@ -64,17 +64,17 @@ export class RsvpStore {
 
   imageUrl(imageId: string): string | undefined {
     const token = this._token();
-    return token ? this._rsvpRepository.imageUrl(token, imageId) : undefined;
+    return token ? this._rsvpApi.imageUrl(token, imageId) : undefined;
   }
 
   /** Preview image of the shared link; the page names it only while the event has a cover. */
   previewImage(): PreviewImage | undefined {
     const token = this._token();
-    return token ? this._rsvpRepository.previewImage(token) : undefined;
+    return token ? this._rsvpApi.previewImage(token) : undefined;
   }
 
   calendarUrl(): string | undefined {
     const token = this._token();
-    return token ? this._rsvpRepository.calendarUrl(token) : undefined;
+    return token ? this._rsvpApi.calendarUrl(token) : undefined;
   }
 }

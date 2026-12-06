@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { InvitesRepository } from '@api/invites/invites.repository';
+import { InvitesApi } from '@api/invites/invites.api';
 import { Failure } from '@core/failure/failure';
 import { AuthStore } from '@features/auth/public-api';
 import { Observable, of, throwError } from 'rxjs';
@@ -13,7 +13,7 @@ const REGISTRATION: Registration = {
   password: 'secret-pass',
 };
 
-class FakeInvitesRepository {
+class FakeInvitesApi {
   preview = {
     eventTitle: 'Sommerfest',
     startsAt: new Date('2027-03-13T18:00:00.000Z'),
@@ -37,18 +37,18 @@ class FakeInvitesRepository {
 }
 
 describe('InviteStore', () => {
-  let repository: FakeInvitesRepository;
+  let api: FakeInvitesApi;
   let getMe: ReturnType<typeof vi.fn>;
   let store: InviteStore;
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
   function setup(): void {
     TestBed.resetTestingModule();
-    repository = new FakeInvitesRepository();
+    api = new FakeInvitesApi();
     getMe = vi.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [
-        { provide: InvitesRepository, useValue: repository },
+        { provide: InvitesApi, useValue: api },
         { provide: AuthStore, useValue: { getMe } },
         InviteStore,
       ],
@@ -67,20 +67,20 @@ describe('InviteStore', () => {
     await settle();
 
     expect(store.preview()).toBeUndefined();
-    expect(repository.calls).toEqual([]);
+    expect(api.calls).toEqual([]);
     expect(await store.accept()).toBeUndefined();
     expect(await store.signUp(REGISTRATION)).toBeUndefined();
-    expect(repository.calls).toEqual([]);
+    expect(api.calls).toEqual([]);
   });
 
   it('loads the preview of the invite', () => {
     expect(store.preview()?.eventTitle).toBe('Sommerfest');
     expect(store.previewState().loadingState).toBe('success');
-    expect(repository.calls).toEqual([['getByToken', 'tok']]);
+    expect(api.calls).toEqual([['getByToken', 'tok']]);
   });
 
   it('exposes a failed preview as a state and no value', async () => {
-    repository.failWith = new Failure('not-found', 'Invite not found');
+    api.failWith = new Failure('not-found', 'Invite not found');
     store.select('gone');
     await settle();
 
@@ -89,7 +89,7 @@ describe('InviteStore', () => {
   });
 
   it('reloads the preview', async () => {
-    repository.preview = { ...repository.preview, eventTitle: 'Winterfest' };
+    api.preview = { ...api.preview, eventTitle: 'Winterfest' };
 
     store.reload();
     await settle();
@@ -101,13 +101,13 @@ describe('InviteStore', () => {
     const event = await store.accept();
 
     expect(event?.id).toBe('e1');
-    expect(repository.calls.at(-1)).toEqual(['accept', 'tok']);
+    expect(api.calls.at(-1)).toEqual(['accept', 'tok']);
     expect(store.mutationState().loadingState).toBe('success');
     expect(getMe).not.toHaveBeenCalled();
   });
 
   it('records why accepting failed', async () => {
-    repository.failWith = new Failure('conflict', 'Team is full');
+    api.failWith = new Failure('conflict', 'Team is full');
 
     expect(await store.accept()).toBeUndefined();
 
@@ -116,8 +116,8 @@ describe('InviteStore', () => {
 
   it('signs up with the token and loads the signed-in user afterwards', async () => {
     const order: string[] = [];
-    const signUp = repository.signUp;
-    repository.signUp = (token, registration) => {
+    const signUp = api.signUp;
+    api.signUp = (token, registration) => {
       order.push('signUp');
       return signUp(token, registration);
     };
@@ -126,13 +126,13 @@ describe('InviteStore', () => {
     const event = await store.signUp(REGISTRATION);
 
     expect(event?.id).toBe('e1');
-    expect(repository.calls.at(-1)).toEqual(['signUp', 'tok', REGISTRATION]);
+    expect(api.calls.at(-1)).toEqual(['signUp', 'tok', REGISTRATION]);
     expect(getMe).toHaveBeenCalledTimes(1);
     expect(order).toEqual(['signUp', 'getMe']);
   });
 
   it('does not load the signed-in user when signing up fails', async () => {
-    repository.failWith = new Failure('conflict', 'Email taken');
+    api.failWith = new Failure('conflict', 'Email taken');
 
     expect(await store.signUp(REGISTRATION)).toBeUndefined();
 
@@ -141,10 +141,10 @@ describe('InviteStore', () => {
   });
 
   it('drops the failure when a token is selected', async () => {
-    repository.failWith = new Failure('network', 'Offline');
+    api.failWith = new Failure('network', 'Offline');
     await store.accept();
     expect(store.mutationState().loadingState).toBe('failure');
-    repository.failWith = undefined;
+    api.failWith = undefined;
 
     store.select('other');
 

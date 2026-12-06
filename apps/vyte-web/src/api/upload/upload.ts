@@ -7,7 +7,7 @@ export interface UploadLink {
   token: string;
 }
 
-/** A photo the visitor uploaded themself. Its address comes from `UploadsRepository.photoUrl()`. */
+/** A photo the visitor uploaded themself. Its address comes from `UploadsApi.photoUrl()`. */
 export interface OwnPhoto {
   id: string;
   /** Size of the stored file in pixels. */

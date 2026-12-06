@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
-import { UsersRepository } from '@api/users/users.repository';
+import { AccountInvitesApi } from '@api/account-invites/account-invites.api';
+import { UsersApi } from '@api/users/users.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { AccountInvite, User, UserRole } from '../model/admin';
@@ -22,20 +22,20 @@ const invite = (id: string, name: string): AccountInvite => ({
   createdAt: new Date('2026-11-12T09:00:00.000Z'),
 });
 
-/** One fake backend behind both repositories, so `failWith` hits every request. */
+/** One fake backend behind both API classes, so `failWith` hits every request. */
 class FakeApi {
   users = [user('u1', 'admin'), user('u2')];
   invites = [invite('i1', 'Ada')];
   failWith: Error | undefined;
 
-  readonly usersRepository = {
+  readonly usersApi = {
     getAll: () => this._respond(() => [...this.users]),
     setRole: (id: string, role: UserRole) => this._respond(() => ({ ...user(id), role })),
     delete: () => this._respond(() => undefined),
     revokeSessions: () => this._respond(() => undefined),
   };
 
-  readonly accountInvitesRepository = {
+  readonly accountInvitesApi = {
     getAll: () => this._respond(() => [...this.invites]),
     create: (name: string) => this._respond(() => invite('i2', name)),
     delete: () => this._respond(() => undefined),
@@ -55,8 +55,8 @@ describe('AdminStore', () => {
     api = new FakeApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: UsersRepository, useValue: api.usersRepository },
-        { provide: AccountInvitesRepository, useValue: api.accountInvitesRepository },
+        { provide: UsersApi, useValue: api.usersApi },
+        { provide: AccountInvitesApi, useValue: api.accountInvitesApi },
         AdminStore,
       ],
     });

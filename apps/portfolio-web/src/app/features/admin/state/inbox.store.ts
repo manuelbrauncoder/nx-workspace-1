@@ -1,6 +1,6 @@
 import { computed, inject, linkedSignal, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ContactRepository } from '@api/contact/contact.repository';
+import { ContactApi } from '@api/contact/contact.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { AuthStore } from '@features/auth/public-api';
@@ -13,13 +13,13 @@ import { ReceivedMessage } from '../model/admin';
  */
 @Service()
 export class InboxStore {
-  private readonly _contactRepository = inject(ContactRepository);
+  private readonly _contactApi = inject(ContactApi);
   private readonly _auth = inject(AuthStore);
 
   // Without params nothing is requested, and signing out drops what was loaded.
   private readonly _messages = rxResource({
     params: () => this._auth.isAdmin() || undefined,
-    stream: () => this._contactRepository.getMessages(),
+    stream: () => this._contactApi.getMessages(),
     defaultValue: [] as ReceivedMessage[],
   });
   private readonly _loadState = asyncState(this._messages);
@@ -53,7 +53,7 @@ export class InboxStore {
   async setRead(id: string, read: boolean): Promise<ReceivedMessage | undefined> {
     this._mutationState.set(loading());
     try {
-      const message = await firstValueFrom(this._contactRepository.setRead(id, read));
+      const message = await firstValueFrom(this._contactApi.setRead(id, read));
       this._patch((messages) =>
         messages.map((existing) => (existing.id === id ? message : existing)),
       );
@@ -68,7 +68,7 @@ export class InboxStore {
   async deleteMessage(id: string): Promise<boolean> {
     this._mutationState.set(loading());
     try {
-      await firstValueFrom(this._contactRepository.deleteMessage(id));
+      await firstValueFrom(this._contactApi.deleteMessage(id));
       this._patch((messages) => messages.filter((existing) => existing.id !== id));
       this._mutationState.set(success());
       return true;

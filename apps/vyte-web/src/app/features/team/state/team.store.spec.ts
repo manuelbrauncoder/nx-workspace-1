@@ -1,7 +1,7 @@
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EventsRepository } from '@api/events/events.repository';
-import { TeamRepository } from '@api/team/team.repository';
+import { EventsApi } from '@api/events/events.api';
+import { TeamApi } from '@api/team/team.api';
 import { Failure } from '@core/failure/failure';
 import { AuthStore } from '@features/auth/public-api';
 import { Observable, of, throwError } from 'rxjs';
@@ -23,7 +23,7 @@ const invite = (id: string): EditorInvite => ({
   expiresAt: new Date('2026-11-08T09:00:00.000Z'),
 });
 
-/** Stands in for `TeamRepository` and `EventsRepository`, their method names do not overlap. */
+/** Stands in for `TeamApi` and `EventsApi`, their method names do not overlap. */
 class FakeTeamApi {
   event = { id: 'e1', title: 'Sommerfest', past: false } as VyteEvent;
   members = [member('u1', 'owner'), member('u2', 'editor'), member('u3', 'editor')];
@@ -65,8 +65,8 @@ describe('TeamStore', () => {
     me = signal(userId ? { id: userId } : undefined);
     TestBed.configureTestingModule({
       providers: [
-        { provide: TeamRepository, useValue: api },
-        { provide: EventsRepository, useValue: api },
+        { provide: TeamApi, useValue: api },
+        { provide: EventsApi, useValue: api },
         { provide: AuthStore, useValue: { me } },
         TeamStore,
       ],

@@ -41,7 +41,7 @@ apps/angular-base/src/api/auth/
 ├── me.dto.ts            MeDto, MeResponseDto, SignInDto, SignUpDto
 ├── me.ts                Me, Credentials, Registration, the length limits
 ├── me-dto.mapper.ts     MeDtoMapper
-└── auth.repository.ts   getMe(), signIn(), signUp(), signOut()
+└── auth.api.ts   getMe(), signIn(), signUp(), signOut()
 
 apps/angular-base/src/app/features/auth/
 ├── model/               re-export of the models

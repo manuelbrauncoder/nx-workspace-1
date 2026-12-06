@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { NotesRepository } from '@api/notes/notes.repository';
+import { NotesApi } from '@api/notes/notes.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
@@ -9,17 +9,17 @@ import { Note, NoteDraft, NoteImage } from '../model/note';
 /** Feature state for notes. Provided in the feature routes, so it lives as long as the feature. */
 @Service({ autoProvided: false })
 export class NotesStore {
-  private readonly _notesRepository = inject(NotesRepository);
+  private readonly _notesApi = inject(NotesApi);
 
   private readonly _notes = rxResource({
-    stream: () => this._notesRepository.getAll(),
+    stream: () => this._notesApi.getAll(),
     defaultValue: [] as Note[],
   });
 
   private readonly _selectedId = signal<string | undefined>(undefined);
   private readonly _note = rxResource({
     params: () => this._selectedId(),
-    stream: ({ params: id }) => this._notesRepository.getById(id),
+    stream: ({ params: id }) => this._notesApi.getById(id),
   });
 
   private readonly _mutationState = signal<AsyncState>(idle());
@@ -54,7 +54,7 @@ export class NotesStore {
   async create(draft: NoteDraft): Promise<Note | undefined> {
     this._mutationState.set(loading());
     try {
-      const note = await firstValueFrom(this._notesRepository.create(draft));
+      const note = await firstValueFrom(this._notesApi.create(draft));
       this._notes.update((notes) => [note, ...notes]);
       this._mutationState.set(success());
       return note;
@@ -68,7 +68,7 @@ export class NotesStore {
   async update(id: string, draft: NoteDraft): Promise<Note | undefined> {
     this._mutationState.set(loading());
     try {
-      const note = await firstValueFrom(this._notesRepository.update(id, draft));
+      const note = await firstValueFrom(this._notesApi.update(id, draft));
       this._notes.update((notes) => [note, ...notes.filter((existing) => existing.id !== id)]);
       if (this._selectedId() === id) {
         this._note.set(note);
@@ -84,7 +84,7 @@ export class NotesStore {
   async delete(id: string): Promise<boolean> {
     this._mutationState.set(loading());
     try {
-      await firstValueFrom(this._notesRepository.delete(id));
+      await firstValueFrom(this._notesApi.delete(id));
       this._notes.update((notes) => notes.filter((existing) => existing.id !== id));
       if (this._selectedId() === id) {
         this._selectedId.set(undefined);
@@ -101,7 +101,7 @@ export class NotesStore {
   async uploadImages(id: string, files: File[]): Promise<NoteImage[] | undefined> {
     this._imageMutationState.set(loading());
     try {
-      const images = await firstValueFrom(this._notesRepository.uploadImages(id, files));
+      const images = await firstValueFrom(this._notesApi.uploadImages(id, files));
       this._changeImages(id, (existing) => [...existing, ...images]);
       this._imageMutationState.set(success());
       return images;
@@ -114,7 +114,7 @@ export class NotesStore {
   async deleteImage(id: string, imageId: string): Promise<boolean> {
     this._imageMutationState.set(loading());
     try {
-      await firstValueFrom(this._notesRepository.deleteImage(id, imageId));
+      await firstValueFrom(this._notesApi.deleteImage(id, imageId));
       this._changeImages(id, (existing) => existing.filter((image) => image.id !== imageId));
       this._imageMutationState.set(success());
       return true;

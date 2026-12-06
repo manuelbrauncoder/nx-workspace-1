@@ -70,9 +70,9 @@ export default defineConfig([
     ['src/app/features/*/ui/**/*.ts'],
     [CROSS_FEATURE, API_LAYER, CONTRACTS, I18N_LIBRARY],
   ),
-  // A component spec renders the real store and mocks the repository behind it.
+  // A component spec renders the real store and mocks the API class behind it.
   restrictImports(['src/app/features/*/ui/**/*.spec.ts'], [CROSS_FEATURE, CONTRACTS, I18N_LIBRARY]),
-  // Stores talk to the repositories of the API layer directly.
+  // Stores call the API classes of the API layer directly.
   restrictImports(
     ['src/app/features/*/state/**/*.ts'],
     [
@@ -95,8 +95,8 @@ export default defineConfig([
         message: 'model must not depend on state or ui.',
       },
       {
-        regex: '^@api/.*\\.repository$',
-        message: 'model holds types and pure functions. Stores talk to the repositories.',
+        regex: '^@api/.*\\.api$',
+        message: 'model holds types and pure functions. Stores call the API classes.',
       },
       { regex: '^@angular/common/http', message: 'model must stay free of HTTP concerns.' },
     ],

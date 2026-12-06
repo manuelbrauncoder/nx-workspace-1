@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthRepository } from '@api/auth/auth.repository';
+import { AuthApi } from '@api/auth/auth.api';
 import { Failure } from '@core/failure/failure';
 import { AppLog } from '@core/log/app-log';
 import { Observable, of, throwError } from 'rxjs';
@@ -15,7 +15,7 @@ const ME: Me = {
 };
 const CREDENTIALS = { email: 'ada@example.com', password: 'geheim12' };
 
-class FakeAuthRepository {
+class FakeAuthApi {
   current: Me | undefined = ME;
   failWith: Error | undefined;
 
@@ -41,16 +41,16 @@ class FakeAuthRepository {
 }
 
 describe('AuthStore', () => {
-  let repository: FakeAuthRepository;
+  let api: FakeAuthApi;
   let store: AuthStore;
   const log = { warn: vi.fn() };
 
   beforeEach(() => {
     log.warn.mockReset();
-    repository = new FakeAuthRepository();
+    api = new FakeAuthApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthRepository, useValue: repository },
+        { provide: AuthApi, useValue: api },
         { provide: AppLog, useValue: log },
       ],
     });
@@ -72,7 +72,7 @@ describe('AuthStore', () => {
   });
 
   it('stays signed out without a warning when nobody is signed in', async () => {
-    repository.current = undefined;
+    api.current = undefined;
 
     await store.getMe();
 
@@ -82,7 +82,7 @@ describe('AuthStore', () => {
 
   it('stays signed out and logs when the session cannot be loaded', async () => {
     const failure = new Failure('network', 'The server cannot be reached.');
-    repository.failWith = failure;
+    api.failWith = failure;
 
     await store.getMe();
 
@@ -91,7 +91,7 @@ describe('AuthStore', () => {
   });
 
   it('recognizes an admin', async () => {
-    repository.current = { ...ME, role: 'admin' };
+    api.current = { ...ME, role: 'admin' };
 
     await store.getMe();
 
@@ -113,7 +113,7 @@ describe('AuthStore', () => {
 
   it('reports a failed sign-in and stays signed out', async () => {
     const failure = new Failure('unauthorized', 'Invalid credentials');
-    repository.failWith = failure;
+    api.failWith = failure;
 
     expect(await store.signIn(CREDENTIALS)).toBeUndefined();
 
@@ -122,7 +122,7 @@ describe('AuthStore', () => {
   });
 
   it('drops the failure of an earlier attempt', async () => {
-    repository.failWith = new Failure('unauthorized', 'Invalid credentials');
+    api.failWith = new Failure('unauthorized', 'Invalid credentials');
     await store.signIn(CREDENTIALS);
 
     store.resetMutations();
@@ -139,7 +139,7 @@ describe('AuthStore', () => {
 
   it('stays signed in when signing out fails, without touching the form state', async () => {
     await store.getMe();
-    repository.failWith = new Failure('network', 'The server cannot be reached.');
+    api.failWith = new Failure('network', 'The server cannot be reached.');
 
     expect(await store.signOut()).toBe(false);
 

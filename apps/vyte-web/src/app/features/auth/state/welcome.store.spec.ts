@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
+import { AccountInvitesApi } from '@api/account-invites/account-invites.api';
 import { Failure } from '@core/failure/failure';
 import { of, throwError } from 'rxjs';
 import { WelcomeStore } from './welcome.store';
@@ -11,7 +11,7 @@ describe('WelcomeStore', () => {
 
   function create(): WelcomeStore {
     TestBed.configureTestingModule({
-      providers: [{ provide: AccountInvitesRepository, useValue: { getByToken } }, WelcomeStore],
+      providers: [{ provide: AccountInvitesApi, useValue: { getByToken } }, WelcomeStore],
     });
     return TestBed.inject(WelcomeStore);
   }

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { LegalRepository } from '@api/legal/legal.repository';
+import { LegalApi } from '@api/legal/legal.api';
 import { AppConfigService } from '@core/config/app-config';
 import { I18nService } from '@core/i18n/i18n.service';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
@@ -18,7 +18,7 @@ describe('LegalPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AppConfigService, useValue: { apiBaseUrl: 'https://api.example.com' } },
-        LegalRepository,
+        LegalApi,
         LegalStore,
       ],
     });

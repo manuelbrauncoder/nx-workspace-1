@@ -31,7 +31,7 @@ A store is a service that is not provided in root. It is listed in the `provider
 ```ts
 @Service({ autoProvided: false })
 export class NotesStore {
-  private readonly _notesRepository = inject(NotesRepository);
+  private readonly _notesApi = inject(NotesApi);
   // ...
 }
 ```
@@ -41,7 +41,7 @@ export class NotesStore {
 providers: [NotesStore],
 ```
 
-A store injects the repositories of the API layer directly and uses the `model` of its feature. It never sees HTTP or DTOs: the repository hands out models only. A feature that needs several API resources injects several repositories into its store.
+A store injects the API classes of the API layer directly and uses the `model` of its feature. It never sees HTTP or DTOs: the API class hands out models only. A feature that needs several API resources injects several API classes into its store.
 
 ### Reading
 
@@ -49,14 +49,14 @@ Reads are resources. `asyncState(resource)` derives the `AsyncState` from the re
 
 ```ts
 private readonly _notes = rxResource({
-  stream: () => this._notesRepository.getAll(),
+  stream: () => this._notesApi.getAll(),
   defaultValue: [] as Note[],
 });
 
 private readonly _selectedId = signal<string | undefined>(undefined);
 private readonly _note = rxResource({
   params: () => this._selectedId(),
-  stream: ({ params: id }) => this._notesRepository.getById(id),
+  stream: ({ params: id }) => this._notesApi.getById(id),
 });
 
 // `value()` of a failed resource throws, so every read checks `hasValue()` first.
@@ -88,7 +88,7 @@ readonly mutationState = this._mutationState.asReadonly();
 async create(draft: NoteDraft): Promise<Note | undefined> {
   this._mutationState.set(loading());
   try {
-    const note = await firstValueFrom(this._notesRepository.create(draft));
+    const note = await firstValueFrom(this._notesApi.create(draft));
     this._notes.update((notes) => [note, ...notes]);
     this._mutationState.set(success());
     return note;
@@ -143,11 +143,11 @@ NgRx SignalStore was compared on `NotesStore`. It has no concept of a write with
 
 ## Naming
 
-The names follow the repository, so one verb runs from the HTTP call to the template. A store adds names for reading and for its own state:
+The names follow the API class, so one verb runs from the HTTP call to the template. A store adds names for reading and for its own state:
 
 | Concept                             | Name                                                               | Example                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Write to the server                 | the verb of the repository                                         | `create(draft)`, `update(id, draft)`, `delete(id)`, `setRole(id, role)` |
+| Write to the server                 | the verb of the API class                                          | `create(draft)`, `update(id, draft)`, `delete(id)`, `setRole(id, role)` |
 | Create or update in one             | `save(…)`                                                          | `LegalEditorStore.save(name, html)`                                     |
 | Write to a sub-resource             | verb plus noun                                                     | `deleteImage(noteId, imageId)`, `createInvite()`                        |
 | Change only local state             | `add…`, `remove…`, `move…`                                         | `SetupStore.removePlayer(index)`                                        |
@@ -209,4 +209,4 @@ private readonly _saving = computed(() => this._store.mutationState().loadingSta
 - Create `AsyncState` values only through `idle()`, `loading()`, `success()`, `failed()`
 - Use `set` and `update` on signals, never mutate their value
 - No store base class and no store helpers. A frame shared by several writes is a private method of the store
-- Names as in [Naming](#naming): the verbs of the repository, `<data>State` for reads, `…MutationState` for writes
+- Names as in [Naming](#naming): the verbs of the API class, `<data>State` for reads, `…MutationState` for writes

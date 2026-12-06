@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
-import { AuthRepository } from '@api/auth/auth.repository';
-import { DemoRepository } from '@api/demo/demo.repository';
+import { AccountInvitesApi } from '@api/account-invites/account-invites.api';
+import { AuthApi } from '@api/auth/auth.api';
+import { DemoApi } from '@api/demo/demo.api';
 import { Failure } from '@core/failure/failure';
 import { AppLog } from '@core/log/app-log';
 import { Observable, of, throwError } from 'rxjs';
@@ -19,7 +19,7 @@ const CREDENTIALS = { email: 'ada@example.com', password: 'geheim12' };
 const DEMO: Demo = { expiresAt: new Date('2026-12-01T09:00:00.000Z') };
 
 /**
- * Stands in for `AuthRepository`, `AccountInvitesRepository` and `DemoRepository`, their method
+ * Stands in for `AuthApi`, `AccountInvitesApi` and `DemoApi`, their method
  * names do not overlap.
  */
 class FakeAuthApi {
@@ -77,9 +77,9 @@ describe('AuthStore', () => {
     api = new FakeAuthApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthRepository, useValue: api },
-        { provide: AccountInvitesRepository, useValue: api },
-        { provide: DemoRepository, useValue: api },
+        { provide: AuthApi, useValue: api },
+        { provide: AccountInvitesApi, useValue: api },
+        { provide: DemoApi, useValue: api },
         { provide: AppLog, useValue: log },
       ],
     });

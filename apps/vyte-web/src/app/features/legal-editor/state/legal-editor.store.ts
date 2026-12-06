@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { LegalRepository } from '@api/legal/legal.repository';
+import { LegalApi } from '@api/legal/legal.api';
 import { toFailure } from '@core/failure/to-failure';
 import { Localized } from '@core/i18n/localized';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
@@ -13,9 +13,9 @@ import { LegalPageName } from '../model/legal';
  */
 @Service({ autoProvided: false })
 export class LegalEditorStore {
-  private readonly _legalRepository = inject(LegalRepository);
+  private readonly _legalApi = inject(LegalApi);
 
-  private readonly _pages = rxResource({ stream: () => this._legalRepository.getAll() });
+  private readonly _pages = rxResource({ stream: () => this._legalApi.getAll() });
   private readonly _mutationState = signal<AsyncState>(idle());
 
   // `value()` of a failed resource throws, so every read checks `hasValue()` first.
@@ -33,7 +33,7 @@ export class LegalEditorStore {
   async save(name: LegalPageName, html: Localized<string>): Promise<boolean> {
     this._mutationState.set(loading());
     try {
-      const page = await firstValueFrom(this._legalRepository.update(name, html));
+      const page = await firstValueFrom(this._legalApi.update(name, html));
       this._pages.update((pages) => pages && { ...pages, [name]: page });
       this._mutationState.set(success());
       return true;

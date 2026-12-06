@@ -1,13 +1,13 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EventsRepository } from '@api/events/events.repository';
-import { GuestsRepository } from '@api/guests/guests.repository';
+import { EventsApi } from '@api/events/events.api';
+import { GuestsApi } from '@api/guests/guests.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { Guest, VyteEvent } from '../model/print';
 import { PrintStore } from './print.store';
 
-/** Stands in for `GuestsRepository` and `EventsRepository`, their method names do not overlap. */
+/** Stands in for `GuestsApi` and `EventsApi`, their method names do not overlap. */
 class FakePrintApi {
   event = { id: 'e1', title: 'Sommerfest', photoStand: null } as VyteEvent;
   guests = [
@@ -38,8 +38,8 @@ describe('PrintStore', () => {
     api = new FakePrintApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: GuestsRepository, useValue: api },
-        { provide: EventsRepository, useValue: api },
+        { provide: GuestsApi, useValue: api },
+        { provide: EventsApi, useValue: api },
         PrintStore,
       ],
     });

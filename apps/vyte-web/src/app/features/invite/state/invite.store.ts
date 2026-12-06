@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { InvitesRepository } from '@api/invites/invites.repository';
+import { InvitesApi } from '@api/invites/invites.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { AuthStore } from '@features/auth/public-api';
@@ -13,13 +13,13 @@ import { Registration, VyteEvent } from '../model/invite';
  */
 @Service({ autoProvided: false })
 export class InviteStore {
-  private readonly _invitesRepository = inject(InvitesRepository);
+  private readonly _invitesApi = inject(InvitesApi);
   private readonly _auth = inject(AuthStore);
 
   private readonly _token = signal<string | undefined>(undefined);
   private readonly _preview = rxResource({
     params: () => this._token(),
-    stream: ({ params: token }) => this._invitesRepository.getByToken(token),
+    stream: ({ params: token }) => this._invitesApi.getByToken(token),
   });
   private readonly _mutationState = signal<AsyncState>(idle());
 
@@ -47,7 +47,7 @@ export class InviteStore {
 
     this._mutationState.set(loading());
     try {
-      const event = await firstValueFrom(this._invitesRepository.accept(token));
+      const event = await firstValueFrom(this._invitesApi.accept(token));
       this._mutationState.set(success());
       return event;
     } catch (error) {
@@ -68,7 +68,7 @@ export class InviteStore {
 
     this._mutationState.set(loading());
     try {
-      const event = await firstValueFrom(this._invitesRepository.signUp(token, registration));
+      const event = await firstValueFrom(this._invitesApi.signUp(token, registration));
       // The page needs the signed-in user once this resolves.
       await this._auth.getMe();
       this._mutationState.set(success());

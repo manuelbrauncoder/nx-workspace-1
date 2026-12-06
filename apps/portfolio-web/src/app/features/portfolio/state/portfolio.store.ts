@@ -1,6 +1,6 @@
 import { computed, inject, Injector, Service, signal } from '@angular/core';
 import { rxResource, toObservable } from '@angular/core/rxjs-interop';
-import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
+import { PortfolioApi } from '@api/portfolio/portfolio.api';
 import { asyncState, success } from '@core/state/async-state';
 import { filter, firstValueFrom } from 'rxjs';
 
@@ -10,14 +10,14 @@ import { filter, firstValueFrom } from 'rxjs';
  */
 @Service({ autoProvided: false })
 export class PortfolioStore {
-  private readonly _portfolioRepository = inject(PortfolioRepository);
+  private readonly _portfolioApi = inject(PortfolioApi);
   private readonly _injector = inject(Injector);
 
   /** Nothing is requested before the first visit. */
   private readonly _requested = signal(false);
   private readonly _content = rxResource({
     params: () => this._requested() || undefined,
-    stream: () => this._portfolioRepository.get(),
+    stream: () => this._portfolioApi.get(),
   });
   private readonly _contentState = asyncState(this._content);
 

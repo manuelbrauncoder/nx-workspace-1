@@ -1,5 +1,5 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { AuthRepository } from '@api/auth/auth.repository';
+import { AuthApi } from '@api/auth/auth.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AppLog } from '@core/log/app-log';
 import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
@@ -13,7 +13,7 @@ import { Credentials, Me, Registration } from '../model/me';
  */
 @Service()
 export class AuthStore {
-  private readonly _authRepository = inject(AuthRepository);
+  private readonly _authApi = inject(AuthApi);
   private readonly _log = inject(AppLog);
 
   private readonly _me = signal<Me | undefined>(undefined);
@@ -37,7 +37,7 @@ export class AuthStore {
    */
   async getMe(): Promise<void> {
     try {
-      this._me.set(await firstValueFrom(this._authRepository.getMe()));
+      this._me.set(await firstValueFrom(this._authApi.getMe()));
     } catch (error) {
       this._log.warn('Could not load the session, continuing signed out.', toFailure(error));
       this._me.set(undefined);
@@ -47,7 +47,7 @@ export class AuthStore {
   async signIn(credentials: Credentials): Promise<Me | undefined> {
     this._mutationState.set(loading());
     try {
-      const me = await firstValueFrom(this._authRepository.signIn(credentials));
+      const me = await firstValueFrom(this._authApi.signIn(credentials));
       this._me.set(me);
       this._mutationState.set(success());
       return me;
@@ -61,7 +61,7 @@ export class AuthStore {
   async signUp(registration: Registration): Promise<Me | undefined> {
     this._mutationState.set(loading());
     try {
-      const me = await firstValueFrom(this._authRepository.signUp(registration));
+      const me = await firstValueFrom(this._authApi.signUp(registration));
       this._me.set(me);
       this._mutationState.set(success());
       return me;
@@ -74,7 +74,7 @@ export class AuthStore {
   async signOut(): Promise<boolean> {
     this._signOutMutationState.set(loading());
     try {
-      await firstValueFrom(this._authRepository.signOut());
+      await firstValueFrom(this._authApi.signOut());
       this._me.set(undefined);
       this._signOutMutationState.set(success());
       return true;

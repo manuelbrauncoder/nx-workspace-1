@@ -7,22 +7,22 @@ The app follows a feature-based layered architecture. Every feature is split int
 ```text
 ui            →  state    →  model             →  api
 (pages,          (store)     (models,             (DTO, model, mapper,
- components)                  pure functions)      repository, HTTP)
+ components)                  pure functions)      API class, HTTP)
 ```
 
-An arrow means "may import from". The store also injects the repositories from `api` directly, `model` takes only types and constants from it. Nothing points back: the API layer does not know features, `model` does not know the store, the store does not know components.
+An arrow means "may import from". The store also injects the API classes from `api` directly, `model` takes only types and constants from it. Nothing points back: the API layer does not know features, `model` does not know the store, the store does not know components.
 
 The point of the split is that each kind of change has one place:
 
 - The backend changes its wire format: only `apps/angular-base/src/api` changes
-- A feature needs data from two backends: only its store changes, it injects a second repository
+- A feature needs data from two backends: only its store changes, it injects a second API class
 - A screen is redesigned: only `ui` changes
 
 ### Why not Clean Architecture
 
-The layers used to be called `presentation → application → domain → api`, after Clean Architecture. The structure never matched the name: in Clean Architecture the domain is the innermost layer, owns the models and defines interfaces that the outer layers implement. Here the models live in the API layer, and the domain depended on the concrete HTTP repositories. Its use cases only passed calls through to the repositories, in every feature of every app.
+The layers used to be called `presentation → application → domain → api`, after Clean Architecture. The structure never matched the name: in Clean Architecture the domain is the innermost layer, owns the models and defines interfaces that the outer layers implement. Here the models live in the API layer, and the domain depended on the concrete HTTP API classes. Its use cases only passed calls through to the API classes, in every feature of every app.
 
-The business rules live in the backend, so a frontend domain with ports would stay empty. The layers are therefore named for what they hold: `ui`, `state` and `model`. The store injects the repositories directly. What does carry weight stays: the API layer keeps the wire format away from the app (DTO, mapper, model), and ESLint enforces the direction of every import.
+The business rules live in the backend, so a frontend domain with ports would stay empty. The layers are therefore named for what they hold: `ui`, `state` and `model`. The store injects the API classes directly. What does carry weight stays: the API layer keeps the wire format away from the app (DTO, mapper, model), and ESLint enforces the direction of every import.
 
 ## Folder map
 
@@ -117,19 +117,19 @@ export type { Note, NoteDraft } from '@api/notes/note';
 
 Rules about the data of a feature that are not tied to Angular go next to the models as plain functions with their own spec, for example the filters and paging of the guest list in vyte ([apps/vyte-web/src/app/features/guests/model/guest-list.ts](../../apps/vyte-web/src/app/features/guests/model/guest-list.ts)). Pages and stores both use them.
 
-`model` holds no Angular and no HTTP. From `@api/*` it takes types and constants only: importing a repository or `@angular/common/http` there is a lint error.
+`model` holds no Angular and no HTTP. From `@api/*` it takes types and constants only: importing an API class or `@angular/common/http` there is a lint error.
 
 ### `state/`
 
-The store of the feature. It injects the repositories from `@api/*` directly, holds the state as signals and exposes every asynchronous operation as an `AsyncState`. A feature that needs several API resources injects several repositories. See [State management](state-management.md).
+The store of the feature. It injects the API classes from `@api/*` directly, holds the state as signals and exposes every asynchronous operation as an `AsyncState`. A feature that needs several API resources injects several API classes. See [State management](state-management.md).
 
 ### `ui/`
 
-Pages and components. They use `state` and `model` and get everything visual from `@shared`. They never import `@api/*`, only their specs may, to mock the repository behind the real store. The folder is not the lib `ui` (`@shared/*`), which holds the wrappers every feature uses. Every component is a folder with three files: `name.ts`, `name.html`, `name.scss`. Inline templates and styles are not used.
+Pages and components. They use `state` and `model` and get everything visual from `@shared`. They never import `@api/*`, only their specs may, to mock the API class behind the real store. The folder is not the lib `ui` (`@shared/*`), which holds the wrappers every feature uses. Every component is a folder with three files: `name.ts`, `name.html`, `name.scss`. Inline templates and styles are not used.
 
 ### `<feature>.routes.ts`
 
-The routes of the feature and the place where its store is provided. It is created when the user enters the feature and destroyed when they leave it. Repositories are app-wide (`@Service()`) and need no provider:
+The routes of the feature and the place where its store is provided. It is created when the user enters the feature and destroyed when they leave it. API classes are app-wide (`@Service()`) and need no provider:
 
 [apps/angular-base/src/app/features/notes/notes.routes.ts](../../apps/angular-base/src/app/features/notes/notes.routes.ts)
 
@@ -159,16 +159,16 @@ A feature does not need every layer. `showcase` and `legal` only render static c
 
 ## Import rules
 
-| From                        | May import                                      | Must not import                                            |
-| --------------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| `ui`                        | own `state` and `model`, `@core`, `@shared`     | `@api` (except in specs), other features, the UI library   |
-| `state`                     | own `model`, `@api` (repositories), `@core`     | `ui`, other features                                       |
-| `model`                     | `@api` (types and constants)                    | `state`, `ui`, `@api/*.repository`, `@angular/common/http` |
-| `apps/angular-base/src/api` | `@core`                                         | `@features`                                                |
-| `core` lib                  | itself                                          | `@shared`, apps, the UI library                            |
-| `ui` lib                    | `@core`, `@spartan-ng/helm/*`, the UI library   | apps                                                       |
-| `layout`                    | `@core`, `@shared`, `@features/auth/public-api` | other `@features`, `@api`, the UI library                  |
-| everything except `ui`      | `@shared/ui`, `@shared/form-controls`           | `@spartan-ng/*`, `@ng-icons/*`, `@tiptap/*`                |
+| From                        | May import                                      | Must not import                                          |
+| --------------------------- | ----------------------------------------------- | -------------------------------------------------------- |
+| `ui`                        | own `state` and `model`, `@core`, `@shared`     | `@api` (except in specs), other features, the UI library |
+| `state`                     | own `model`, `@api` (API classes), `@core`      | `ui`, other features                                     |
+| `model`                     | `@api` (types and constants)                    | `state`, `ui`, `@api/*.api`, `@angular/common/http`      |
+| `apps/angular-base/src/api` | `@core`                                         | `@features`                                              |
+| `core` lib                  | itself                                          | `@shared`, apps, the UI library                          |
+| `ui` lib                    | `@core`, `@spartan-ng/helm/*`, the UI library   | apps                                                     |
+| `layout`                    | `@core`, `@shared`, `@features/auth/public-api` | other `@features`, `@api`, the UI library                |
+| everything except `ui`      | `@shared/ui`, `@shared/form-controls`           | `@spartan-ng/*`, `@ng-icons/*`, `@tiptap/*`              |
 
 Two more rules:
 
@@ -313,9 +313,9 @@ By default the shell puts a page into the centered `page-container` with space a
 
 `notes` is the reference for CRUD. A new feature follows the same structure, built from the bottom up:
 
-1. **API layer** in `apps/angular-base/src/api/<resource>/`: DTO, model, mapper, repository. See [API and runtime config](api-and-config.md#adding-an-api-resource)
+1. **API layer** in `apps/angular-base/src/api/<resource>/`: DTO, model, mapper, API class. See [API and runtime config](api-and-config.md#adding-an-api-resource)
 2. **Model** in `features/<feature>/model/`: re-export the models, add pure functions with their specs if the feature has rules of its own
-3. **Store** in `features/<feature>/state/`, injecting the repositories. See [State management](state-management.md)
+3. **Store** in `features/<feature>/state/`, injecting the API classes. See [State management](state-management.md)
 4. **Pages and components** in `features/<feature>/ui/`, built from the wrappers in `@shared`. Each page gets its translations in `i18n/de.json` and `i18n/en.json` and a `<page>.i18n.ts`. See [Internationalization](i18n.md#adding-a-page-scope)
 5. **Routes** in `features/<feature>/<feature>.routes.ts`, providing the store and loading the scope of each page with `loadI18nScope`
 6. **Register** the feature in `apps/angular-base/src/app/app.routes.ts` with `loadChildren`, as a child of the `AppShell` route. Add it to `APP_NAV_ITEMS` if it belongs in the navigation, with its label in the shared texts of the app (`apps/angular-base/src/app/i18n/`)

@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { EventsRepository } from '@api/events/events.repository';
-import { GuestsRepository } from '@api/guests/guests.repository';
+import { EventsApi } from '@api/events/events.api';
+import { GuestsApi } from '@api/guests/guests.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -14,18 +14,18 @@ import { countGuests } from '../model/guest-list';
  */
 @Service({ autoProvided: false })
 export class GuestsStore {
-  private readonly _guestsRepository = inject(GuestsRepository);
-  private readonly _eventsRepository = inject(EventsRepository);
+  private readonly _guestsApi = inject(GuestsApi);
+  private readonly _eventsApi = inject(EventsApi);
 
   private readonly _eventId = signal<string | undefined>(undefined);
 
   private readonly _event = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._eventsRepository.getById(id),
+    stream: ({ params: id }) => this._eventsApi.getById(id),
   });
   private readonly _guests = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._guestsRepository.getAll(id),
+    stream: ({ params: id }) => this._guestsApi.getAll(id),
     defaultValue: [] as Guest[],
   });
 
@@ -62,7 +62,7 @@ export class GuestsStore {
 
   exportUrl(language: GuestsExportLanguage): string | undefined {
     const id = this._eventId();
-    return id ? this._guestsRepository.exportUrl(id, language) : undefined;
+    return id ? this._guestsApi.exportUrl(id, language) : undefined;
   }
 
   async create(draft: GuestDraft): Promise<Guest | undefined> {
@@ -73,7 +73,7 @@ export class GuestsStore {
 
     this._mutationState.set(loading());
     try {
-      const guest = await firstValueFrom(this._guestsRepository.create(id, draft));
+      const guest = await firstValueFrom(this._guestsApi.create(id, draft));
       this._guests.update((guests) => [...guests, guest]);
       this._mutationState.set(success());
       return guest;
@@ -91,7 +91,7 @@ export class GuestsStore {
 
     this._mutationState.set(loading());
     try {
-      const added = await firstValueFrom(this._guestsRepository.createBulk(id, bulk));
+      const added = await firstValueFrom(this._guestsApi.createBulk(id, bulk));
       this._guests.update((guests) => [...guests, ...added]);
       this._mutationState.set(success());
       return added;
@@ -102,21 +102,19 @@ export class GuestsStore {
   }
 
   update(guestId: string, draft: GuestDraft): Promise<Guest | undefined> {
-    return this._writeGuest(guestId, (id) => this._guestsRepository.update(id, guestId, draft));
+    return this._writeGuest(guestId, (id) => this._guestsApi.update(id, guestId, draft));
   }
 
   setResponse(guestId: string, answer: HostAnswer): Promise<Guest | undefined> {
-    return this._writeGuest(guestId, (id) =>
-      this._guestsRepository.setResponse(id, guestId, answer),
-    );
+    return this._writeGuest(guestId, (id) => this._guestsApi.setResponse(id, guestId, answer));
   }
 
   renewToken(guestId: string): Promise<Guest | undefined> {
-    return this._writeGuest(guestId, (id) => this._guestsRepository.renewToken(id, guestId));
+    return this._writeGuest(guestId, (id) => this._guestsApi.renewToken(id, guestId));
   }
 
   renewPhotoToken(guestId: string): Promise<Guest | undefined> {
-    return this._writeGuest(guestId, (id) => this._guestsRepository.renewPhotoToken(id, guestId));
+    return this._writeGuest(guestId, (id) => this._guestsApi.renewPhotoToken(id, guestId));
   }
 
   async delete(guestId: string): Promise<boolean> {
@@ -127,7 +125,7 @@ export class GuestsStore {
 
     this._mutationState.set(loading());
     try {
-      await firstValueFrom(this._guestsRepository.delete(id, guestId));
+      await firstValueFrom(this._guestsApi.delete(id, guestId));
       this._guests.update((guests) => guests.filter((existing) => existing.id !== guestId));
       this._mutationState.set(success());
       return true;

@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { UsersRepository } from '@api/users/users.repository';
+import { UsersApi } from '@api/users/users.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
@@ -12,10 +12,10 @@ import { User, UserRole } from '../model/admin';
  */
 @Service({ autoProvided: false })
 export class AdminStore {
-  private readonly _usersRepository = inject(UsersRepository);
+  private readonly _usersApi = inject(UsersApi);
 
   private readonly _users = rxResource({
-    stream: () => this._usersRepository.getAll(),
+    stream: () => this._usersApi.getAll(),
     defaultValue: [] as User[],
   });
 
@@ -41,7 +41,7 @@ export class AdminStore {
   async setRole(id: string, role: UserRole): Promise<User | undefined> {
     this._userMutationState.set(loading());
     try {
-      const user = await firstValueFrom(this._usersRepository.setRole(id, role));
+      const user = await firstValueFrom(this._usersApi.setRole(id, role));
       this._users.update((users) =>
         users.map((existing) => (existing.id === id ? user : existing)),
       );
@@ -57,7 +57,7 @@ export class AdminStore {
   async revokeSessions(id: string): Promise<boolean> {
     this._userMutationState.set(loading());
     try {
-      await firstValueFrom(this._usersRepository.revokeSessions(id));
+      await firstValueFrom(this._usersApi.revokeSessions(id));
       this._userMutationState.set(success());
       return true;
     } catch (error) {
@@ -69,7 +69,7 @@ export class AdminStore {
   async deleteUser(id: string): Promise<boolean> {
     this._userMutationState.set(loading());
     try {
-      await firstValueFrom(this._usersRepository.delete(id));
+      await firstValueFrom(this._usersApi.delete(id));
       this._users.update((users) => users.filter((existing) => existing.id !== id));
       this._userMutationState.set(success());
       return true;

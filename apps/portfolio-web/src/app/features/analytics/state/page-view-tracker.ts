@@ -1,7 +1,7 @@
 import { DestroyRef, DOCUMENT, inject, Service } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, UrlTree } from '@angular/router';
-import { AnalyticsRepository } from '@api/analytics/analytics.repository';
+import { AnalyticsApi } from '@api/analytics/analytics.api';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppLog } from '@core/log/app-log';
 import { filter } from 'rxjs';
@@ -29,7 +29,7 @@ const CAMPAIGN_PARAMS = [...SOURCE_PARAMS, 'utm_medium', 'utm_campaign', 'utm_co
 export class PageViewTracker {
   private readonly _router = inject(Router);
   private readonly _document = inject(DOCUMENT);
-  private readonly _analyticsRepository = inject(AnalyticsRepository);
+  private readonly _analyticsApi = inject(AnalyticsApi);
   private readonly _i18n = inject(I18nService);
   private readonly _optOut = inject(DeviceOptOut);
   private readonly _log = inject(AppLog);
@@ -67,7 +67,7 @@ export class PageViewTracker {
     const ref = entry ? this._takeSource(tree) : undefined;
     if (this._optOut.ignored()) return;
 
-    this._analyticsRepository
+    this._analyticsApi
       .recordPageView({
         path,
         entry,

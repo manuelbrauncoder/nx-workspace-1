@@ -1,25 +1,25 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { EventsRepository } from '@api/events/events.repository';
-import { GuestsRepository } from '@api/guests/guests.repository';
+import { EventsApi } from '@api/events/events.api';
+import { GuestsApi } from '@api/guests/guests.api';
 import { asyncState } from '@core/state/async-state';
 import { Guest } from '../model/print';
 
 /** The event and its guests for the print page. Provided in the feature routes. */
 @Service({ autoProvided: false })
 export class PrintStore {
-  private readonly _eventsRepository = inject(EventsRepository);
-  private readonly _guestsRepository = inject(GuestsRepository);
+  private readonly _eventsApi = inject(EventsApi);
+  private readonly _guestsApi = inject(GuestsApi);
 
   private readonly _eventId = signal<string | undefined>(undefined);
 
   private readonly _event = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._eventsRepository.getById(id),
+    stream: ({ params: id }) => this._eventsApi.getById(id),
   });
   private readonly _guests = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._guestsRepository.getAll(id),
+    stream: ({ params: id }) => this._guestsApi.getAll(id),
     defaultValue: [] as Guest[],
   });
 

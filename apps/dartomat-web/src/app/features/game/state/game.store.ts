@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { GamesRepository } from '@api/games/games.repository';
+import { GamesApi } from '@api/games/games.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -14,12 +14,12 @@ export interface Standing extends Player {
 /** The game on `/game/:id`. Provided in the feature routes, so it lives as long as the feature. */
 @Service({ autoProvided: false })
 export class GameStore {
-  private readonly _gamesRepository = inject(GamesRepository);
+  private readonly _gamesApi = inject(GamesApi);
 
   private readonly _id = signal<string | undefined>(undefined);
   private readonly _game = rxResource({
     params: () => this._id(),
-    stream: ({ params: id }) => this._gamesRepository.getById(id),
+    stream: ({ params: id }) => this._gamesApi.getById(id),
   });
   // Darts follow each other, so one write at a time is enough.
   private readonly _mutationState = signal<AsyncState>(idle());
@@ -69,20 +69,20 @@ export class GameStore {
   }
 
   throwDart(dart: DartThrow): Promise<Game | undefined> {
-    return this._write((id) => this._gamesRepository.throwDart(id, dart));
+    return this._write((id) => this._gamesApi.throwDart(id, dart));
   }
 
   undo(): Promise<Game | undefined> {
-    return this._write((id) => this._gamesRepository.undo(id));
+    return this._write((id) => this._gamesApi.undo(id));
   }
 
   /** Same players, every score back to the start. Also after the game is won. */
   restart(): Promise<Game | undefined> {
-    return this._write((id) => this._gamesRepository.restart(id));
+    return this._write((id) => this._gamesApi.restart(id));
   }
 
   setDoubleOut(doubleOut: boolean): Promise<Game | undefined> {
-    return this._write((id) => this._gamesRepository.setDoubleOut(id, doubleOut));
+    return this._write((id) => this._gamesApi.setDoubleOut(id, doubleOut));
   }
 
   /** Every answer carries the whole game, it replaces the loaded one. */

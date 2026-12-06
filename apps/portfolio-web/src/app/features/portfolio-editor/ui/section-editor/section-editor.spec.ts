@@ -1,8 +1,8 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MediaRepository } from '@api/media/media.repository';
-import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
+import { MediaApi } from '@api/media/media.api';
+import { PortfolioApi } from '@api/portfolio/portfolio.api';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
 import { UiDialogService } from '@shared/ui/dialog/dialog.service';
@@ -97,14 +97,14 @@ describe('SectionEditor', () => {
         provideRouter([]),
         PortfolioEditorStore,
         {
-          provide: PortfolioRepository,
+          provide: PortfolioApi,
           useValue: {
             get: (): Observable<Portfolio> => of(portfolio),
             create: createSection,
             update: updateSection,
           },
         },
-        { provide: MediaRepository, useValue: { getAll: () => of([]), delete: deleteMedia } },
+        { provide: MediaApi, useValue: { getAll: () => of([]), delete: deleteMedia } },
         { provide: UiToastService, useValue: toast },
         { provide: UiConfirmDialogService, useValue: { confirm } },
         { provide: UiDialogService, useValue: { open: openDialog } },

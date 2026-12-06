@@ -1,6 +1,6 @@
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ContactRepository } from '@api/contact/contact.repository';
+import { ContactApi } from '@api/contact/contact.api';
 import { Failure } from '@core/failure/failure';
 import { AuthStore } from '@features/auth/public-api';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -20,7 +20,7 @@ const MESSAGES = [message('m1'), message('m2', true), message('m3')];
 
 describe('InboxStore', () => {
   const isAdmin = signal(true);
-  const repository = {
+  const api = {
     getMessages: vi.fn<() => Observable<ReceivedMessage[]>>(),
     setRead: vi.fn<(id: string, read: boolean) => Observable<ReceivedMessage>>(),
     deleteMessage: vi.fn<(id: string) => Observable<void>>(),
@@ -29,9 +29,9 @@ describe('InboxStore', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     isAdmin.set(true);
-    repository.getMessages.mockReturnValue(of(MESSAGES));
-    repository.setRead.mockImplementation((id, read) => of(message(id, read)));
-    repository.deleteMessage.mockReturnValue(of(undefined));
+    api.getMessages.mockReturnValue(of(MESSAGES));
+    api.setRead.mockImplementation((id, read) => of(message(id, read)));
+    api.deleteMessage.mockReturnValue(of(undefined));
   });
 
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
@@ -39,7 +39,7 @@ describe('InboxStore', () => {
   async function create() {
     TestBed.configureTestingModule({
       providers: [
-        { provide: ContactRepository, useValue: repository },
+        { provide: ContactApi, useValue: api },
         { provide: AuthStore, useValue: { isAdmin } },
       ],
     });
@@ -60,7 +60,7 @@ describe('InboxStore', () => {
     isAdmin.set(false);
     const store = await create();
 
-    expect(repository.getMessages).not.toHaveBeenCalled();
+    expect(api.getMessages).not.toHaveBeenCalled();
     expect(store.messages()).toEqual([]);
   });
 
@@ -90,7 +90,7 @@ describe('InboxStore', () => {
   });
 
   it('keeps the list and reports the failure when a write fails', async () => {
-    repository.setRead.mockReturnValue(throwError(() => new Failure('server', 'Broken')));
+    api.setRead.mockReturnValue(throwError(() => new Failure('server', 'Broken')));
     const store = await create();
 
     expect(await store.setRead('m1', true)).toBeUndefined();
@@ -103,7 +103,7 @@ describe('InboxStore', () => {
     const store = await create();
     expect(store.messagesState().loadingState).toBe('success');
     const reload = new Subject<ReceivedMessage[]>();
-    repository.getMessages.mockReturnValue(reload);
+    api.getMessages.mockReturnValue(reload);
 
     store.reload();
     TestBed.tick();

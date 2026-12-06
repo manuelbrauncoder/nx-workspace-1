@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { LegalRepository } from '@api/legal/legal.repository';
+import { LegalApi } from '@api/legal/legal.api';
 import { Failure } from '@core/failure/failure';
 import { Localized } from '@core/i18n/localized';
 import { Observable, of, throwError } from 'rxjs';
@@ -19,7 +19,7 @@ const EMPTY: LegalPages = {
   cookies: undefined,
 };
 
-class FakeLegalRepository {
+class FakeLegalApi {
   pages: LegalPages = { ...EMPTY };
   failWith: Error | undefined;
   update = vi.fn((_name: LegalPageName, html: Localized<string>): Observable<LegalPage> =>
@@ -34,13 +34,13 @@ class FakeLegalRepository {
 }
 
 describe('LegalEditorStore', () => {
-  let repository: FakeLegalRepository;
+  let api: FakeLegalApi;
 
   function setup(pages: LegalPages = EMPTY): LegalEditorStore {
-    repository = new FakeLegalRepository();
-    repository.pages = pages;
+    api = new FakeLegalApi();
+    api.pages = pages;
     TestBed.configureTestingModule({
-      providers: [LegalEditorStore, { provide: LegalRepository, useValue: repository }],
+      providers: [LegalEditorStore, { provide: LegalApi, useValue: api }],
     });
     return TestBed.inject(LegalEditorStore);
   }
@@ -54,14 +54,14 @@ describe('LegalEditorStore', () => {
 
     expect(await store.save('cookies', html)).toBe(true);
 
-    expect(repository.update).toHaveBeenCalledWith('cookies', html);
+    expect(api.update).toHaveBeenCalledWith('cookies', html);
     expect(store.pages()?.cookies?.html).toEqual(html);
   });
 
   it('keeps the stored page when saving fails', async () => {
     const store = setup({ ...EMPTY, imprint: IMPRINT });
     await stable();
-    repository.failWith = new Failure('forbidden', 'Admin rights are missing');
+    api.failWith = new Failure('forbidden', 'Admin rights are missing');
 
     expect(await store.save('imprint', { de: '<p>x</p>', en: '<p>x</p>' })).toBe(false);
 

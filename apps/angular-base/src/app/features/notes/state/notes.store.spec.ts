@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { NotesRepository } from '@api/notes/notes.repository';
+import { NotesApi } from '@api/notes/notes.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { Note, NoteDraft, NoteImage } from '../model/note';
@@ -23,7 +23,7 @@ const image = (id: string): NoteImage => ({
   createdAt: new Date('2026-01-12T09:05:00.000Z'),
 });
 
-class FakeNotesRepository {
+class FakeNotesApi {
   notes = [note('1', 'Erste'), note('2', 'Zweite')];
   failWith: Error | undefined;
 
@@ -62,16 +62,16 @@ class FakeNotesRepository {
 }
 
 describe('NotesStore', () => {
-  let repository: FakeNotesRepository;
+  let api: FakeNotesApi;
   let store: NotesStore;
 
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
   const titles = () => store.notes().map((existing) => existing.title);
 
   beforeEach(() => {
-    repository = new FakeNotesRepository();
+    api = new FakeNotesApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: NotesRepository, useValue: repository }, NotesStore],
+      providers: [{ provide: NotesApi, useValue: api }, NotesStore],
     });
   });
 
@@ -90,7 +90,7 @@ describe('NotesStore', () => {
 
   it('exposes a load failure and an empty list', async () => {
     const failure = new Failure('network', 'Server nicht erreichbar');
-    repository.failWith = failure;
+    api.failWith = failure;
     await loadedStore();
 
     expect(store.notesState()).toEqual({ loadingState: 'failure', failure });
@@ -98,10 +98,10 @@ describe('NotesStore', () => {
   });
 
   it('recovers through reload', async () => {
-    repository.failWith = new Error('Server nicht erreichbar');
+    api.failWith = new Error('Server nicht erreichbar');
     await loadedStore();
 
-    repository.failWith = undefined;
+    api.failWith = undefined;
     store.reload();
     await settle();
 
@@ -135,7 +135,7 @@ describe('NotesStore', () => {
 
   it('keeps the list and reports the error when a write fails', async () => {
     await loadedStore();
-    repository.failWith = new Error('Speichern nicht möglich');
+    api.failWith = new Error('Speichern nicht möglich');
 
     expect(await store.create({ title: 'Dritte', description: '' })).toBeUndefined();
     expect(await store.delete('1')).toBe(false);
@@ -193,7 +193,7 @@ describe('NotesStore', () => {
   it('reports a failed upload apart from the state of the note', async () => {
     await loadedStore();
     await store.update('2', { title: 'Zweite (neu)', description: '' });
-    repository.failWith = new Failure('bad-request', 'Not an image');
+    api.failWith = new Failure('bad-request', 'Not an image');
 
     expect(await store.uploadImages('2', [new File(['a'], 'a')])).toBeUndefined();
     expect(await store.deleteImage('2', 'a')).toBe(false);

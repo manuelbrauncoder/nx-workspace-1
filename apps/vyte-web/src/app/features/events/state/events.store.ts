@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal, WritableSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { EventsRepository } from '@api/events/events.repository';
+import { EventsApi } from '@api/events/events.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -18,21 +18,21 @@ export function sortEvents(events: VyteEvent[]): VyteEvent[] {
 /** Feature state for events. Provided in the feature routes, so it lives as long as the feature. */
 @Service({ autoProvided: false })
 export class EventsStore {
-  private readonly _eventsRepository = inject(EventsRepository);
+  private readonly _eventsApi = inject(EventsApi);
 
   // Only the list page wants the list. The frame of an event provides this store as well and
   // must not load every event for it.
   private readonly _listWanted = signal(false);
   private readonly _events = rxResource({
     params: () => this._listWanted() || undefined,
-    stream: () => this._eventsRepository.getAll(),
+    stream: () => this._eventsApi.getAll(),
     defaultValue: [] as VyteEvent[],
   });
 
   private readonly _selectedId = signal<string | undefined>(undefined);
   private readonly _event = rxResource({
     params: () => this._selectedId(),
-    stream: ({ params: id }) => this._eventsRepository.getById(id),
+    stream: ({ params: id }) => this._eventsApi.getById(id),
   });
 
   private readonly _mutationState = signal<AsyncState>(idle());
@@ -83,7 +83,7 @@ export class EventsStore {
   async create(draft: EventDraft): Promise<VyteEvent | undefined> {
     this._mutationState.set(loading());
     try {
-      const event = await firstValueFrom(this._eventsRepository.create(draft));
+      const event = await firstValueFrom(this._eventsApi.create(draft));
       this._changeEvents((events) => sortEvents([...events, event]));
       this._mutationState.set(success());
       return event;
@@ -96,7 +96,7 @@ export class EventsStore {
   async update(id: string, draft: EventDraft): Promise<VyteEvent | undefined> {
     this._mutationState.set(loading());
     try {
-      const event = await firstValueFrom(this._eventsRepository.update(id, draft));
+      const event = await firstValueFrom(this._eventsApi.update(id, draft));
       this._changeEvents((events) =>
         sortEvents([...events.filter((existing) => existing.id !== id), event]),
       );
@@ -114,7 +114,7 @@ export class EventsStore {
   async delete(id: string): Promise<boolean> {
     this._mutationState.set(loading());
     try {
-      await firstValueFrom(this._eventsRepository.delete(id));
+      await firstValueFrom(this._eventsApi.delete(id));
       this._changeEvents((events) => events.filter((existing) => existing.id !== id));
       if (this._selectedId() === id) {
         this._selectedId.set(undefined);
@@ -132,7 +132,7 @@ export class EventsStore {
     return this._writeEvent(
       this._saveTheDateMutationState,
       id,
-      this._eventsRepository.setSaveTheDate(id, note),
+      this._eventsApi.setSaveTheDate(id, note),
     );
   }
 
@@ -140,7 +140,7 @@ export class EventsStore {
     return this._writeEvent(
       this._saveTheDateMutationState,
       id,
-      this._eventsRepository.deleteSaveTheDate(id),
+      this._eventsApi.deleteSaveTheDate(id),
     );
   }
 
@@ -148,7 +148,7 @@ export class EventsStore {
     return this._writeEvent(
       this._saveTheDateMutationState,
       id,
-      this._eventsRepository.renewSaveTheDateToken(id),
+      this._eventsApi.renewSaveTheDateToken(id),
     );
   }
 
@@ -156,7 +156,7 @@ export class EventsStore {
     return this._writeEvent(
       this._photoStandMutationState,
       id,
-      this._eventsRepository.enablePhotoStand(id),
+      this._eventsApi.enablePhotoStand(id),
     );
   }
 
@@ -164,7 +164,7 @@ export class EventsStore {
     return this._writeEvent(
       this._photoStandMutationState,
       id,
-      this._eventsRepository.disablePhotoStand(id),
+      this._eventsApi.disablePhotoStand(id),
     );
   }
 
@@ -172,22 +172,22 @@ export class EventsStore {
     return this._writeEvent(
       this._photoStandMutationState,
       id,
-      this._eventsRepository.renewPhotoStandToken(id),
+      this._eventsApi.renewPhotoStandToken(id),
     );
   }
 
   /** Adds images to an event. The backend stores all of them or none. */
   async uploadImages(id: string, files: File[]): Promise<EventImage[] | undefined> {
-    return this._writeImages(id, this._eventsRepository.uploadImages(id, files));
+    return this._writeImages(id, this._eventsApi.uploadImages(id, files));
   }
 
   /** `images` are all images of the event in their new order. The first is the cover. */
   async reorderImages(id: string, images: EventImage[]): Promise<EventImage[] | undefined> {
-    return this._writeImages(id, this._eventsRepository.reorderImages(id, images));
+    return this._writeImages(id, this._eventsApi.reorderImages(id, images));
   }
 
   async deleteImage(id: string, imageId: string): Promise<EventImage[] | undefined> {
-    return this._writeImages(id, this._eventsRepository.deleteImage(id, imageId));
+    return this._writeImages(id, this._eventsApi.deleteImage(id, imageId));
   }
 
   /** Every image request answers with all images of the event, which replace the old ones. */

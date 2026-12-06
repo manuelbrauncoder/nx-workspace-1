@@ -79,7 +79,7 @@ export const failureInterceptor: HttpInterceptorFn = (req, next) =>
   next(req).pipe(catchError((error: unknown) => throwError(() => toFailure(error))));
 ```
 
-It is registered in [app.config.ts](../../apps/angular-base/src/app/app.config.ts). Repositories therefore need no error handling of their own.
+It is registered in [app.config.ts](../../apps/angular-base/src/app/app.config.ts). API classes therefore need no error handling of their own.
 
 ### Into the state
 
@@ -188,7 +188,7 @@ Expected errors are rendered where they happen, unexpected ones are logged. See 
 ## Rules in short
 
 - One error type: `Failure`. Stores and components never work with raw errors
-- Conversion happens in `failureInterceptor` and `toFailure()`, not in repositories, stores or components
+- Conversion happens in `failureInterceptor` and `toFailure()`, not in API classes, stores or components
 - Loading states are rendered with `app-async-content`
 - Other failures are rendered with `app-failure-alert`
 - Toasts confirm, they do not report failures that need a reaction

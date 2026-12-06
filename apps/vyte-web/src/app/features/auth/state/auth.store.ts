@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { AccountInvitesRepository } from '@api/account-invites/account-invites.repository';
-import { AuthRepository } from '@api/auth/auth.repository';
-import { DemoRepository } from '@api/demo/demo.repository';
+import { AccountInvitesApi } from '@api/account-invites/account-invites.api';
+import { AuthApi } from '@api/auth/auth.api';
+import { DemoApi } from '@api/demo/demo.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AppLog } from '@core/log/app-log';
 import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
@@ -15,9 +15,9 @@ import { Credentials, Demo, Me, Registration } from '../model/me';
  */
 @Service()
 export class AuthStore {
-  private readonly _authRepository = inject(AuthRepository);
-  private readonly _accountInvitesRepository = inject(AccountInvitesRepository);
-  private readonly _demoRepository = inject(DemoRepository);
+  private readonly _authApi = inject(AuthApi);
+  private readonly _accountInvitesApi = inject(AccountInvitesApi);
+  private readonly _demoApi = inject(DemoApi);
   private readonly _log = inject(AppLog);
 
   private readonly _me = signal<Me | undefined>(undefined);
@@ -49,7 +49,7 @@ export class AuthStore {
   async getMe(): Promise<void> {
     let me: Me | undefined;
     try {
-      me = await firstValueFrom(this._authRepository.getMe());
+      me = await firstValueFrom(this._authApi.getMe());
     } catch (error) {
       this._log.warn('Could not load the session, continuing signed out.', toFailure(error));
     }
@@ -58,7 +58,7 @@ export class AuthStore {
     let demo: Demo | undefined;
     if (me) {
       try {
-        demo = await firstValueFrom(this._demoRepository.get());
+        demo = await firstValueFrom(this._demoApi.get());
       } catch (error) {
         this._log.warn('Could not load the demo of the account.', toFailure(error));
       }
@@ -70,7 +70,7 @@ export class AuthStore {
   async signIn(credentials: Credentials): Promise<Me | undefined> {
     this._mutationState.set(loading());
     try {
-      const me = await firstValueFrom(this._authRepository.signIn(credentials));
+      const me = await firstValueFrom(this._authApi.signIn(credentials));
       this._setMe(me);
       this._mutationState.set(success());
       return me;
@@ -84,7 +84,7 @@ export class AuthStore {
   async startDemo(): Promise<Me | undefined> {
     this._demoMutationState.set(loading());
     try {
-      const { me, demo } = await firstValueFrom(this._demoRepository.start());
+      const { me, demo } = await firstValueFrom(this._demoApi.start());
       this._setMe(me, demo);
       this._demoMutationState.set(success());
       return me;
@@ -98,7 +98,7 @@ export class AuthStore {
   async acceptAccountInvite(token: string, registration: Registration): Promise<Me | undefined> {
     this._mutationState.set(loading());
     try {
-      const me = await firstValueFrom(this._accountInvitesRepository.accept(token, registration));
+      const me = await firstValueFrom(this._accountInvitesApi.accept(token, registration));
       this._setMe(me);
       this._mutationState.set(success());
       return me;
@@ -110,7 +110,7 @@ export class AuthStore {
 
   /** A demo account is deleted on the way, so its place and data do not wait for the expiry. */
   async signOut(): Promise<boolean> {
-    const request = this.isDemo() ? this._demoRepository.end() : this._authRepository.signOut();
+    const request = this.isDemo() ? this._demoApi.end() : this._authApi.signOut();
 
     this._signOutMutationState.set(loading());
     try {

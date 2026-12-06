@@ -1,7 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { EventsRepository } from '@api/events/events.repository';
+import { EventsApi } from '@api/events/events.api';
 import { Failure } from '@core/failure/failure';
 import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
@@ -48,7 +48,7 @@ describe('EventFrame', () => {
     TestBed.overrideComponent(EventFrame, {
       set: {
         providers: [
-          { provide: EventsRepository, useValue: {} },
+          { provide: EventsApi, useValue: {} },
           { provide: EventsStore, useValue: store },
         ],
       },

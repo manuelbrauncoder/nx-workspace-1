@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { LegalRepository } from '@api/legal/legal.repository';
+import { LegalApi } from '@api/legal/legal.api';
 import { I18nService } from '@core/i18n/i18n.service';
 import { asyncState } from '@core/state/async-state';
 import { LegalPageName } from '../model/legal';
@@ -11,7 +11,7 @@ import { LegalPageName } from '../model/legal';
  */
 @Service({ autoProvided: false })
 export class LegalStore {
-  private readonly _legalRepository = inject(LegalRepository);
+  private readonly _legalApi = inject(LegalApi);
   private readonly _i18n = inject(I18nService);
 
   /** Nothing is requested before a page opens. */
@@ -21,7 +21,7 @@ export class LegalStore {
       const name = this._page();
       return name && { name, language: this._i18n.language() };
     },
-    stream: ({ params }) => this._legalRepository.getHtml(params.name, params.language),
+    stream: ({ params }) => this._legalApi.getHtml(params.name, params.language),
   });
 
   // `value()` of a failed resource throws, so every read checks `hasValue()` first.

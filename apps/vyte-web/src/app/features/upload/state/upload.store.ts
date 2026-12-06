@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, DestroyRef, inject, PLATFORM_ID, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { UploadsRepository } from '@api/upload/uploads.repository';
+import { UploadsApi } from '@api/upload/uploads.api';
 import { Failure } from '@core/failure/failure';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
@@ -25,7 +25,7 @@ export interface QueuedPhoto {
  */
 @Service({ autoProvided: false })
 export class UploadStore {
-  private readonly _uploadsRepository = inject(UploadsRepository);
+  private readonly _uploadsApi = inject(UploadsApi);
   private readonly _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly _link = signal<UploadLink | undefined>(undefined);
@@ -38,10 +38,10 @@ export class UploadStore {
     params: () => this._link(),
     stream: ({ params: link }) =>
       link.kind === 'stand' && this._isBrowser
-        ? this._uploadsRepository
+        ? this._uploadsApi
             .registerDevice(link.token)
-            .pipe(switchMap(() => this._uploadsRepository.get(link)))
-        : this._uploadsRepository.get(link),
+            .pipe(switchMap(() => this._uploadsApi.get(link)))
+        : this._uploadsApi.get(link),
   });
 
   private readonly _queue = signal<QueuedPhoto[]>([]);
@@ -92,7 +92,7 @@ export class UploadStore {
 
   photoUrl(photoId: string): string | undefined {
     const link = this._link();
-    return link ? this._uploadsRepository.photoUrl(link, photoId) : undefined;
+    return link ? this._uploadsApi.photoUrl(link, photoId) : undefined;
   }
 
   /**
@@ -144,7 +144,7 @@ export class UploadStore {
 
     this._deleteMutationState.set(loading());
     try {
-      const upload = await firstValueFrom(this._uploadsRepository.deletePhoto(link, photoId));
+      const upload = await firstValueFrom(this._uploadsApi.deletePhoto(link, photoId));
       this._upload.set(upload);
       this._deleteMutationState.set(success());
       return true;
@@ -166,7 +166,7 @@ export class UploadStore {
       const item = next;
       this._setState(item.id, 'uploading');
       try {
-        const upload = await firstValueFrom(this._uploadsRepository.upload(link, item.file, name));
+        const upload = await firstValueFrom(this._uploadsApi.upload(link, item.file, name));
         URL.revokeObjectURL(item.preview);
         this._queue.update((queue) => queue.filter((queued) => queued.id !== item.id));
         this._batch.update((batch) => ({ ...batch, done: batch.done + 1 }));

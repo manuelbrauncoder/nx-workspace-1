@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EventsRepository } from '@api/events/events.repository';
-import { GuestsRepository } from '@api/guests/guests.repository';
+import { EventsApi } from '@api/events/events.api';
+import { GuestsApi } from '@api/guests/guests.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { Guest, GuestDraft, GuestsBulk, HostAnswer, VyteEvent } from '../model/guest';
@@ -25,7 +25,7 @@ const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest 
   ...overrides,
 });
 
-/** Stands in for `GuestsRepository` and `EventsRepository`, their method names do not overlap. */
+/** Stands in for `GuestsApi` and `EventsApi`, their method names do not overlap. */
 class FakeGuestsApi {
   event = { id: 'e1', title: 'Sommerfest', past: false } as VyteEvent;
   guests = [
@@ -74,8 +74,8 @@ describe('GuestsStore', () => {
     api = new FakeGuestsApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: GuestsRepository, useValue: api },
-        { provide: EventsRepository, useValue: api },
+        { provide: GuestsApi, useValue: api },
+        { provide: EventsApi, useValue: api },
         GuestsStore,
       ],
     });
@@ -91,8 +91,8 @@ describe('GuestsStore', () => {
     const fresh = new FakeGuestsApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: GuestsRepository, useValue: fresh },
-        { provide: EventsRepository, useValue: fresh },
+        { provide: GuestsApi, useValue: fresh },
+        { provide: EventsApi, useValue: fresh },
         GuestsStore,
       ],
     });

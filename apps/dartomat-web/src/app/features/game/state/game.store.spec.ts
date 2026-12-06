@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { GamesRepository } from '@api/games/games.repository';
+import { GamesApi } from '@api/games/games.api';
 import { of } from 'rxjs';
 import { Game } from '../model/game';
 import { GameStore } from './game.store';
@@ -28,7 +28,7 @@ function game(overrides: Partial<Game> = {}): Game {
 }
 
 describe('GameStore', () => {
-  const repository = {
+  const api = {
     getById: vi.fn(() => of(game())),
     throwDart: vi.fn(() => of(game({ canUndo: true }))),
     undo: vi.fn(),
@@ -39,7 +39,7 @@ describe('GameStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
-      providers: [{ provide: GamesRepository, useValue: repository }, GameStore],
+      providers: [{ provide: GamesApi, useValue: api }, GameStore],
     });
   });
 
@@ -53,7 +53,7 @@ describe('GameStore', () => {
   it('loads the game and knows who is up', async () => {
     const store = await loadedStore();
 
-    expect(repository.getById).toHaveBeenCalledWith('g1');
+    expect(api.getById).toHaveBeenCalledWith('g1');
     expect(store.currentPlayer()?.name).toBe('Linus');
     expect(store.isFinished()).toBe(false);
   });
@@ -63,12 +63,12 @@ describe('GameStore', () => {
 
     await store.throwDart({ multiplier: 3, value: 20 });
 
-    expect(repository.throwDart).toHaveBeenCalledWith('g1', { multiplier: 3, value: 20 });
+    expect(api.throwDart).toHaveBeenCalledWith('g1', { multiplier: 3, value: 20 });
     expect(store.game()?.canUndo).toBe(true);
   });
 
   it('ranks by the lowest score and keeps the throwing order on a tie', async () => {
-    repository.getById.mockReturnValue(
+    api.getById.mockReturnValue(
       of(
         game({
           status: 'finished',

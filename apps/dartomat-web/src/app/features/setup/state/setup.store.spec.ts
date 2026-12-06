@@ -1,19 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import { GamesRepository } from '@api/games/games.repository';
+import { GamesApi } from '@api/games/games.api';
 import { Failure } from '@core/failure/failure';
 import { of, throwError } from 'rxjs';
 import { RecentPlayers } from './recent-players';
 import { SetupStore } from './setup.store';
 
 describe('SetupStore', () => {
-  const repository = { create: vi.fn() };
+  const api = { create: vi.fn() };
   const recent = { load: vi.fn(() => ['Grace', 'Ada']), remember: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       providers: [
-        { provide: GamesRepository, useValue: repository },
+        { provide: GamesApi, useValue: api },
         { provide: RecentPlayers, useValue: recent },
         SetupStore,
       ],
@@ -47,17 +47,17 @@ describe('SetupStore', () => {
     const store = TestBed.inject(SetupStore);
     store.addPlayer('Ada');
     store.addPlayer('Linus');
-    repository.create.mockReturnValue(of({ id: 'g1' }));
+    api.create.mockReturnValue(of({ id: 'g1' }));
 
     expect(await store.start(false)).toEqual({ id: 'g1' });
-    expect(repository.create).toHaveBeenCalledWith({ names: ['Ada', 'Linus'], doubleOut: false });
+    expect(api.create).toHaveBeenCalledWith({ names: ['Ada', 'Linus'], doubleOut: false });
     expect(recent.remember).toHaveBeenCalledWith(['Ada', 'Linus']);
   });
 
   it('keeps the failure when the game cannot be started', async () => {
     const store = TestBed.inject(SetupStore);
     store.addPlayer('Ada');
-    repository.create.mockReturnValue(throwError(() => new Failure('server', 'down')));
+    api.create.mockReturnValue(throwError(() => new Failure('server', 'down')));
 
     expect(await store.start(true)).toBeUndefined();
     expect(store.mutationState().loadingState).toBe('failure');

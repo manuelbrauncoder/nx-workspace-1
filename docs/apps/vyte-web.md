@@ -48,7 +48,7 @@ Every route of the [web draft](../vyte/spec.md#7-web-draft) is built.
 
 ## API layer
 
-`src/api` covers every endpoint of `vyte-api`, each folder with DTO re-export, model, mapper, repository and specs as described in [API and config](../frontend/api-and-config.md). The stores of the features inject its repositories directly; `GuestsStore` combines `guests/` with `events/` for the title and state of the event.
+`src/api` covers every endpoint of `vyte-api`, each folder with DTO re-export, model, mapper, API class and specs as described in [API and config](../frontend/api-and-config.md). The stores of the features inject its API classes directly; `GuestsStore` combines `guests/` with `events/` for the title and state of the event.
 
 | Folder             | Contract                     | What it talks to                                                                                        |
 | ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -67,9 +67,9 @@ Every route of the [web draft](../vyte/spec.md#7-web-draft) is built.
 
 - **`VyteEvent`**: the model of an event is not called `Event`, that name is the DOM event in every file that does not import it
 - **Dates** are `Date` in the models. What an event or a guest does not have stays `null`, as on the wire
-- **Addresses of files**: `EventImage.url` is part of the model, as with the notes of the base. Where a DTO does not say whose file it is (photos, images behind a token), the repository builds the address: `imageUrl()`, `photoUrl()`, `coverUrl()`. The same goes for downloads the browser fetches itself: `exportUrl()` (CSV), `archiveUrl()` (ZIP), `calendarUrl()` (ICS)
+- **Addresses of files**: `EventImage.url` is part of the model, as with the notes of the base. Where a DTO does not say whose file it is (photos, images behind a token), the API class builds the address: `imageUrl()`, `photoUrl()`, `coverUrl()`. The same goes for downloads the browser fetches itself: `exportUrl()` (CSV), `archiveUrl()` (ZIP), `calendarUrl()` (ICS)
 - **Results with two shapes**: `Invitation` and `SaveTheDate` are unions on `past`. After the event they hold the title only
-- **Uploads of guests** go one file per request (`UploadsRepository.upload()`). The limit and what is left come with every answer (`Upload.limit`, `Upload.left`), nothing is counted in the app
+- **Uploads of guests** go one file per request (`UploadsApi.upload()`). The limit and what is left come with every answer (`Upload.limit`, `Upload.left`), nothing is counted in the app
 
 ## Differences to angular-base
 

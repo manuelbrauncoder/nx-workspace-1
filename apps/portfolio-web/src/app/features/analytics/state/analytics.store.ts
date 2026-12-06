@@ -1,18 +1,18 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { AnalyticsRepository } from '@api/analytics/analytics.repository';
+import { AnalyticsApi } from '@api/analytics/analytics.api';
 import { asyncState } from '@core/state/async-state';
 import { AnalyticsRange } from '../model/analytics';
 
 /** The totals of the chosen period for the analytics page. Provided in the feature routes. */
 @Service({ autoProvided: false })
 export class AnalyticsStore {
-  private readonly _analyticsRepository = inject(AnalyticsRepository);
+  private readonly _analyticsApi = inject(AnalyticsApi);
   private readonly _days = signal<AnalyticsRange>(30);
 
   private readonly _summary = rxResource({
     params: () => this._days(),
-    stream: ({ params }) => this._analyticsRepository.getSummary(params),
+    stream: ({ params }) => this._analyticsApi.getSummary(params),
   });
 
   readonly days = this._days.asReadonly();

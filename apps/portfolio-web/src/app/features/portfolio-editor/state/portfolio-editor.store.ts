@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { MediaRepository } from '@api/media/media.repository';
-import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
+import { MediaApi } from '@api/media/media.api';
+import { PortfolioApi } from '@api/portfolio/portfolio.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
@@ -13,16 +13,16 @@ import { Media, PortfolioSectionName, PortfolioSections } from '../model/portfol
  */
 @Service({ autoProvided: false })
 export class PortfolioEditorStore {
-  private readonly _portfolioRepository = inject(PortfolioRepository);
-  private readonly _mediaRepository = inject(MediaRepository);
+  private readonly _portfolioApi = inject(PortfolioApi);
+  private readonly _mediaApi = inject(MediaApi);
 
-  private readonly _content = rxResource({ stream: () => this._portfolioRepository.get() });
+  private readonly _content = rxResource({ stream: () => this._portfolioApi.get() });
 
   /** The library is only loaded once someone opens it. */
   private readonly _mediaRequested = signal(false);
   private readonly _media = rxResource({
     params: () => this._mediaRequested() || undefined,
-    stream: () => this._mediaRepository.getAll(),
+    stream: () => this._mediaApi.getAll(),
     defaultValue: [] as Media[],
   });
 
@@ -58,8 +58,8 @@ export class PortfolioEditorStore {
   ): Promise<boolean> {
     const exists = this.portfolio()?.[name] !== undefined;
     const request = exists
-      ? this._portfolioRepository.update(name, value)
-      : this._portfolioRepository.create(name, value);
+      ? this._portfolioApi.update(name, value)
+      : this._portfolioApi.create(name, value);
 
     this._mutationState.set(loading());
     try {
@@ -93,7 +93,7 @@ export class PortfolioEditorStore {
   async upload(file: File): Promise<Media | undefined> {
     this._uploadMutationState.set(loading());
     try {
-      const media = await firstValueFrom(this._mediaRepository.upload(file));
+      const media = await firstValueFrom(this._mediaApi.upload(file));
       if (this._mediaRequested()) {
         this._media.update((existing) => [media, ...existing]);
       }
@@ -108,7 +108,7 @@ export class PortfolioEditorStore {
   async deleteMedia(id: string): Promise<boolean> {
     this._deleteMutationState.set(loading());
     try {
-      await firstValueFrom(this._mediaRepository.delete(id));
+      await firstValueFrom(this._mediaApi.delete(id));
       if (this._mediaRequested()) {
         this._media.update((existing) => existing.filter((media) => media.id !== id));
       }

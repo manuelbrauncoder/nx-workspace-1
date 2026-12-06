@@ -5,7 +5,7 @@ import { AnalyticsStore } from './state/analytics.store';
 import { analyticsOverviewI18n } from './ui/analytics-overview/analytics-overview.i18n';
 
 // `adminGuard` sits on the parent route in `app.routes.ts`. The tracker reports
-// page views on every page and talks to `AnalyticsRepository` directly.
+// page views on every page and talks to `AnalyticsApi` directly.
 export const analyticsRoutes: Routes = [
   {
     path: '',

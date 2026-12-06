@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EventsRepository } from '@api/events/events.repository';
-import { PhotosRepository } from '@api/photos/photos.repository';
+import { EventsApi } from '@api/events/events.api';
+import { PhotosApi } from '@api/photos/photos.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { Photo, VyteEvent } from '../model/photo';
@@ -18,7 +18,7 @@ const photo = (id: string, overrides: Partial<Photo> = {}): Photo => ({
   ...overrides,
 });
 
-/** Stands in for `PhotosRepository` and `EventsRepository`, their method names do not overlap. */
+/** Stands in for `PhotosApi` and `EventsApi`, their method names do not overlap. */
 class FakePhotosApi {
   event = { id: 'e1', title: 'Sommerfest' } as VyteEvent;
   photos = [photo('p1'), photo('p2', { hidden: true }), photo('p3', { source: 'guest' })];
@@ -49,8 +49,8 @@ describe('PhotosStore', () => {
     api = new FakePhotosApi();
     TestBed.configureTestingModule({
       providers: [
-        { provide: PhotosRepository, useValue: api },
-        { provide: EventsRepository, useValue: api },
+        { provide: PhotosApi, useValue: api },
+        { provide: EventsApi, useValue: api },
         PhotosStore,
       ],
     });
@@ -75,8 +75,8 @@ describe('PhotosStore', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: PhotosRepository, useValue: api },
-        { provide: EventsRepository, useValue: api },
+        { provide: PhotosApi, useValue: api },
+        { provide: EventsApi, useValue: api },
         PhotosStore,
       ],
     });
@@ -159,8 +159,8 @@ describe('PhotosStore', () => {
     const setHidden = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        { provide: PhotosRepository, useValue: { ...api, setHidden, delete: setHidden } },
-        { provide: EventsRepository, useValue: api },
+        { provide: PhotosApi, useValue: { ...api, setHidden, delete: setHidden } },
+        { provide: EventsApi, useValue: api },
         PhotosStore,
       ],
     });

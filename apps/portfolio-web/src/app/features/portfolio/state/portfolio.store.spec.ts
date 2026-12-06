@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
+import { PortfolioApi } from '@api/portfolio/portfolio.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Portfolio } from '../model/portfolio';
@@ -16,7 +16,7 @@ const portfolio = (name: string): Portfolio => ({
   seo: undefined,
 });
 
-class FakePortfolioRepository {
+class FakePortfolioApi {
   responses: (() => Observable<Portfolio>)[] = [];
   calls = 0;
 
@@ -26,13 +26,13 @@ class FakePortfolioRepository {
 }
 
 describe('PortfolioStore', () => {
-  let repository: FakePortfolioRepository;
+  let api: FakePortfolioApi;
   let store: PortfolioStore;
 
   beforeEach(() => {
-    repository = new FakePortfolioRepository();
+    api = new FakePortfolioApi();
     TestBed.configureTestingModule({
-      providers: [PortfolioStore, { provide: PortfolioRepository, useValue: repository }],
+      providers: [PortfolioStore, { provide: PortfolioApi, useValue: api }],
     });
     store = TestBed.inject(PortfolioStore);
   });
@@ -42,13 +42,13 @@ describe('PortfolioStore', () => {
   it('requests nothing before the first visit', async () => {
     await stable();
 
-    expect(repository.calls).toBe(0);
+    expect(api.calls).toBe(0);
     expect(store.hero()).toBeUndefined();
   });
 
   it('waits for the content on the first visit', async () => {
     const response = new Subject<Portfolio>();
-    repository.responses = [() => response];
+    api.responses = [() => response];
 
     let loaded = false;
     const load = store.loadPortfolio().then(() => (loaded = true));
@@ -68,7 +68,7 @@ describe('PortfolioStore', () => {
 
   it('keeps the loaded content on screen while it refreshes on a later visit', async () => {
     const refresh = new Subject<Portfolio>();
-    repository.responses = [() => of(portfolio('Ada')), () => refresh];
+    api.responses = [() => of(portfolio('Ada')), () => refresh];
     await store.loadPortfolio();
 
     await store.loadPortfolio();
@@ -82,11 +82,11 @@ describe('PortfolioStore', () => {
     await stable();
 
     expect(store.hero()?.name).toBe('Grace');
-    expect(repository.calls).toBe(2);
+    expect(api.calls).toBe(2);
   });
 
   it('settles with the failure and tries again on the next visit', async () => {
-    repository.responses = [
+    api.responses = [
       () => throwError(() => new Failure('network', 'Offline')),
       () => of(portfolio('Ada')),
     ];

@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EventsRepository } from '@api/events/events.repository';
+import { EventsApi } from '@api/events/events.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { EventDraft, EventImage, VyteEvent } from '../model/event';
@@ -25,7 +25,7 @@ const image = (id: string, position: number): EventImage => ({
 
 const DRAFT = { title: 'Neu', startsAt: new Date('2027-05-01T10:00:00.000Z') } as EventDraft;
 
-class FakeEventsRepository {
+class FakeEventsApi {
   events = [
     event('e1', 'Sommerfest', '2027-07-01T16:00:00.000Z'),
     event('e2', 'Hochzeit', '2027-09-01T12:00:00.000Z'),
@@ -115,16 +115,16 @@ describe('sortEvents', () => {
 });
 
 describe('EventsStore', () => {
-  let repository: FakeEventsRepository;
+  let api: FakeEventsApi;
   let store: EventsStore;
 
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
   const ids = () => store.events().map((existing) => existing.id);
 
   beforeEach(async () => {
-    repository = new FakeEventsRepository();
+    api = new FakeEventsApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: EventsRepository, useValue: repository }, EventsStore],
+      providers: [{ provide: EventsApi, useValue: api }, EventsStore],
     });
     store = TestBed.inject(EventsStore);
     store.loadEvents();
@@ -139,7 +139,7 @@ describe('EventsStore', () => {
   });
 
   it('reports a failed load with an empty list', async () => {
-    repository.failWith = new Failure('network', 'Offline');
+    api.failWith = new Failure('network', 'Offline');
     store.reload();
     await settle();
 
@@ -177,7 +177,7 @@ describe('EventsStore', () => {
   });
 
   it('keeps the list when a write fails', async () => {
-    repository.failWith = new Failure('conflict', 'Over');
+    api.failWith = new Failure('conflict', 'Over');
 
     expect(await store.delete('e1')).toBe(false);
     expect(store.mutationState().failure?.kind).toBe('conflict');
@@ -200,7 +200,7 @@ describe('EventsStore', () => {
   });
 
   it('gives a failed image request a state of its own', async () => {
-    repository.failWith = new Failure('bad-request', 'Not an image');
+    api.failWith = new Failure('bad-request', 'Not an image');
 
     expect(await store.uploadImages('e1', [new File(['a'], 'a.png')])).toBeUndefined();
     expect(store.imageMutationState().failure?.kind).toBe('bad-request');
@@ -219,7 +219,7 @@ describe('EventsStore', () => {
     store.select('e1');
     await settle();
     expect(store.event()?.id).toBe('e1');
-    repository.failWith = new Failure('conflict', 'Over');
+    api.failWith = new Failure('conflict', 'Over');
     await store.delete('e1');
     await store.uploadImages('e1', []);
     expect(store.mutationState().failure).toBeDefined();
@@ -236,7 +236,7 @@ describe('EventsStore', () => {
   it('keeps the images when an image request fails', async () => {
     store.select('e1');
     await settle();
-    repository.failWith = new Failure('server', 'Boom');
+    api.failWith = new Failure('server', 'Boom');
 
     expect(await store.deleteImage('e1', 'i1')).toBeUndefined();
     expect(await store.reorderImages('e1', [image('i1', 0)])).toBeUndefined();
@@ -278,7 +278,7 @@ describe('EventsStore', () => {
     });
 
     it('puts a failure in saveTheDateMutationState, not in mutationState', async () => {
-      repository.failWith = new Failure('conflict', 'Over');
+      api.failWith = new Failure('conflict', 'Over');
 
       expect(await store.setSaveTheDate('e1', '')).toBeUndefined();
       expect(await store.deleteSaveTheDate('e1')).toBeUndefined();
@@ -290,7 +290,7 @@ describe('EventsStore', () => {
     });
 
     it('is reset by select()', async () => {
-      repository.failWith = new Failure('conflict', 'Over');
+      api.failWith = new Failure('conflict', 'Over');
       await store.setSaveTheDate('e1', '');
       expect(store.saveTheDateMutationState().failure).toBeDefined();
 
@@ -336,7 +336,7 @@ describe('EventsStore', () => {
     });
 
     it('puts a failure in photoStandMutationState only', async () => {
-      repository.failWith = new Failure('conflict', 'Over');
+      api.failWith = new Failure('conflict', 'Over');
 
       expect(await store.enablePhotoStand('e1')).toBeUndefined();
       expect(await store.disablePhotoStand('e1')).toBeUndefined();
@@ -349,7 +349,7 @@ describe('EventsStore', () => {
     });
 
     it('is reset by select()', async () => {
-      repository.failWith = new Failure('conflict', 'Over');
+      api.failWith = new Failure('conflict', 'Over');
       await store.enablePhotoStand('e1');
       expect(store.photoStandMutationState().failure).toBeDefined();
 
@@ -362,10 +362,10 @@ describe('EventsStore', () => {
   describe('without loadEvents()', () => {
     it('does not request the list, also not when an event is selected', async () => {
       TestBed.resetTestingModule();
-      const fake = new FakeEventsRepository();
+      const fake = new FakeEventsApi();
       const getAll = vi.spyOn(fake, 'getAll');
       TestBed.configureTestingModule({
-        providers: [{ provide: EventsRepository, useValue: fake }, EventsStore],
+        providers: [{ provide: EventsApi, useValue: fake }, EventsStore],
       });
       const lazy = TestBed.inject(EventsStore);
       lazy.select('e1');

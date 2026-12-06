@@ -1,5 +1,5 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { GamesRepository } from '@api/games/games.repository';
+import { GamesApi } from '@api/games/games.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
@@ -12,7 +12,7 @@ const RECENT_SHOWN = 8;
 /** The players of the next game and starting it. Provided in the feature routes. */
 @Service({ autoProvided: false })
 export class SetupStore {
-  private readonly _gamesRepository = inject(GamesRepository);
+  private readonly _gamesApi = inject(GamesApi);
   private readonly _recentPlayers = inject(RecentPlayers);
 
   private readonly _players = signal<string[]>([]);
@@ -74,7 +74,7 @@ export class SetupStore {
 
     this._mutationState.set(loading());
     try {
-      const game = await firstValueFrom(this._gamesRepository.create({ names, doubleOut }));
+      const game = await firstValueFrom(this._gamesApi.create({ names, doubleOut }));
       this._recentPlayers.remember(names);
       this._mutationState.set(success());
       return game;

@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { SaveTheDateRepository } from '@api/save-the-date/save-the-date.repository';
+import { SaveTheDateApi } from '@api/save-the-date/save-the-date.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { SaveTheDate, UpcomingSaveTheDate } from '../model/save-the-date';
@@ -18,7 +18,7 @@ const SAVE_THE_DATE: UpcomingSaveTheDate = {
   cover: null,
 };
 
-class FakeSaveTheDateRepository {
+class FakeSaveTheDateApi {
   failWith: Error | undefined;
   loaded: string[] = [];
 
@@ -32,14 +32,14 @@ class FakeSaveTheDateRepository {
 }
 
 describe('SaveTheDateStore', () => {
-  let repository: FakeSaveTheDateRepository;
+  let api: FakeSaveTheDateApi;
   let store: SaveTheDateStore;
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
   beforeEach(() => {
-    repository = new FakeSaveTheDateRepository();
+    api = new FakeSaveTheDateApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: SaveTheDateRepository, useValue: repository }, SaveTheDateStore],
+      providers: [{ provide: SaveTheDateApi, useValue: api }, SaveTheDateStore],
     });
     store = TestBed.inject(SaveTheDateStore);
   });
@@ -47,7 +47,7 @@ describe('SaveTheDateStore', () => {
   it('loads nothing and has no addresses before a token is selected', async () => {
     await settle();
 
-    expect(repository.loaded).toEqual([]);
+    expect(api.loaded).toEqual([]);
     expect(store.saveTheDate()).toBeUndefined();
     expect(store.coverUrl()).toBeUndefined();
     expect(store.previewImage()).toBeUndefined();
@@ -58,13 +58,13 @@ describe('SaveTheDateStore', () => {
     store.select('tok');
     await settle();
 
-    expect(repository.loaded).toEqual(['tok']);
+    expect(api.loaded).toEqual(['tok']);
     expect(store.saveTheDate()).toEqual(SAVE_THE_DATE);
     expect(store.saveTheDateState().loadingState).toBe('success');
   });
 
   it('exposes a failed load as a state and no page', async () => {
-    repository.failWith = new Failure('not-found', 'Unknown token');
+    api.failWith = new Failure('not-found', 'Unknown token');
     store.select('bad');
     await settle();
 
@@ -79,7 +79,7 @@ describe('SaveTheDateStore', () => {
     store.reload();
     await settle();
 
-    expect(repository.loaded).toEqual(['tok', 'tok']);
+    expect(api.loaded).toEqual(['tok', 'tok']);
   });
 
   it('gives the addresses of the cover and of the calendar file', () => {

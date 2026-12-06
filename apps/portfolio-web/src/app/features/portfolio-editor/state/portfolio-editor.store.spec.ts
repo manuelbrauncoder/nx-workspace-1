@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MediaRepository } from '@api/media/media.repository';
-import { PortfolioRepository } from '@api/portfolio/portfolio.repository';
+import { MediaApi } from '@api/media/media.api';
+import { PortfolioApi } from '@api/portfolio/portfolio.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import {
@@ -36,7 +36,7 @@ const media = (id: string): Media => ({
   createdAt: new Date('2026-10-01T09:00:00.000Z'),
 });
 
-abstract class FakeRepository {
+abstract class FakeApi {
   failWith: Error | undefined;
 
   protected _respond<T>(value: () => T): Observable<T> {
@@ -44,7 +44,7 @@ abstract class FakeRepository {
   }
 }
 
-class FakePortfolioRepository extends FakeRepository {
+class FakePortfolioApi extends FakeApi {
   portfolio: Portfolio = { ...EMPTY };
   create = vi.fn(<K extends PortfolioSectionName>(_name: K, value: PortfolioSections[K]) =>
     this._respond(() => value),
@@ -58,7 +58,7 @@ class FakePortfolioRepository extends FakeRepository {
   }
 }
 
-class FakeMediaRepository extends FakeRepository {
+class FakeMediaApi extends FakeApi {
   getAll = vi.fn(() => of([media('m1')]));
   delete = vi.fn(() => this._respond(() => undefined));
 
@@ -68,18 +68,18 @@ class FakeMediaRepository extends FakeRepository {
 }
 
 describe('PortfolioEditorStore', () => {
-  let portfolioRepository: FakePortfolioRepository;
-  let mediaRepository: FakeMediaRepository;
+  let portfolioApi: FakePortfolioApi;
+  let mediaApi: FakeMediaApi;
 
   function setup(portfolio: Portfolio = EMPTY): PortfolioEditorStore {
-    portfolioRepository = new FakePortfolioRepository();
-    portfolioRepository.portfolio = portfolio;
-    mediaRepository = new FakeMediaRepository();
+    portfolioApi = new FakePortfolioApi();
+    portfolioApi.portfolio = portfolio;
+    mediaApi = new FakeMediaApi();
     TestBed.configureTestingModule({
       providers: [
         PortfolioEditorStore,
-        { provide: PortfolioRepository, useValue: portfolioRepository },
-        { provide: MediaRepository, useValue: mediaRepository },
+        { provide: PortfolioApi, useValue: portfolioApi },
+        { provide: MediaApi, useValue: mediaApi },
       ],
     });
     return TestBed.inject(PortfolioEditorStore);
@@ -93,8 +93,8 @@ describe('PortfolioEditorStore', () => {
 
     expect(await store.save('contact', CONTACT)).toBe(true);
 
-    expect(portfolioRepository.create).toHaveBeenCalledWith('contact', CONTACT);
-    expect(portfolioRepository.update).not.toHaveBeenCalled();
+    expect(portfolioApi.create).toHaveBeenCalledWith('contact', CONTACT);
+    expect(portfolioApi.update).not.toHaveBeenCalled();
     expect(store.portfolio()?.contact).toEqual(CONTACT);
   });
 
@@ -105,14 +105,14 @@ describe('PortfolioEditorStore', () => {
 
     await store.save('contact', changed);
 
-    expect(portfolioRepository.update).toHaveBeenCalledWith('contact', changed);
+    expect(portfolioApi.update).toHaveBeenCalledWith('contact', changed);
     expect(store.portfolio()?.contact).toEqual(changed);
   });
 
   it('keeps the stored section when saving fails', async () => {
     const store = setup({ ...EMPTY, contact: CONTACT });
     await stable();
-    portfolioRepository.failWith = new Failure('forbidden', 'Admin rights are missing');
+    portfolioApi.failWith = new Failure('forbidden', 'Admin rights are missing');
 
     expect(await store.save('contact', { ...CONTACT, headline: CONTACT.description })).toBe(false);
 
@@ -123,7 +123,7 @@ describe('PortfolioEditorStore', () => {
   it('loads the library only once it is opened', async () => {
     const store = setup();
     await stable();
-    expect(mediaRepository.getAll).not.toHaveBeenCalled();
+    expect(mediaApi.getAll).not.toHaveBeenCalled();
 
     store.loadMedia();
     await stable();
@@ -138,7 +138,7 @@ describe('PortfolioEditorStore', () => {
 
     expect(await store.deleteMedia('m1')).toBe(true);
 
-    expect(mediaRepository.delete).toHaveBeenCalledWith('m1');
+    expect(mediaApi.delete).toHaveBeenCalledWith('m1');
     expect(store.media()).toEqual([]);
   });
 
@@ -146,7 +146,7 @@ describe('PortfolioEditorStore', () => {
     const store = setup();
     store.loadMedia();
     await stable();
-    mediaRepository.failWith = new Failure('conflict', 'The image is used in the about section');
+    mediaApi.failWith = new Failure('conflict', 'The image is used in the about section');
 
     expect(await store.deleteMedia('m1')).toBe(false);
 

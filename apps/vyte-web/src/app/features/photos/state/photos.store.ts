@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { EventsRepository } from '@api/events/events.repository';
-import { PhotosRepository } from '@api/photos/photos.repository';
+import { EventsApi } from '@api/events/events.api';
+import { PhotosApi } from '@api/photos/photos.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
@@ -13,18 +13,18 @@ import { Photo } from '../model/photo';
  */
 @Service({ autoProvided: false })
 export class PhotosStore {
-  private readonly _photosRepository = inject(PhotosRepository);
-  private readonly _eventsRepository = inject(EventsRepository);
+  private readonly _photosApi = inject(PhotosApi);
+  private readonly _eventsApi = inject(EventsApi);
 
   private readonly _eventId = signal<string | undefined>(undefined);
 
   private readonly _event = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._eventsRepository.getById(id),
+    stream: ({ params: id }) => this._eventsApi.getById(id),
   });
   private readonly _photos = rxResource({
     params: () => this._eventId(),
-    stream: ({ params: id }) => this._photosRepository.getAll(id),
+    stream: ({ params: id }) => this._photosApi.getAll(id),
     defaultValue: [] as Photo[],
   });
   private readonly _mutationState = signal<AsyncState>(idle());
@@ -54,12 +54,12 @@ export class PhotosStore {
 
   photoUrl(photoId: string): string | undefined {
     const id = this._eventId();
-    return id ? this._photosRepository.photoUrl(id, photoId) : undefined;
+    return id ? this._photosApi.photoUrl(id, photoId) : undefined;
   }
 
   archiveUrl(): string | undefined {
     const id = this._eventId();
-    return id ? this._photosRepository.archiveUrl(id) : undefined;
+    return id ? this._photosApi.archiveUrl(id) : undefined;
   }
 
   async setHidden(photoId: string, hidden: boolean): Promise<Photo | undefined> {
@@ -70,7 +70,7 @@ export class PhotosStore {
 
     this._mutationState.set(loading());
     try {
-      const photo = await firstValueFrom(this._photosRepository.setHidden(id, photoId, hidden));
+      const photo = await firstValueFrom(this._photosApi.setHidden(id, photoId, hidden));
       this._photos.update((photos) =>
         photos.map((existing) => (existing.id === photoId ? photo : existing)),
       );
@@ -90,7 +90,7 @@ export class PhotosStore {
 
     this._mutationState.set(loading());
     try {
-      await firstValueFrom(this._photosRepository.delete(id, photoId));
+      await firstValueFrom(this._photosApi.delete(id, photoId));
       this._photos.update((photos) => photos.filter((existing) => existing.id !== photoId));
       this._mutationState.set(success());
       return true;

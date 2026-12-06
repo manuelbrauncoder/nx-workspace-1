@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ContactRepository } from '@api/contact/contact.repository';
+import { ContactApi } from '@api/contact/contact.api';
 import { Failure } from '@core/failure/failure';
 import { of, throwError } from 'rxjs';
 import { ContactStore } from './contact.store';
@@ -12,7 +12,7 @@ describe('ContactStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     TestBed.configureTestingModule({
-      providers: [ContactStore, { provide: ContactRepository, useValue: { send } }],
+      providers: [ContactStore, { provide: ContactApi, useValue: { send } }],
     });
   });
 

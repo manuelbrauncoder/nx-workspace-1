@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { AnalyticsRepository } from '@api/analytics/analytics.repository';
+import { AnalyticsApi } from '@api/analytics/analytics.api';
 import { Observable, of } from 'rxjs';
 import { countPageViews } from './count-page-views';
 import { DeviceOptOut } from './device-opt-out';
@@ -36,7 +36,7 @@ describe('PageViewTracker', () => {
             ],
           },
         ]),
-        { provide: AnalyticsRepository, useValue: { recordPageView } },
+        { provide: AnalyticsApi, useValue: { recordPageView } },
         { provide: DeviceOptOut, useValue: { ignored: () => ignored } },
       ],
     });

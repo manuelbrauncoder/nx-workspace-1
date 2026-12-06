@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { UsersRepository } from '@api/users/users.repository';
+import { UsersApi } from '@api/users/users.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { User, UserRole } from '../model/admin';
@@ -14,7 +14,7 @@ const user = (id: string, role: UserRole = 'user'): User => ({
   createdAt: new Date('2026-01-12T09:00:00.000Z'),
 });
 
-class FakeUsersRepository {
+class FakeUsersApi {
   failWith: Error | undefined;
   revokeSessions = vi.fn(() => this._respond(() => undefined));
 
@@ -36,13 +36,13 @@ class FakeUsersRepository {
 }
 
 describe('AdminStore', () => {
-  let repository: FakeUsersRepository;
+  let api: FakeUsersApi;
   let store: AdminStore;
 
   beforeEach(async () => {
-    repository = new FakeUsersRepository();
+    api = new FakeUsersApi();
     TestBed.configureTestingModule({
-      providers: [AdminStore, { provide: UsersRepository, useValue: repository }],
+      providers: [AdminStore, { provide: UsersApi, useValue: api }],
     });
     store = TestBed.inject(AdminStore);
     await TestBed.inject(ApplicationRef).whenStable();
@@ -61,7 +61,7 @@ describe('AdminStore', () => {
   });
 
   it('keeps the list and reports the failure when a write fails', async () => {
-    repository.failWith = new Failure('conflict', 'An admin cannot change their own role');
+    api.failWith = new Failure('conflict', 'An admin cannot change their own role');
 
     expect(await store.setRole('1', 'user')).toBeUndefined();
 
@@ -78,7 +78,7 @@ describe('AdminStore', () => {
   it('revokes sessions without changing the list', async () => {
     expect(await store.revokeSessions('2')).toBe(true);
 
-    expect(repository.revokeSessions).toHaveBeenCalledWith('2');
+    expect(api.revokeSessions).toHaveBeenCalledWith('2');
     expect(store.users()).toHaveLength(2);
   });
 });
