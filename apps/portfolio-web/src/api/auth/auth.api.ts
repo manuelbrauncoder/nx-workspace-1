@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
 import { toFailure } from '@core/failure/to-failure';
+import { ApiBase } from '@core/http/api-base';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { Credentials, Me, Registration } from './me';
 import { MeDtoMapper } from './me-dto.mapper';
@@ -12,13 +12,12 @@ import { MeResponseDto } from './me.dto';
  * nothing here stores a token.
  */
 @Service()
-export class AuthApi {
+export class AuthApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(MeDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/auth`;
+    return this.url('/auth');
   }
 
   /** The signed-in user, or `undefined` when nobody is signed in. */

@@ -126,13 +126,12 @@ The API class builds its URL from the runtime config, unwraps the envelope of th
 
 ```ts
 @Service()
-export class NotesApi {
+export class NotesApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(NoteDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/notes`;
+    return this.url('/notes');
   }
 
   getAll(): Observable<Note[]> {
@@ -188,7 +187,7 @@ The main resource of an API class gets the bare verb. A sub-resource adds its no
 ### Adding an API resource
 
 1. Create `apps/angular-base/src/api/<resource>/` with the DTO, the model, a mapper extending `DtoMapper` and the API class. For an endpoint of an API app of the workspace, define the schemas in `packages/contracts` and re-export their types as the DTO
-2. Read the base URL from `AppConfigService.apiBaseUrl`, never hard-code it
+2. Extend `ApiBase` (`@core/http/api-base`) and build every URL with `this.url('/path')`, never hard-code the base URL. Code without a request, such as a mapper that builds an image URL, reads `AppConfigService.apiBaseUrl`
 3. Return models from every API class method
 4. Add specs for the mapper and the API class, following [note-dto.mapper.spec.ts](../../apps/angular-base/src/api/notes/note-dto.mapper.spec.ts) and [notes.api.spec.ts](../../apps/angular-base/src/api/notes/notes.api.spec.ts)
 5. Inject the API class into the store of a feature. Only `state` and `model` of a feature reach the API layer, `model` for types and constants only, see [Architecture](architecture.md#state)
@@ -224,12 +223,12 @@ The backend URL is not part of the build. The app loads `/config/app-config.json
 
 Access goes through `AppConfigService` in [packages/shared/core/src/config/app-config.ts](../../packages/shared/core/src/config/app-config.ts) only:
 
+API classes do not inject it, they extend `ApiBase` and call `this.url('/notes')`. Anything else injects the service and reads `apiBaseUrl`:
+
 ```ts
 private readonly _config = inject(AppConfigService);
 
-private get _url(): string {
-  return `${this._config.apiBaseUrl}/notes`;
-}
+const url = `${this._config.apiBaseUrl}/notes/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`;
 ```
 
 `provideAppConfig()` registers an app initializer that loads the file before the first render. Code that runs after startup can therefore read the values synchronously. The loaded file is checked by the type guard `isAppConfig`. If the file is missing or invalid, loading throws and the app does not start, which is intended: a half-configured app is worse than none.

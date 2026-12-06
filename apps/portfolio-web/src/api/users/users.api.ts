@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { User, UserRole } from './user';
 import { UserDtoMapper } from './user-dto.mapper';
@@ -11,13 +11,12 @@ import { UserResponseDto, UsersResponseDto } from './user.dto';
  * answers 403 to non-admins. An admin cannot change or delete their own account (409).
  */
 @Service()
-export class UsersApi {
+export class UsersApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(UserDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/admin/users`;
+    return this.url('/admin/users');
   }
 
   /** Every account, oldest first. */

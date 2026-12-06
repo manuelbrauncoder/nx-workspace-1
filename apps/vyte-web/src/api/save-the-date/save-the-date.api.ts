@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { PreviewImage, previewImage } from '../preview-image';
 import { SaveTheDate } from './save-the-date';
@@ -13,9 +13,8 @@ import { SaveTheDateResponseDto } from './save-the-date.dto';
  * is in `EventsApi`. Hands out models, never DTOs.
  */
 @Service()
-export class SaveTheDateApi {
+export class SaveTheDateApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(SaveTheDateDtoMapper);
 
   getByToken(token: string): Observable<SaveTheDate> {
@@ -40,6 +39,6 @@ export class SaveTheDateApi {
   }
 
   private _url(token: string): string {
-    return `${this._config.apiBaseUrl}/save-the-date/${encodeURIComponent(token)}`;
+    return this.url(`/save-the-date/${encodeURIComponent(token)}`);
   }
 }

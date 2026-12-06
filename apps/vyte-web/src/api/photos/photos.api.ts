@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Photo } from './photo';
 import { PhotoDtoMapper } from './photo-dto.mapper';
@@ -11,9 +11,8 @@ import { PhotoResponseDto, PhotosResponseDto } from './photo.dto';
  * guests upload goes through `UploadsApi`. Hands out models, never DTOs.
  */
 @Service()
-export class PhotosApi {
+export class PhotosApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(PhotoDtoMapper);
 
   /** Every photo of the event, hidden ones too, newest first. */
@@ -48,6 +47,6 @@ export class PhotosApi {
   }
 
   private _url(eventId: string): string {
-    return `${this._config.apiBaseUrl}/events/${encodeURIComponent(eventId)}/photos`;
+    return this.url(`/events/${encodeURIComponent(eventId)}/photos`);
   }
 }

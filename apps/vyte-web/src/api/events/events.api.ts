@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { EventDraft, EventImage, VyteEvent } from './event';
 import { EventDtoMapper } from './event-dto.mapper';
@@ -12,13 +12,12 @@ import { EventImagesResponseDto, EventResponseDto, EventsResponseDto } from './e
  * to a past event a 409.
  */
 @Service()
-export class EventsApi {
+export class EventsApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(EventDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/events`;
+    return this.url('/events');
   }
 
   /** The events of the signed-in user: upcoming ones soonest first, then past ones. */

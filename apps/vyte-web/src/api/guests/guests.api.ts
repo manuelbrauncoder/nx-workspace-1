@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Guest, GuestDraft, GuestsBulk, GuestsExportLanguage, HostAnswer } from './guest';
 import { GuestDtoMapper } from './guest-dto.mapper';
@@ -11,9 +11,8 @@ import { GuestResponseDto, GuestsResponseDto } from './guest.dto';
  * event only. A past event refuses changes with a 409.
  */
 @Service()
-export class GuestsApi {
+export class GuestsApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(GuestDtoMapper);
 
   /** The guests of an event, sorted by name. */
@@ -79,7 +78,7 @@ export class GuestsApi {
   }
 
   private _url(eventId: string): string {
-    return `${this._config.apiBaseUrl}/events/${encodeURIComponent(eventId)}/guests`;
+    return this.url(`/events/${encodeURIComponent(eventId)}/guests`);
   }
 
   private _urlFor(eventId: string, guestId: string): string {

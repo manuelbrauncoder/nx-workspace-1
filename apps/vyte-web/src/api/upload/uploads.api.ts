@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Upload, UploadLink } from './upload';
 import { UploadDtoMapper } from './upload-dto.mapper';
@@ -13,9 +13,8 @@ import { UploadResponseDto } from './upload.dto';
  * models, never DTOs.
  */
 @Service()
-export class UploadsApi {
+export class UploadsApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(UploadDtoMapper);
 
   get(link: UploadLink): Observable<Upload> {
@@ -62,6 +61,6 @@ export class UploadsApi {
 
   private _url(link: UploadLink): string {
     const path = link.kind === 'guest' ? 'photos' : 'stand';
-    return `${this._config.apiBaseUrl}/${path}/${encodeURIComponent(link.token)}`;
+    return this.url(`/${path}/${encodeURIComponent(link.token)}`);
   }
 }

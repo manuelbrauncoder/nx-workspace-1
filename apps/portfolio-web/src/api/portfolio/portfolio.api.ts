@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { Portfolio, PortfolioSectionName, PortfolioSections } from './portfolio';
 import { PortfolioDtoMapper } from './portfolio-dto.mapper';
@@ -8,13 +8,12 @@ import { PortfolioDto, PortfolioSectionResponseDto } from './portfolio.dto';
 
 /** Talks to the portfolio endpoints and hands out models, never DTOs. */
 @Service()
-export class PortfolioApi {
+export class PortfolioApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(PortfolioDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/portfolio`;
+    return this.url('/portfolio');
   }
 
   /** The content of the start page in every language. Public. */

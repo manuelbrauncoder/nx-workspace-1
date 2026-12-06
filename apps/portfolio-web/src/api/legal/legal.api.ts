@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { AppLanguage } from '@core/i18n/languages';
 import { Localized } from '@core/i18n/localized';
 import { map, Observable } from 'rxjs';
@@ -10,13 +10,12 @@ import { LegalPageResponseDto, LegalPagesDto } from './legal-page.dto';
 
 /** Talks to the legal endpoints and hands out models, never DTOs. */
 @Service()
-export class LegalApi {
+export class LegalApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(LegalPageDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/legal`;
+    return this.url('/legal');
   }
 
   /** The finished HTML of one page in one language. Public, the backend answers with HTML. */

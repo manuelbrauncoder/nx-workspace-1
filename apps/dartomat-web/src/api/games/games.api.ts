@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { AppConfigService } from '@core/config/app-config';
+import { ApiBase } from '@core/http/api-base';
 import { map, Observable } from 'rxjs';
 import { DartThrow, Game, NewGame } from './game';
 import { GameDtoMapper } from './game-dto.mapper';
@@ -8,13 +8,12 @@ import { GameResponseDto, PatchGameDto } from './game.dto';
 
 /** Talks to the games endpoints and hands out models, never DTOs. */
 @Service()
-export class GamesApi {
+export class GamesApi extends ApiBase {
   private readonly _http = inject(HttpClient);
-  private readonly _config = inject(AppConfigService);
   private readonly _mapper = inject(GameDtoMapper);
 
   private get _url(): string {
-    return `${this._config.apiBaseUrl}/games`;
+    return this.url('/games');
   }
 
   create(newGame: NewGame): Observable<Game> {
