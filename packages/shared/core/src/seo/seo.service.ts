@@ -1,10 +1,21 @@
-import { DOCUMENT, effect, inject, Service, signal, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  inject,
+  PLATFORM_ID,
+  Service,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { APP_NAME } from '../app-name';
 import { AppConfigService } from '../config/app-config';
 import { I18nService } from '../i18n/i18n.service';
 import { TranslationKey } from '../i18n/translation-key';
 import { RouteSeo } from './route-seo';
+import { SEO_OPTIONS } from './seo-options';
 
 declare module '../i18n/translation-key' {
   interface I18nSharedTexts {
@@ -12,6 +23,9 @@ declare module '../i18n/translation-key' {
     seo: { defaultDescription: string; imageAlt: string };
   }
 }
+
+/** How long a tab stays hidden before it shows the away title, so a quick look elsewhere does not. */
+const AWAY_TITLE_DELAY_MS = 3000;
 
 /** Preview image for shared links, used unless a route or page names another one. */
 const DEFAULT_IMAGE = { path: '/og-image.png', width: 1200, height: 630 };
@@ -45,6 +59,9 @@ export interface PageSeo {
  * Writes title, description, robots, canonical and social tags of the active page into the
  * document head, on the server and in the browser. Routes feed it through `routeSeo()`, pages
  * with loaded data through `injectPageSeo()`. Nothing else touches these tags.
+ *
+ * With `provideSeo({ awayTitle })` the tab shows that text once it has been hidden for a moment.
+ * The title of the active page is kept up to date in the meantime and comes back when the tab is visible again.
  */
 @Service()
 export class SeoService {
@@ -54,13 +71,26 @@ export class SeoService {
   private readonly _i18n = inject(I18nService);
   private readonly _config = inject(AppConfigService);
   private readonly _appName = inject(APP_NAME);
+  private readonly _awayTitle = inject(SEO_OPTIONS).awayTitle;
+  private readonly _destroyRef = inject(DestroyRef);
 
   private readonly _route = signal<ActiveRouteSeo | undefined>(undefined);
   private readonly _page = signal<PageSeo | undefined>(undefined);
 
+  /** Title of the active page, also while the tab shows the away title. */
+  private _pageTitle: string | undefined;
+  /** No signal: a hidden tab only swaps the title, it does not render the other tags again. */
+  private _hidden = false;
+  /** A tab opened in the background has not been seen yet and keeps the page title. */
+  private _seen = false;
+  private _awayTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
     // Keeps the tags in the active language.
     effect(() => this._render());
+    if (this._awayTitle && isPlatformBrowser(inject(PLATFORM_ID))) {
+      this._watchVisibility();
+    }
   }
 
   /** Called by `SeoTitleStrategy` after every navigation. */
@@ -98,7 +128,8 @@ export class SeoService {
     const url = this._config.siteUrl + route.path;
     const indexable = this._config.allowIndexing && route.seo.index !== false;
 
-    this._title.setTitle(title);
+    this._pageTitle = title;
+    this._applyTitle();
     this._setCanonical(url);
     this._setName('description', description);
     this._setName('robots', indexable ? 'index, follow' : 'noindex, nofollow');
@@ -116,6 +147,39 @@ export class SeoService {
     this._setProperty('og:image:alt', image.alt);
     this._setProperty('og:image:width', image.width?.toString());
     this._setProperty('og:image:height', image.height?.toString());
+  }
+
+  /** The away title while the tab is hidden, otherwise the title of the active page. */
+  private _applyTitle(): void {
+    // Before the first navigation the title of `index.html` stays.
+    if (!this._pageTitle) {
+      return;
+    }
+    const away = this._hidden && this._awayTitle;
+    this._title.setTitle(away ? this._i18n.translate(away) : this._pageTitle);
+  }
+
+  private _watchVisibility(): void {
+    const onChange = () => {
+      clearTimeout(this._awayTimer);
+      if (!this._document.hidden) {
+        this._seen = true;
+        this._setHidden(false);
+      } else if (this._seen) {
+        this._awayTimer = setTimeout(() => this._setHidden(true), AWAY_TITLE_DELAY_MS);
+      }
+    };
+    onChange();
+    this._document.addEventListener('visibilitychange', onChange);
+    this._destroyRef.onDestroy(() => {
+      clearTimeout(this._awayTimer);
+      this._document.removeEventListener('visibilitychange', onChange);
+    });
+  }
+
+  private _setHidden(hidden: boolean): void {
+    this._hidden = hidden;
+    this._applyTitle();
   }
 
   /** The size is only known for the default image. */

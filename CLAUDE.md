@@ -197,7 +197,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 ### SEO
 
-- Titel und Meta-Tags schreibt ausschließlich `SeoService` (`packages/shared/core/src/seo/`): `<title>` mit Suffix `| APP_NAME`, Description, Robots, Canonical, `og:*`, `twitter:card`. Kein `Title` oder `Meta` in Features, `shared` oder im Layout
+- Titel und Meta-Tags schreibt ausschließlich `SeoService` (`packages/shared/core/src/seo/`): `<title>` mit Suffix `| APP_NAME`, Description, Robots, Canonical, `og:*`, `twitter:card`. Kein `Title` oder `Meta` in Features, `shared` oder im Layout. Ein eigener Titel für einen verdeckten Tab läuft über `provideSeo({ awayTitle: '<key>' })` (portfolio-web), nicht über einen eigenen Listener
 - Jede Route trägt ihre Angaben über `data: routeSeo({ ... })`: öffentliche Seiten eine `description` (Translation-Key im Scope der Page), Formulare und interne Seiten `index: false`. Kind-Routen übernehmen die Angaben der Eltern
 - Meta-Daten aus geladenen Daten über `injectPageSeo(() => ...)` im Konstruktor der Page, Rich Text dafür mit `toMetaDescription()` kürzen. `NoteDetail` ist die Referenz. Ein Vorschaubild aus geladenen Daten ist ein `PageSeoImage` mit `url`, `width`, `height` und `alt`
 - `siteUrl` und `allowIndexing` stehen in `apps/angular-base/config/app-config.json`. `allowIndexing` ist nur in Produktion `true`, sonst bekommt jede Seite `noindex` und `robots.txt` sperrt alles
