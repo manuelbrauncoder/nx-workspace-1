@@ -22,6 +22,16 @@ The code lives in [packages/shared/core/src/seo/](../../packages/shared/core/src
 
 Absolute URLs need the public address of the app. It is not part of the build, it comes from `siteUrl` in the [runtime config](api-and-config.md#runtime-config).
 
+## Title while the tab is hidden
+
+An app can give the tab its own title once the visitor has looked at another tab or minimized the window for 3 seconds (`AWAY_TITLE_DELAY_MS` in `seo.service.ts`). Coming back earlier changes nothing. The text is a translation key in the shared texts of the app:
+
+```ts
+provideSeo({ awayTitle: 'layout.awayTitle' }),
+```
+
+`SeoService` listens for `visibilitychange` in the browser only. On the server, the page always gets its normal title. While the tab is hidden, the service keeps the title of the active page up to date (navigation, language switch, `injectPageSeo()`) and writes it back as soon as the tab is visible again. A tab opened in the background keeps its page title until it has been visible once, so several tabs opened from links stay distinguishable. `og:title` always carries the page title. The listener is removed when the app is destroyed. Without the option, nothing changes. Today only portfolio-web uses it.
+
 ## Settings of a route
 
 The title stays in the `title` of the route and is a translation key. Everything else goes through `routeSeo()`:
@@ -123,6 +133,7 @@ The files are in [public/](../../apps/angular-base/public) and linked in [apps/a
 ## Rules in short
 
 - Title and meta tags are written by `SeoService` only. No `Title` or `Meta` in features, `shared` or the layout
+- A title for a hidden tab goes through `provideSeo({ awayTitle })`, not through a listener of its own
 - A public page has `routeSeo({ description })`, any other page `routeSeo({ index: false })`
 - Meta data from loaded data goes through `injectPageSeo()`
 - A page that shows "not found" answers with 404

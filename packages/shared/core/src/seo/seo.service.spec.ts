@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AppConfigService } from '../config/app-config';
 import { I18nService } from '../i18n/i18n.service';
+import { TranslationKey } from '../i18n/translation-key';
 import { injectPageSeo } from './inject-page-seo';
 import { provideSeo } from './provide-seo';
 import { routeSeo } from './route-seo';
@@ -31,7 +32,19 @@ describe('SeoService', () => {
   const canonical = () =>
     document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href');
 
-  function setup(allowIndexing = true): void {
+  const title = () => TestBed.inject(Title).getTitle();
+
+  /** Hides or shows the tab the way the browser does. */
+  function setHidden(hidden: boolean): void {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  function setup({
+    allowIndexing = true,
+    awayTitle,
+    platform = 'browser',
+  }: { allowIndexing?: boolean; awayTitle?: TranslationKey; platform?: string } = {}): void {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -49,7 +62,8 @@ describe('SeoService', () => {
           { path: 'data', title: 'test.cancel', component: DataPage },
           { path: 'plain', title: 'test.cancel', component: Page },
         ]),
-        provideSeo(),
+        provideSeo({ awayTitle }),
+        { provide: PLATFORM_ID, useValue: platform },
         {
           provide: AppConfigService,
           useValue: { siteUrl: 'https://example.com', allowIndexing },
@@ -61,6 +75,8 @@ describe('SeoService', () => {
   }
 
   afterEach(() => {
+    // Back to the value of the prototype.
+    delete (document as { hidden?: boolean }).hidden;
     document.head
       .querySelectorAll('meta[name], meta[property], link[rel="canonical"]')
       .forEach((tag) => tag.remove());
@@ -106,7 +122,7 @@ describe('SeoService', () => {
   });
 
   it('keeps every page out of the index when the deployment does not allow indexing', async () => {
-    setup(false);
+    setup({ allowIndexing: false });
     await router.navigateByUrl('/plain');
 
     expect(content('name="robots"')).toBe('noindex, nofollow');
@@ -137,5 +153,98 @@ describe('SeoService', () => {
 
     expect(TestBed.inject(Title).getTitle()).toBe('Cancel | test-app');
     expect(content('property="og:locale"')).toBe('en_GB');
+  });
+
+  describe('away title', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it('shows the away title once the tab was hidden for a moment', async () => {
+      setup({ awayTitle: 'test.close' });
+      await router.navigateByUrl('/plain');
+
+      setHidden(true);
+      vi.advanceTimersByTime(2999);
+      expect(title()).toBe('Abbrechen | test-app');
+
+      vi.advanceTimersByTime(1);
+      expect(title()).toBe('Schließen');
+      // Shared links still get the title of the page.
+      expect(content('property="og:title"')).toBe('Abbrechen | test-app');
+
+      setHidden(false);
+      expect(title()).toBe('Abbrechen | test-app');
+    });
+
+    it('keeps the page title when the visitor comes back quickly', async () => {
+      setup({ awayTitle: 'test.close' });
+      await router.navigateByUrl('/plain');
+
+      setHidden(true);
+      vi.advanceTimersByTime(2000);
+      setHidden(false);
+      vi.advanceTimersByTime(2000);
+
+      expect(title()).toBe('Abbrechen | test-app');
+    });
+
+    it('brings back the title of the page navigated to while the tab was hidden', async () => {
+      setup({ awayTitle: 'test.close' });
+      await router.navigateByUrl('/plain');
+      setHidden(true);
+      vi.advanceTimersByTime(3000);
+
+      await router.navigateByUrl('/internal/page');
+      expect(title()).toBe('Schließen');
+
+      setHidden(false);
+      expect(title()).toBe('Schließen | test-app');
+    });
+
+    it('keeps the page title of a tab opened in the background until it was seen', async () => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      setup({ awayTitle: 'test.close' });
+      await router.navigateByUrl('/plain');
+      vi.advanceTimersByTime(3000);
+      expect(title()).toBe('Abbrechen | test-app');
+
+      setHidden(false);
+      setHidden(true);
+      vi.advanceTimersByTime(3000);
+      expect(title()).toBe('Schließen');
+    });
+
+    it('keeps the page title without an away title', async () => {
+      setup();
+      await router.navigateByUrl('/plain');
+
+      setHidden(true);
+      vi.advanceTimersByTime(3000);
+      expect(title()).toBe('Abbrechen | test-app');
+    });
+
+    it('does not listen on the server', async () => {
+      setup({ awayTitle: 'test.close', platform: 'server' });
+      await router.navigateByUrl('/plain');
+
+      setHidden(true);
+      vi.advanceTimersByTime(3000);
+      expect(title()).toBe('Abbrechen | test-app');
+    });
+
+    it('stops the timer and the listener when the app is destroyed', async () => {
+      setup({ awayTitle: 'test.close' });
+      await router.navigateByUrl('/plain');
+      setHidden(true);
+      TestBed.resetTestingModule();
+
+      vi.advanceTimersByTime(3000);
+      expect(document.title).toBe('Abbrechen | test-app');
+
+      setHidden(false);
+      setHidden(true);
+      vi.advanceTimersByTime(3000);
+      expect(document.title).toBe('Abbrechen | test-app');
+    });
   });
 });
