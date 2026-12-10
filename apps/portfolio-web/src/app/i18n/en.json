@@ -17,6 +17,7 @@
     "loading": "Loading messages"
   },
   "layout": {
+    "awayTitle": "💾 Progress saved",
     "legalNavigation": "Legal",
     "mainNavigation": "Main navigation",
     "navigation": "Navigation",
