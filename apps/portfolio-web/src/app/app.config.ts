@@ -51,7 +51,8 @@ export const appConfig: ApplicationConfig = {
     provideAuth(),
     // English unless the browser asks for German, or the visitor chose a language.
     provideI18n({ shared: [uiI18n, appI18n], defaultLanguage: 'en' }),
-    provideSeo(),
+    // A different tab title while the visitor looks elsewhere.
+    provideSeo({ awayTitle: 'layout.awayTitle' }),
     // The own page view counter, without cookies. In the browser only.
     provideAnalytics(),
     provideDeveloperGreeting(),

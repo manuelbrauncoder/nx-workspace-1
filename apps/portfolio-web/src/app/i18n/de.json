@@ -17,6 +17,7 @@
     "loading": "Nachrichten werden geladen"
   },
   "layout": {
+    "awayTitle": "💾 Progress saved",
     "legalNavigation": "Rechtliches",
     "mainNavigation": "Hauptnavigation",
     "navigation": "Navigation",
