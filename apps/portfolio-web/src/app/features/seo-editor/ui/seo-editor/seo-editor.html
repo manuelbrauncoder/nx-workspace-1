@@ -1,0 +1,110 @@
+<app-ui-breadcrumb [items]="_breadcrumb" />
+<h1 class="mt-2" appUiText="h1">{{ 'seoEditor.heading' | t }}</h1>
+<p class="mt-2" appUiText="lead">{{ 'seoEditor.lead' | t }}</p>
+
+<app-async-content
+  class="seo-editor"
+  [state]="_store.seoState()"
+  [failureHeading]="'seoEditor.loadFailed' | t"
+  [loadingLabel]="'seoEditor.loading' | t"
+  (retry)="_store.reload()"
+  loadingIndicator="skeleton"
+  retryable
+>
+  <ng-template>
+    @if (!_store.seo()) {
+      <p class="seo-editor__status" appUiText="lead">{{ 'seoEditor.missing' | t }}</p>
+    }
+    <form class="seo-editor__form" [formRoot]="_seoForm">
+      <section class="seo-editor__section" aria-labelledby="seo-editor-search">
+        <h2 id="seo-editor-search" appUiText="heading">{{ 'seoEditor.search.heading' | t }}</h2>
+
+        <fieldset class="seo-editor__group">
+          <legend class="seo-editor__legend">{{ 'seoEditor.search.title' | t }}</legend>
+          <p class="seo-editor__description" id="seo-editor-title-description">
+            {{ 'seoEditor.search.titleDescription' | t }}
+          </p>
+          <div class="seo-editor__languages">
+            @for (language of _languages; track language.code) {
+              <app-form-text
+                [formField]="_seoForm.title[language.code]"
+                [label]="language.label | t"
+                [descriptionIds]="['seo-editor-title-description']"
+                [contentLang]="language.code"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="seo-editor__group">
+          <legend class="seo-editor__legend">{{ 'seoEditor.search.description' | t }}</legend>
+          <p class="seo-editor__description" id="seo-editor-description-description">
+            {{ 'seoEditor.search.descriptionDescription' | t }}
+          </p>
+          <div class="seo-editor__languages">
+            @for (language of _languages; track language.code) {
+              <app-form-textarea
+                [formField]="_seoForm.description[language.code]"
+                [label]="language.label | t"
+                [descriptionIds]="['seo-editor-description-description']"
+                [contentLang]="language.code"
+                [rows]="3"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <app-image-field
+          [field]="_seoForm.ogImage"
+          [label]="'seoEditor.search.ogImage' | t"
+          removable
+        />
+      </section>
+
+      <section class="seo-editor__section" aria-labelledby="seo-editor-away">
+        <h2 id="seo-editor-away" appUiText="heading">{{ 'seoEditor.away.heading' | t }}</h2>
+
+        <fieldset class="seo-editor__group">
+          <legend class="seo-editor__legend">{{ 'seoEditor.away.title' | t }}</legend>
+          <p class="seo-editor__description" id="seo-editor-away-description">
+            {{ 'seoEditor.away.titleDescription' | t }}
+          </p>
+          <div class="seo-editor__languages">
+            @for (language of _languages; track language.code) {
+              <app-form-text
+                [formField]="_seoForm.awayTitle[language.code]"
+                [label]="language.label | t"
+                [descriptionIds]="['seo-editor-away-description']"
+                [contentLang]="language.code"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <app-form-stepper
+          [formField]="_seoForm.awayTitleDelaySeconds"
+          [label]="'seoEditor.away.delay' | t"
+          [description]="'seoEditor.away.delayDescription' | t"
+          [decreaseLabel]="'seoEditor.away.decrease' | t"
+          [increaseLabel]="'seoEditor.away.increase' | t"
+        />
+      </section>
+
+      @if (_store.mutationState().failure; as failure) {
+        <app-failure-alert [failure]="failure" [heading]="'seoEditor.saveFailed' | t" />
+      }
+      <div class="seo-editor__actions">
+        <button
+          [loading]="_saving()"
+          [loadingLabel]="'seoEditor.saving' | t"
+          appUiButton
+          variant="brand"
+          type="submit"
+        >
+          {{ 'seoEditor.save' | t }}
+        </button>
+        <a appUiButton variant="ghost" routerLink="/admin">{{ 'common.cancel' | t }}</a>
+      </div>
+    </form>
+  </ng-template>
+</app-async-content>

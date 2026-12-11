@@ -17,7 +17,6 @@
     "loading": "Nachrichten werden geladen"
   },
   "layout": {
-    "awayTitle": "💾 Progress saved",
     "legalNavigation": "Rechtliches",
     "mainNavigation": "Hauptnavigation",
     "navigation": "Navigation",
@@ -79,8 +78,7 @@
       "projects": "Projekte",
       "skills": "Skill Set",
       "contact": "Kontakt",
-      "settings": "Betreiberangaben",
-      "seo": "Suchmaschinen"
+      "settings": "Betreiberangaben"
     }
   },
   "admin": {
@@ -90,7 +88,9 @@
       "messages": "Nachrichten",
       "portfolio": "Startseite",
       "legal": "Rechtsseiten",
-      "analytics": "Statistik"
+      "analytics": "Statistik",
+      "seo": "SEO",
+      "media": "Bilder"
     }
   },
   "legalEditor": {
@@ -101,6 +101,38 @@
       "privacy": "Datenschutzerklärung",
       "accessibility": "Barrierefreiheit",
       "cookies": "Cookie-Richtlinie"
+    }
+  },
+  "media": {
+    "image": {
+      "none": "Kein Bild",
+      "upload": "Hochladen",
+      "uploading": "Bild wird hochgeladen",
+      "choose": "Aus der Mediathek",
+      "remove": "Bild entfernen",
+      "hint": "JPEG, PNG, WebP, AVIF oder GIF mit höchstens {{ size }} MB.",
+      "wrongType": "Diese Datei ist kein unterstütztes Bild.",
+      "tooLarge": "Die Datei ist größer als {{ size }} MB.",
+      "uploadFailed": "Das Bild wurde nicht hochgeladen",
+      "alt": "Alternativtext",
+      "altDescription": "Beschreibt das Bild für alle, die es nicht sehen."
+    },
+    "picker": {
+      "heading": "Bild aus der Mediathek",
+      "description": "Alle hochgeladenen Bilder, das neueste zuerst.",
+      "loading": "Bilder werden geladen",
+      "loadFailed": "Die Bilder konnten nicht geladen werden",
+      "empty": "Noch keine Bilder hochgeladen",
+      "choose": "Bild {{ number }} wählen, hochgeladen am {{ date }}"
+    },
+    "validation": {
+      "tooLong": "Höchstens {{ max }} Zeichen.",
+      "imageRequired": "Bitte lade ein Bild hoch oder wähle eines aus der Mediathek.",
+      "altRequired": "Bitte beschreibe das Bild."
+    },
+    "languages": {
+      "de": "Deutsch",
+      "en": "Englisch"
     }
   }
 }

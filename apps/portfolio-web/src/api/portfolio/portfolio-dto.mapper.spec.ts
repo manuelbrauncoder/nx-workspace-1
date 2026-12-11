@@ -27,7 +27,6 @@ const DTO: PortfolioDto = {
   skills: null,
   contact: null,
   settings: null,
-  seo: null,
 };
 
 describe('PortfolioDtoMapper', () => {
@@ -101,13 +100,6 @@ describe('PortfolioDtoMapper', () => {
       email: 'ada@example.com',
       profiles: { github: 'https://github.com/ada', linkedin: 'https://linkedin.com/in/ada' },
     });
-  });
-
-  it('leaves an unset preview image out when creating and removes it with null when updating', () => {
-    const seo = { title: DTO.about!.headline, description: DTO.about!.description };
-
-    expect(mapper.toSectionDto('seo', seo, 'create').ogImage).toBeUndefined();
-    expect(mapper.toSectionDto('seo', seo, 'update').ogImage).toBeNull();
   });
 
   it('never sends null for the links of a project', () => {

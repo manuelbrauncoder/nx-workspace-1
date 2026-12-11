@@ -53,6 +53,8 @@ describe('AdminHub', () => {
       '/admin/analytics',
       '/admin/portfolio',
       '/admin/legal',
+      '/admin/seo',
+      '/admin/media',
     ]);
   });
 

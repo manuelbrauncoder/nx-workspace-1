@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { both, imageRefSchema, imageSchema, single, type Localize } from './images';
 import {
   HERO_ROLE_ACCENT_MAX,
   HERO_ROLE_MAX,
@@ -21,24 +22,11 @@ export {
 } from './portfolio-limits';
 
 /** The sections of the start page, in page order. Each one is a singleton. */
-export const sectionKeys = [
-  'hero',
-  'about',
-  'projects',
-  'skills',
-  'contact',
-  'settings',
-  'seo',
-] as const;
+export const sectionKeys = ['hero', 'about', 'projects', 'skills', 'contact', 'settings'] as const;
 export type SectionKey = (typeof sectionKeys)[number];
 
 export const languages = ['de', 'en'] as const;
 export type Language = (typeof languages)[number];
-
-/** How a localized value appears: `{ de, en }`, or a single language after `?lang=`. */
-type Localize = (schema: z.ZodType) => z.ZodType;
-const both: Localize = (schema) => z.object({ de: schema, en: schema });
-const single: Localize = (schema) => schema;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const short = text(200);
@@ -90,23 +78,8 @@ function buildSections(l: Localize, image: z.ZodType) {
       email: z.email(),
       profiles: z.object({ github: link, linkedin: link }),
     }),
-    // title and meta description of the start page
-    seo: z.object({ title: l(short), description: l(text(300)), ogImage: image.optional() }),
   } satisfies Record<SectionKey, z.ZodObject>;
 }
-
-/** An image in a request: an uploaded media id plus the alt text, required for accessibility. */
-const imageRefSchema = z.object({ id: z.uuid(), alt: both(short) });
-
-/** An image in a response, with what `NgOptimizedImage` needs. */
-const imageSchema = (l: Localize) =>
-  z.object({
-    id: z.uuid(),
-    url: z.url(),
-    width: z.number().int(),
-    height: z.number().int(),
-    alt: l(z.string()),
-  });
 
 /** Request bodies of `POST /portfolio/<section>`. */
 export const sectionInputSchemas = buildSections(both, imageRefSchema);

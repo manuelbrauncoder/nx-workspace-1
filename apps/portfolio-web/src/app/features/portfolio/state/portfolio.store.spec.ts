@@ -1,6 +1,8 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PortfolioApi } from '@api/portfolio/portfolio.api';
+import { Seo } from '@api/seo/seo';
+import { SeoApi } from '@api/seo/seo.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Portfolio } from '../model/portfolio';
@@ -13,8 +15,14 @@ const portfolio = (name: string): Portfolio => ({
   skills: undefined,
   contact: undefined,
   settings: undefined,
-  seo: undefined,
 });
+
+const SEO: Seo = {
+  title: { de: 'Titel', en: 'Title' },
+  description: { de: 'Beschreibung', en: 'Description' },
+  awayTitleDelaySeconds: 3,
+  updatedAt: new Date('2026-12-11T09:00:00.000Z'),
+};
 
 class FakePortfolioApi {
   responses: (() => Observable<Portfolio>)[] = [];
@@ -28,11 +36,17 @@ class FakePortfolioApi {
 describe('PortfolioStore', () => {
   let api: FakePortfolioApi;
   let store: PortfolioStore;
+  const seoApi = { get: vi.fn<() => Observable<Seo | undefined>>() };
 
   beforeEach(() => {
     api = new FakePortfolioApi();
+    seoApi.get.mockReset().mockReturnValue(of(SEO));
     TestBed.configureTestingModule({
-      providers: [PortfolioStore, { provide: PortfolioApi, useValue: api }],
+      providers: [
+        PortfolioStore,
+        { provide: PortfolioApi, useValue: api },
+        { provide: SeoApi, useValue: seoApi },
+      ],
     });
     store = TestBed.inject(PortfolioStore);
   });
@@ -43,7 +57,43 @@ describe('PortfolioStore', () => {
     await stable();
 
     expect(api.calls).toBe(0);
+    expect(seoApi.get).not.toHaveBeenCalled();
     expect(store.hero()).toBeUndefined();
+  });
+
+  it('loads the SEO settings with the content', async () => {
+    api.responses = [() => of(portfolio('Ada'))];
+
+    await store.loadPortfolio();
+
+    expect(store.seo()?.title.en).toBe('Title');
+  });
+
+  it('waits for the SEO settings as well, so the server renders the meta tags', async () => {
+    const seo = new Subject<Seo | undefined>();
+    seoApi.get.mockReturnValue(seo);
+    api.responses = [() => of(portfolio('Ada'))];
+
+    let loaded = false;
+    const load = store.loadPortfolio().then(() => (loaded = true));
+    TestBed.tick();
+    await Promise.resolve();
+    expect(loaded).toBe(false);
+
+    seo.next(SEO);
+    seo.complete();
+    await load;
+    expect(store.seo()).toEqual(SEO);
+  });
+
+  it('shows the page without SEO settings that failed to load', async () => {
+    seoApi.get.mockReturnValue(throwError(() => new Failure('server', 'Down')));
+    api.responses = [() => of(portfolio('Ada'))];
+
+    await store.loadPortfolio();
+
+    expect(store.seo()).toBeUndefined();
+    expect(store.portfolioState().loadingState).toBe('success');
   });
 
   it('waits for the content on the first visit', async () => {

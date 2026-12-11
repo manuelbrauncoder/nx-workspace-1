@@ -8,10 +8,12 @@ Everything under `/admin` is for admins only. One `adminGuard` on the parent rou
 /admin/messages     MessageList      feature admin
 /admin/portfolio/…  editor           feature portfolio-editor, see Portfolio
 /admin/legal/…      editor           feature legal-editor, see below
+/admin/seo          SeoEditor        feature seo-editor, see SEO
+/admin/media        MediaLibrary     feature media, see Media library
 /admin/analytics    AnalyticsOverview feature analytics, see Analytics
 ```
 
-The features hang below the same parent, none imports another. The hub links to the editors by their paths only.
+The features hang below the same parent, none imports another, except that the editors of the start page and of the SEO settings use `@features/media/public-api` for the image field. The hub links to the editors by their paths only. Its cards open the SEO editor and the media library.
 
 ## The feature `admin`
 
@@ -45,6 +47,28 @@ The features hang below the same parent, none imports another. The hub links to 
 ### Why cards and not a table
 
 The lists stay short, and cards read well on a phone without scrolling sideways. A table would need a new UI wrapper. If the lists grow, a table wrapper around the Spartan table plus paging is the next step.
+
+## SEO
+
+[src/app/features/seo-editor/](../../../apps/portfolio-web/src/app/features/seo-editor)
+
+`/admin/seo` sets how the site appears in search results and in shared links, and the tab title while a visitor is away. `SeoEditorStore` loads the settings once through `GET /seo` and saves them as a whole with `PUT /seo`. The form holds both languages at once. A failed save shows `app-failure-alert` above the save button.
+
+- **Search results and shared links**: title (up to 200 characters) and description (up to 300) per language, and the preview image (`app-image-field`, optional). Without an image the site's default image is used
+- **Away title**: the text the tab shows while the visitor is on another tab or has minimized the window, up to 60 characters per language. It is optional, but both languages or none. Then the delay: 1 to 60 seconds, 3 by default. The stepper is disabled while the away title is empty
+- A change shows on the next page load: the site loads the settings once per visit, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden)
+- The start page takes its title, description and preview image from the same settings, see [Start page](portfolio.md)
+- The image of the settings is protected like an image of the content: removing it from the library is refused with 409 while it is set, see [Media library](#media-library)
+
+## Media library
+
+[src/app/features/media/](../../../apps/portfolio-web/src/app/features/media)
+
+`/admin/media` is the library of all uploaded images. It is a feature of its own, because the start page editor and the SEO editor both pick images from it.
+
+- `MediaStore` is app-wide (`@Service()`) and not in the feature routes, so the image field of every form uploads to and picks from the same list. The list loads when the library or an image picker opens for the first time. The places where each image is used (`GET /portfolio` and `GET /seo`) load when the library opens. Like `AuthStore`, it is an app-wide store, not a feature store
+- Every image with the places that use it, newest first. Only an unused image offers `Delete` (`DELETE /media/{id}`), which asks first. A 409 means that a section or the SEO settings still use it
+- [public-api.ts](../../../apps/portfolio-web/src/app/features/media/public-api.ts) exports `ImageField`, the image form helpers, `MediaImage` and `mediaUsages()` for the other features. Nothing else of the feature is imported from outside. The lint rule allows this path for every feature (`MEDIA_PUBLIC_API` in `apps/portfolio-web/eslint.config.mjs`)
 
 ## Legal pages
 

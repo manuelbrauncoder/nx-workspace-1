@@ -64,6 +64,20 @@
       "when": 1795977295686,
       "tag": "0008_page_view_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796969899238,
+      "tag": "0009_seo",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796969905477,
+      "tag": "0010_move_seo_section",
+      "breakpoints": true
     }
   ]
 }

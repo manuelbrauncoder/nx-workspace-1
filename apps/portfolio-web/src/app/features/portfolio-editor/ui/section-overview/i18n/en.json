@@ -15,7 +15,6 @@
     "projects": "The projects with screenshot, technologies and links",
     "skills": "The areas with their skills",
     "contact": "Heading and introduction above the contact form",
-    "settings": "Email and profiles",
-    "seo": "Title, description and preview image for search engines"
+    "settings": "Email and profiles"
   }
 }

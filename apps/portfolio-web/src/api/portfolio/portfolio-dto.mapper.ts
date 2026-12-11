@@ -11,7 +11,6 @@ import {
   PortfolioSections,
   Project,
   ProjectsSection,
-  Seo,
   Settings,
   SkillsSection,
 } from './portfolio';
@@ -26,7 +25,6 @@ import {
   PortfolioSectionWriteDtos,
   ProjectDto,
   ProjectsSectionDto,
-  SeoDto,
   SettingsDto,
   SkillsSectionDto,
 } from './portfolio.dto';
@@ -55,8 +53,6 @@ const trimLines = (value: Localized<string[]>): Localized<string[]> => ({
   de: trimList(value.de),
   en: trimList(value.en),
 });
-const absent = (mode: PortfolioWriteMode): undefined | null =>
-  mode === 'create' ? undefined : null;
 
 const toImage = (dto: PortfolioImageDto): PortfolioImage => ({
   id: dto.id,
@@ -115,11 +111,6 @@ const READERS: Readers = {
     email: dto.email,
     profiles: { github: dto.profiles.github, linkedin: dto.profiles.linkedin },
   }),
-  seo: (dto: SeoDto): Seo => ({
-    title: copy(dto.title),
-    description: copy(dto.description),
-    ogImage: dto.ogImage && toImage(dto.ogImage),
-  }),
 };
 
 const WRITERS: Writers = {
@@ -170,11 +161,6 @@ const WRITERS: Writers = {
       linkedin: settings.profiles.linkedin.trim(),
     },
   }),
-  seo: (seo, mode) => ({
-    title: trim(seo.title),
-    description: trim(seo.description),
-    ogImage: seo.ogImage ? toImageRef(seo.ogImage) : absent(mode),
-  }),
 };
 
 @Service()
@@ -187,7 +173,6 @@ export class PortfolioDtoMapper extends DtoMapper<PortfolioDto, Portfolio> {
       skills: dto.skills ? READERS.skills(dto.skills) : undefined,
       contact: dto.contact ? READERS.contact(dto.contact) : undefined,
       settings: dto.settings ? READERS.settings(dto.settings) : undefined,
-      seo: dto.seo ? READERS.seo(dto.seo) : undefined,
     };
   }
 
@@ -200,7 +185,6 @@ export class PortfolioDtoMapper extends DtoMapper<PortfolioDto, Portfolio> {
       skills: portfolio.skills ?? null,
       contact: portfolio.contact ?? null,
       settings: portfolio.settings ?? null,
-      seo: portfolio.seo ?? null,
     };
   }
 

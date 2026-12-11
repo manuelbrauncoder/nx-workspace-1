@@ -1,10 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form, validate } from '@angular/forms/signals';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
+import { ImageForm } from '@features/media/public-api';
 import { UiDialogService } from '@shared/ui/dialog/dialog.service';
-import { PortfolioEditorStore } from '../../state/portfolio-editor.store';
-import { ImageForm } from '../image-field/image-form';
 import { sectionEditorI18n } from '../section-editor/section-editor.i18n';
 import { ImagesField } from './images-field';
 
@@ -42,7 +43,9 @@ describe('ImagesField', () => {
   async function render(images: ImageForm[], max = 3) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: PortfolioEditorStore, useValue: {} },
+        // The image field reaches the library through the app-wide store, it loads nothing here.
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: UiDialogService, useValue: {} },
       ],
     });

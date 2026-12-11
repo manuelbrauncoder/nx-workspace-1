@@ -6,7 +6,6 @@ import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import {
   ContactSection,
-  Media,
   Portfolio,
   PortfolioSectionName,
   PortfolioSections,
@@ -25,16 +24,7 @@ const EMPTY: Portfolio = {
   skills: undefined,
   contact: undefined,
   settings: undefined,
-  seo: undefined,
 };
-
-const media = (id: string): Media => ({
-  id,
-  url: `https://api.example.com/media/${id}`,
-  width: 800,
-  height: 600,
-  createdAt: new Date('2026-10-01T09:00:00.000Z'),
-});
 
 abstract class FakeApi {
   failWith: Error | undefined;
@@ -59,12 +49,7 @@ class FakePortfolioApi extends FakeApi {
 }
 
 class FakeMediaApi extends FakeApi {
-  getAll = vi.fn(() => of([media('m1')]));
   delete = vi.fn(() => this._respond(() => undefined));
-
-  upload(): Observable<Media> {
-    return this._respond(() => media('m2'));
-  }
 }
 
 describe('PortfolioEditorStore', () => {
@@ -120,48 +105,23 @@ describe('PortfolioEditorStore', () => {
     expect(store.portfolio()?.contact).toEqual(CONTACT);
   });
 
-  it('loads the library only once it is opened', async () => {
+  it('deletes an image from the library', async () => {
     const store = setup();
-    await stable();
-    expect(mediaApi.getAll).not.toHaveBeenCalled();
-
-    store.loadMedia();
-    await stable();
-
-    expect(store.media().map((item) => item.id)).toEqual(['m1']);
-  });
-
-  it('takes a deleted image out of the library', async () => {
-    const store = setup();
-    store.loadMedia();
     await stable();
 
     expect(await store.deleteMedia('m1')).toBe(true);
 
     expect(mediaApi.delete).toHaveBeenCalledWith('m1');
-    expect(store.media()).toEqual([]);
+    expect(store.deleteMutationState().loadingState).toBe('success');
   });
 
-  it('keeps an image the backend refuses to delete', async () => {
+  it('reports an image the backend refuses to delete', async () => {
     const store = setup();
-    store.loadMedia();
     await stable();
-    mediaApi.failWith = new Failure('conflict', 'The image is used in the about section');
+    mediaApi.failWith = new Failure('conflict', 'The image is used in the SEO settings');
 
     expect(await store.deleteMedia('m1')).toBe(false);
 
     expect(store.deleteMutationState().failure?.kind).toBe('conflict');
-    expect(store.media().map((item) => item.id)).toEqual(['m1']);
-  });
-
-  it('puts an upload at the top of the loaded library', async () => {
-    const store = setup();
-    store.loadMedia();
-    await stable();
-
-    const uploaded = await store.upload(new File(['a'], 'a.png', { type: 'image/png' }));
-
-    expect(uploaded?.id).toBe('m2');
-    expect(store.media().map((item) => item.id)).toEqual(['m2', 'm1']);
   });
 });

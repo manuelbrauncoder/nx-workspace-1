@@ -1,7 +1,7 @@
 {
   "title": "Administration",
   "heading": "Administration",
-  "lead": "Konten, Nachrichten aus dem Kontaktformular, die Statistik und die Inhalte der Startseite.",
+  "lead": "Konten, Nachrichten aus dem Kontaktformular, Statistik, die Inhalte der Startseite, Rechtstexte, SEO und Bilder.",
   "loading": "Übersicht wird geladen",
   "loadFailed": "Die Übersicht konnte nicht geladen werden",
   "users": {
@@ -28,5 +28,15 @@
     "heading": "Rechtsseiten",
     "description": "Impressum, Datenschutz, Barrierefreiheit und Cookie-Richtlinie in beiden Sprachen",
     "open": "Rechtsseiten bearbeiten"
+  },
+  "seo": {
+    "heading": "SEO",
+    "description": "Titel, Beschreibung und Vorschaubild der Startseite und der Tab-Titel, während Besucher woanders sind",
+    "open": "SEO bearbeiten"
+  },
+  "media": {
+    "heading": "Bilder",
+    "description": "Alle hochgeladenen Bilder, wo sie verwendet werden, und neue hochladen",
+    "open": "Bilder verwalten"
   }
 }

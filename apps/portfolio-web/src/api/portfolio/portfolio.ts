@@ -102,13 +102,6 @@ export interface Settings {
   };
 }
 
-/** Title, description and preview image of the start page for search engines and shared links. */
-export interface Seo {
-  title: Localized<string>;
-  description: Localized<string>;
-  ogImage?: PortfolioImage;
-}
-
 /** Every section by its name in the API, e.g. `/portfolio/hero`. */
 export interface PortfolioSections {
   hero: Hero;
@@ -117,7 +110,6 @@ export interface PortfolioSections {
   skills: SkillsSection;
   contact: ContactSection;
   settings: Settings;
-  seo: Seo;
 }
 
 export type PortfolioSectionName = keyof PortfolioSections;
@@ -136,7 +128,6 @@ export const PORTFOLIO_SECTIONS: readonly PortfolioSectionName[] = [
   'skills',
   'contact',
   'settings',
-  'seo',
 ];
 
 export const isPortfolioSectionName = (value: unknown): value is PortfolioSectionName =>
@@ -175,7 +166,5 @@ export const PORTFOLIO_LIMITS = {
   /** One point of a skill. */
   point: 500,
   points: 20,
-  seoTitle: 200,
-  seoDescription: 300,
   alt: 200,
 } as const;

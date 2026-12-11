@@ -1,7 +1,7 @@
 {
   "title": "Administration",
   "heading": "Administration",
-  "lead": "Accounts, messages from the contact form, analytics and the content of the start page.",
+  "lead": "Accounts, messages from the contact form, analytics, the content of the start page, legal pages, SEO and images.",
   "loading": "Loading the overview",
   "loadFailed": "The overview could not be loaded",
   "users": {
@@ -28,5 +28,15 @@
     "heading": "Legal pages",
     "description": "Imprint, privacy policy, accessibility statement and cookie policy in both languages",
     "open": "Edit legal pages"
+  },
+  "seo": {
+    "heading": "SEO",
+    "description": "Title, description and preview image of the start page and the tab title while visitors are elsewhere",
+    "open": "Edit SEO"
+  },
+  "media": {
+    "heading": "Images",
+    "description": "Every uploaded image, where it is used, and new uploads",
+    "open": "Manage images"
   }
 }

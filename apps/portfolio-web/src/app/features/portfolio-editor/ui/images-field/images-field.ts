@@ -10,11 +10,10 @@ import {
 } from '@angular/core';
 import { FieldTree } from '@angular/forms/signals';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { ImageField, ImageForm, toImageForm } from '@features/media/public-api';
 import { UiButton } from '@shared/ui/button/button';
 import { UiIcon } from '@shared/ui/icon/icon';
 import { UiText } from '@shared/ui/text/text';
-import { ImageField } from '../image-field/image-field';
-import { ImageForm, toImageForm } from '../image-field/image-form';
 import { ListItemActions } from '../list-item-actions/list-item-actions';
 import { moveItem } from '../section-form/section-save';
 

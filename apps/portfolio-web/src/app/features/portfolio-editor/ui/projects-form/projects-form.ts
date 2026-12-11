@@ -17,6 +17,13 @@ import { Localized, localizedOf } from '@core/i18n/localized';
 import { LocalizedPipe } from '@core/i18n/localized.pipe';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { TranslationKey } from '@core/i18n/translation-key';
+import {
+  fromImageForm,
+  ImageForm,
+  imageRules,
+  mediaUsages,
+  toImageForm,
+} from '@features/media/public-api';
 import { FormSelect } from '@shared/form-controls/form-select/form-select';
 import { FormSwitch } from '@shared/form-controls/form-switch/form-switch';
 import { FormText } from '@shared/form-controls/form-text/form-text';
@@ -28,7 +35,6 @@ import { UiDialogService } from '@shared/ui/dialog/dialog.service';
 import { UiIcon } from '@shared/ui/icon/icon';
 import { UiText } from '@shared/ui/text/text';
 import { UiToastService } from '@shared/ui/toast/toast.service';
-import { mediaUsages } from '../../model/media-usage';
 import {
   PORTFOLIO_LIMITS,
   Project,
@@ -38,7 +44,6 @@ import {
   ProjectTagColor,
 } from '../../model/portfolio';
 import { PortfolioEditorStore } from '../../state/portfolio-editor.store';
-import { fromImageForm, ImageForm, imageRules, toImageForm } from '../image-field/image-form';
 import { ImagesField } from '../images-field/images-field';
 import { ListItemActions } from '../list-item-actions/list-item-actions';
 import { LocalizedField } from '../localized-field/localized-field';
@@ -248,10 +253,11 @@ export class ProjectsForm {
   private _isShownElsewhere(id: string): boolean {
     const screenshots = this._model().items.flatMap((item) => item.images);
     const portfolio = this._store.portfolio();
-    const usages = portfolio ? mediaUsages(portfolio).get(id) : undefined;
+    // The backend refuses to delete an image the SEO settings use, see `_saveSection()`.
+    const usages = portfolio ? mediaUsages(portfolio, undefined).get(id) : undefined;
     return (
       screenshots.filter((image) => image.media?.id === id).length > 1 ||
-      (usages?.some((usage) => usage.section !== 'projects') ?? false)
+      (usages?.some((usage) => usage.place !== 'projects') ?? false)
     );
   }
 
@@ -263,7 +269,7 @@ export class ProjectsForm {
       return;
     }
     // An image that was chosen again in the meantime stays.
-    const used = mediaUsages(portfolio);
+    const used = mediaUsages(portfolio, undefined);
     const ids = [...this._pendingDeletions].filter((id) => !used.has(id));
     this._pendingDeletions.clear();
     let failed = false;

@@ -85,7 +85,6 @@ const PORTFOLIO: Portfolio = {
       linkedin: 'https://www.linkedin.com/in/manuel-braun-developer/',
     },
   },
-  seo: undefined,
 };
 
 /** jsdom has none of these, the carousel's embla needs them to start. */
@@ -116,7 +115,7 @@ describe('PortfolioHome', () => {
             skills: computed(() => content().skills),
             contact: computed(() => content().contact),
             settings: computed(() => content().settings),
-            seo: computed(() => content().seo),
+            seo: signal(undefined),
           },
         },
       ],

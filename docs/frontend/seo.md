@@ -24,13 +24,21 @@ Absolute URLs need the public address of the app. It is not part of the build, i
 
 ## Title while the tab is hidden
 
-An app can give the tab its own title once the visitor has looked at another tab or minimized the window for 3 seconds (`AWAY_TITLE_DELAY_MS` in `seo.service.ts`). Coming back earlier changes nothing. The text is a translation key in the shared texts of the app:
+An app can give the tab its own title while the visitor looks at another tab or has minimized the window. The text is final, not a translation key, and it comes with the delay after which it shows:
 
 ```ts
-provideSeo({ awayTitle: 'layout.awayTitle' }),
+SeoService.setAwayTitle({ title: 'Progress saved', delayMs: 3000 });
+SeoService.setAwayTitle(undefined); // back to the page titles
 ```
 
-`SeoService` listens for `visibilitychange` in the browser only. On the server, the page always gets its normal title. While the tab is hidden, the service keeps the title of the active page up to date (navigation, language switch, `injectPageSeo()`) and writes it back as soon as the tab is visible again. A tab opened in the background keeps its page title until it has been visible once, so several tabs opened from links stay distinguishable. `og:title` always carries the page title. The listener is removed when the app is destroyed. Without the option, nothing changes. Today only portfolio-web uses it.
+- `SeoService` listens for `visibilitychange` in the browser only. On the server, the page always gets its normal title, and `setAwayTitle()` changes nothing there
+- The timer runs only while an away title is set. A quick look at another tab that ends before `delayMs` changes nothing. Coming back also stops a running timer
+- While the tab is hidden, the service keeps the title of the active page up to date (navigation, language switch, `injectPageSeo()`) and writes it back as soon as the tab is visible again
+- A tab opened in the background keeps its page title until it has been visible once, so several tabs opened from links stay distinguishable
+- A change of the text while the tab is hidden shows at once. `undefined` brings the page title back at once. A text that arrives while the tab is already hidden (the settings load after the visitor switched away) starts the timer then
+- `og:title` always carries the page title. The listener is removed when the app is destroyed
+
+`provideSeo()` takes no options. The app sets the away title itself. `portfolio-web` does it in [site-seo](../../apps/portfolio-web/src/app/features/site-seo): `provideAwayTitle()` in `app.config.ts` loads the SEO settings once per visit (`GET /seo`, see [CMS content](../portfolio/api/cms-content.md#seo-settings)) and calls `setAwayTitle()` with the text of the active language and the delay the admin chose. The settings are edited in the [SEO editor](../portfolio/web/admin.md#seo). Only the browser runs it.
 
 ## Settings of a route
 
@@ -82,7 +90,7 @@ constructor() {
 - The texts are final, not translation keys. An empty description falls back to the one of the route
 - `toMetaDescription()` turns rich text into plain text on one line and cuts it at about 160 characters
 - The data is loaded during server rendering, so the tags are part of the delivered HTML
-- `image` is a `PageSeoImage` with an absolute `url`, `width`, `height` and `alt`, e.g. an image on the backend. The start page takes title, description and preview image from the `seo` section of its content, e.g. in `portfolio-web`, see [Portfolio](../portfolio/web/portfolio.md)
+- `image` is a `PageSeoImage` with an absolute `url`, `width`, `height` and `alt`, e.g. an image on the backend. The start page takes title, description and preview image from the SEO settings of the backend (`GET /seo`), e.g. in `portfolio-web`, see [Portfolio](../portfolio/web/portfolio.md)
 
 ## Indexing
 
@@ -133,7 +141,7 @@ The files are in [public/](../../apps/angular-base/public) and linked in [apps/a
 ## Rules in short
 
 - Title and meta tags are written by `SeoService` only. No `Title` or `Meta` in features, `shared` or the layout
-- A title for a hidden tab goes through `provideSeo({ awayTitle })`, not through a listener of its own
+- A title for a hidden tab goes through `SeoService.setAwayTitle()`, not through a listener of its own
 - A public page has `routeSeo({ description })`, any other page `routeSeo({ index: false })`
 - Meta data from loaded data goes through `injectPageSeo()`
 - A page that shows "not found" answers with 404

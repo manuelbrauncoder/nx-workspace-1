@@ -45,20 +45,20 @@ New here: read the [README](../README.md) and [Workspace](workspace.md), then th
 
 How the Angular apps are built. The examples come from `angular-base`.
 
-| Page                                                 | What it covers                                                             |
-| ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Architecture](frontend/architecture.md)             | Layers, folder map, import rules, the `notes` reference feature, app shell |
-| [API and runtime config](frontend/api-and-config.md) | DTOs, models, mappers, API classes, `app-config.json`                      |
-| [State management](frontend/state-management.md)     | Feature stores, `AsyncState`, reading and writing                          |
-| [Error handling](frontend/error-handling.md)         | `Failure`, the HTTP interceptor, how failures reach the user               |
-| [Authentication](frontend/auth.md)                   | Session cookie, `AuthStore`, guards, sign-in and sign-up, server rendering |
-| [Forms](frontend/forms.md)                           | Signal Forms and the `app-form-*` controls                                 |
-| [UI components](frontend/ui-components.md)           | The `app-ui-*` wrappers, Spartan styles per app                            |
-| [Styling](frontend/styling.md)                       | Tailwind, component SCSS, theme tokens, light and dark mode                |
-| [Internationalization](frontend/i18n.md)             | Translations, page scopes, `Localized`, language switch, dates             |
-| [Logging](frontend/logging.md)                       | `AppLog`, `ServerLog`, log levels                                          |
-| [SEO](frontend/seo.md)                               | Title and meta tags, indexing, HTTP status, `robots.txt`, sitemap          |
-| [Legal pages](frontend/legal-pages.md)               | Imprint, privacy policy, accessibility statement                           |
+| Page                                                 | What it covers                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Architecture](frontend/architecture.md)             | Layers, folder map, import rules, the `notes` reference feature, app shell    |
+| [API and runtime config](frontend/api-and-config.md) | DTOs, models, mappers, API classes, `app-config.json`                         |
+| [State management](frontend/state-management.md)     | Feature stores, `AsyncState`, reading and writing                             |
+| [Error handling](frontend/error-handling.md)         | `Failure`, the HTTP interceptor, how failures reach the user                  |
+| [Authentication](frontend/auth.md)                   | Session cookie, `AuthStore`, guards, sign-in and sign-up, server rendering    |
+| [Forms](frontend/forms.md)                           | Signal Forms and the `app-form-*` controls                                    |
+| [UI components](frontend/ui-components.md)           | The `app-ui-*` wrappers, Spartan styles per app                               |
+| [Styling](frontend/styling.md)                       | Tailwind, component SCSS, theme tokens, light and dark mode                   |
+| [Internationalization](frontend/i18n.md)             | Translations, page scopes, `Localized`, language switch, dates                |
+| [Logging](frontend/logging.md)                       | `AppLog`, `ServerLog`, log levels                                             |
+| [SEO](frontend/seo.md)                               | Title and meta tags, indexing, HTTP status, `robots.txt`, sitemap, away title |
+| [Legal pages](frontend/legal-pages.md)               | Imprint, privacy policy, accessibility statement                              |
 
 ## Backend
 
@@ -77,14 +77,14 @@ How the API apps are built. The examples come from `express-api-base`.
 
 What only the portfolio apps have. The overview is on the app pages [portfolio-web](apps/portfolio-web.md) and [portfolio-api](apps/portfolio-api.md).
 
-| Page                                            | What it covers                                                          |
-| ----------------------------------------------- | ----------------------------------------------------------------------- |
-| [Start page](portfolio/web/portfolio.md)        | Sections of the start page, their content from the API, `Localized`     |
-| [Admin area](portfolio/web/admin.md)            | Users, contact messages, editors for the start page and the legal pages |
-| [Legal pages](portfolio/web/legal-pages.md)     | Imprint, privacy, accessibility and cookies as CMS content              |
-| [Analytics](portfolio/analytics.md)             | Own page view counter without cookies, `?ref=` sources, GeoIP           |
-| [CMS content](portfolio/api/cms-content.md)     | Portfolio sections, media, contact messages, legal pages, seed          |
-| [Configuration](portfolio/api/configuration.md) | The config file of `portfolio-api`, mail and `publicUrl`                |
+| Page                                            | What it covers                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [Start page](portfolio/web/portfolio.md)        | Sections of the start page, their content from the API, `Localized`                     |
+| [Admin area](portfolio/web/admin.md)            | Users, contact messages, editors for the start page, SEO and legal pages, image library |
+| [Legal pages](portfolio/web/legal-pages.md)     | Imprint, privacy, accessibility and cookies as CMS content                              |
+| [Analytics](portfolio/analytics.md)             | Own page view counter without cookies, `?ref=` sources, GeoIP                           |
+| [CMS content](portfolio/api/cms-content.md)     | Portfolio sections, SEO settings, media, contact messages, legal pages, seed            |
+| [Configuration](portfolio/api/configuration.md) | The config file of `portfolio-api`, mail and `publicUrl`                                |
 
 ## Vyte (complete for v1)
 

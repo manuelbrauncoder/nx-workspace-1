@@ -9,13 +9,16 @@ import { registerLegalDocs } from '../legal/legal.openapi.js';
 import { registerMediaDocs } from '../media/media.openapi.js';
 import { registerNotesDocs } from '../notes/notes.openapi.js';
 import { registerPortfolioDocs } from '../portfolio/portfolio.openapi.js';
+import { registerSeoDocs } from '../seo/seo.openapi.js';
 
 const description = `
 The backend of the portfolio site. \`GET /portfolio\` returns the editorial content of the start
 page; admins change it section by section under \`/portfolio/{section}\`. Images are uploaded
 first to \`/media\` and then referenced as \`{ id, alt }\`. Messages from the contact form land
 in \`/contact/messages\`. The legal pages (imprint, privacy, accessibility, cookies) are
-served as finished HTML fragments under \`/legal/{page}\`. The site counts its page views at
+served as finished HTML fragments under \`/legal/{page}\`. \`GET /seo\` returns the title,
+description and preview image of the start page and the away title of the tab; admins replace
+them with \`PUT /seo\`. The site counts its page views at
 \`/analytics/page-views\`, admins read the totals at \`/analytics/summary\`. All of these paths are under \`/api/v1\`; only \`/health\` is not.
 
 Authentication uses an HTTP-only session cookie, set by sign-up and sign-in. Browser clients
@@ -43,6 +46,7 @@ export function buildDocs(): OpenApiDocument {
       registerMediaDocs,
       registerContactDocs,
       registerLegalDocs,
+      registerSeoDocs,
       registerAnalyticsDocs,
     ],
   });

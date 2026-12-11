@@ -5,10 +5,10 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AppConfigService } from '../config/app-config';
 import { I18nService } from '../i18n/i18n.service';
-import { TranslationKey } from '../i18n/translation-key';
 import { injectPageSeo } from './inject-page-seo';
 import { provideSeo } from './provide-seo';
 import { routeSeo } from './route-seo';
+import { AwayTitle, SeoService } from './seo.service';
 
 @Component({ selector: 'app-page', template: '' })
 class Page {}
@@ -42,9 +42,8 @@ describe('SeoService', () => {
 
   function setup({
     allowIndexing = true,
-    awayTitle,
     platform = 'browser',
-  }: { allowIndexing?: boolean; awayTitle?: TranslationKey; platform?: string } = {}): void {
+  }: { allowIndexing?: boolean; platform?: string } = {}): void {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -62,7 +61,7 @@ describe('SeoService', () => {
           { path: 'data', title: 'test.cancel', component: DataPage },
           { path: 'plain', title: 'test.cancel', component: Page },
         ]),
-        provideSeo({ awayTitle }),
+        provideSeo(),
         { provide: PLATFORM_ID, useValue: platform },
         {
           provide: AppConfigService,
@@ -156,19 +155,24 @@ describe('SeoService', () => {
   });
 
   describe('away title', () => {
+    const away: AwayTitle = { title: 'Bis gleich', delayMs: 3000 };
+    const setAwayTitle = (awayTitle: AwayTitle | undefined) =>
+      TestBed.inject(SeoService).setAwayTitle(awayTitle);
+
     beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
     afterEach(() => vi.useRealTimers());
 
-    it('shows the away title once the tab was hidden for a moment', async () => {
-      setup({ awayTitle: 'test.close' });
+    it('shows the away title once the tab was hidden for its delay', async () => {
+      setup();
       await router.navigateByUrl('/plain');
+      setAwayTitle(away);
 
       setHidden(true);
       vi.advanceTimersByTime(2999);
       expect(title()).toBe('Abbrechen | test-app');
 
       vi.advanceTimersByTime(1);
-      expect(title()).toBe('Schließen');
+      expect(title()).toBe('Bis gleich');
       // Shared links still get the title of the page.
       expect(content('property="og:title"')).toBe('Abbrechen | test-app');
 
@@ -176,9 +180,23 @@ describe('SeoService', () => {
       expect(title()).toBe('Abbrechen | test-app');
     });
 
-    it('keeps the page title when the visitor comes back quickly', async () => {
-      setup({ awayTitle: 'test.close' });
+    it('waits as long as the away title asks for', async () => {
+      setup();
       await router.navigateByUrl('/plain');
+      setAwayTitle({ title: 'Bis gleich', delayMs: 10_000 });
+
+      setHidden(true);
+      vi.advanceTimersByTime(9999);
+      expect(title()).toBe('Abbrechen | test-app');
+
+      vi.advanceTimersByTime(1);
+      expect(title()).toBe('Bis gleich');
+    });
+
+    it('keeps the page title when the visitor comes back quickly', async () => {
+      setup();
+      await router.navigateByUrl('/plain');
+      setAwayTitle(away);
 
       setHidden(true);
       vi.advanceTimersByTime(2000);
@@ -189,29 +207,71 @@ describe('SeoService', () => {
     });
 
     it('brings back the title of the page navigated to while the tab was hidden', async () => {
-      setup({ awayTitle: 'test.close' });
+      setup();
       await router.navigateByUrl('/plain');
+      setAwayTitle(away);
       setHidden(true);
       vi.advanceTimersByTime(3000);
 
       await router.navigateByUrl('/internal/page');
-      expect(title()).toBe('Schließen');
+      expect(title()).toBe('Bis gleich');
 
       setHidden(false);
       expect(title()).toBe('Schließen | test-app');
     });
 
+    it('shows a changed away title at once and the page title once it is removed', async () => {
+      setup();
+      await router.navigateByUrl('/plain');
+      setAwayTitle(away);
+      setHidden(true);
+      vi.advanceTimersByTime(3000);
+
+      setAwayTitle({ title: 'See you', delayMs: 3000 });
+      expect(title()).toBe('See you');
+
+      setAwayTitle(undefined);
+      expect(title()).toBe('Abbrechen | test-app');
+    });
+
+    it('starts the delay when the away title arrives after the tab was hidden', async () => {
+      setup();
+      await router.navigateByUrl('/plain');
+      setHidden(true);
+      vi.advanceTimersByTime(5000);
+
+      setAwayTitle(away);
+      vi.advanceTimersByTime(2999);
+      expect(title()).toBe('Abbrechen | test-app');
+      vi.advanceTimersByTime(1);
+      expect(title()).toBe('Bis gleich');
+    });
+
+    it('does not show an away title removed during the delay', async () => {
+      setup();
+      await router.navigateByUrl('/plain');
+      setAwayTitle(away);
+      setHidden(true);
+      vi.advanceTimersByTime(2000);
+
+      setAwayTitle(undefined);
+      setAwayTitle({ title: 'See you', delayMs: 60_000 });
+      vi.advanceTimersByTime(1000);
+      expect(title()).toBe('Abbrechen | test-app');
+    });
+
     it('keeps the page title of a tab opened in the background until it was seen', async () => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-      setup({ awayTitle: 'test.close' });
+      setup();
       await router.navigateByUrl('/plain');
+      setAwayTitle(away);
       vi.advanceTimersByTime(3000);
       expect(title()).toBe('Abbrechen | test-app');
 
       setHidden(false);
       setHidden(true);
       vi.advanceTimersByTime(3000);
-      expect(title()).toBe('Schließen');
+      expect(title()).toBe('Bis gleich');
     });
 
     it('keeps the page title without an away title', async () => {
@@ -224,8 +284,9 @@ describe('SeoService', () => {
     });
 
     it('does not listen on the server', async () => {
-      setup({ awayTitle: 'test.close', platform: 'server' });
+      setup({ platform: 'server' });
       await router.navigateByUrl('/plain');
+      setAwayTitle(away);
 
       setHidden(true);
       vi.advanceTimersByTime(3000);
@@ -233,8 +294,9 @@ describe('SeoService', () => {
     });
 
     it('stops the timer and the listener when the app is destroyed', async () => {
-      setup({ awayTitle: 'test.close' });
+      setup();
       await router.navigateByUrl('/plain');
+      setAwayTitle(away);
       setHidden(true);
       TestBed.resetTestingModule();
 

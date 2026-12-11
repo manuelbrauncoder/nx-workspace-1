@@ -1,20 +1,19 @@
 # Portfolio
 
-The start page (`/`) shows content an admin writes in the editor (`/admin/portfolio`). Both read the same backend resource, the start page through the feature `portfolio`, the editor through the feature `portfolio-editor`. Neither knows the other, they share only the API layer.
+The start page (`/`) shows content an admin writes in the editor (`/admin/portfolio`) and the SEO settings the admin writes in `/admin/seo`. Both read the same backend resources, the start page through the feature `portfolio`, the editors through `portfolio-editor`, `seo-editor` and `media`. Neither knows the other, they share only the API layer.
 
 ## The content
 
-`GET /portfolio` is public and answers with seven sections, each `null` until it has been created:
+`GET /portfolio` is public and answers with six sections, each `null` until it has been created. The SEO settings are a separate resource, `GET /seo`:
 
-| Section    | Holds                                                          | Shown in                                   |
-| ---------- | -------------------------------------------------------------- | ------------------------------------------ |
-| `hero`     | Name and role (`roleAccent`, `role`)                           | `HeroSection`                              |
-| `about`    | Heading, introduction, facts, portrait                         | `AboutSection`                             |
-| `projects` | Heading, introduction, projects with screenshots, stack, links | `ProjectsSection`                          |
-| `skills`   | Heading, introduction, skill sets with skills and their points | `SkillsSection`                            |
-| `contact`  | Heading and introduction above the contact form                | `ContactSection`                           |
-| `settings` | Email, GitHub and LinkedIn profile                             | Contact channels                           |
-| `seo`      | Title, description and preview image of the start page         | `<head>`, see [SEO](../../frontend/seo.md) |
+| Section    | Holds                                                          | Shown in          |
+| ---------- | -------------------------------------------------------------- | ----------------- |
+| `hero`     | Name and role (`roleAccent`, `role`)                           | `HeroSection`     |
+| `about`    | Heading, introduction, facts, portrait                         | `AboutSection`    |
+| `projects` | Heading, introduction, projects with screenshots, stack, links | `ProjectsSection` |
+| `skills`   | Heading, introduction, skill sets with skills and their points | `SkillsSection`   |
+| `contact`  | Heading and introduction above the contact form                | `ContactSection`  |
+| `settings` | Email, GitHub and LinkedIn profile                             | Contact channels  |
 
 The models are in [src/api/portfolio/portfolio.ts](../../../apps/portfolio-web/src/api/portfolio/portfolio.ts), a missing section is `undefined`. The limits of the backend are in `PORTFOLIO_LIMITS`, the forms validate against them.
 
@@ -26,8 +25,8 @@ The models are in [src/api/portfolio/portfolio.ts](../../../apps/portfolio-web/s
 
 [src/app/features/portfolio/](../../../apps/portfolio-web/src/app/features/portfolio)
 
-- `PortfolioStore` loads the content. The route guard `loadPortfolio` waits for it on the first visit, so a `/#projects` link from another page finds its section. Later visits show what is loaded and refresh it in the background, so changes from the editor show up without a full reload
-- `PortfolioHome` renders the content through `app-async-content` and leaves out every section that does not exist. Its SEO texts come from the `seo` section through `injectPageSeo()`, the route's own `title` and `description` apply until then
+- `PortfolioStore` loads the content and the SEO settings (`GET /seo`, through `SeoApi`). The route guard `loadPortfolio` waits for both on the first visit, so a `/#projects` link from another page finds its section. Later visits show what is loaded and refresh it in the background, so changes from the editor show up without a full reload
+- `PortfolioHome` renders the content through `app-async-content` and leaves out every section that does not exist. Its SEO texts come from `GET /seo` through `injectPageSeo()`, the route's own `title` and `description` apply until then. The away title is not handled here, see [SEO](admin.md#seo)
 - Each section component takes its model as a required input. Texts go through `| localized`, UI texts such as button labels stay in the page scope `portfolioHome`
 - Images are served by the backend (`GET /media/{id}`, public). `NgOptimizedImage` takes their `url`, `width` and `height` from the model
 - `ProjectCard` shows the screenshots of a project in `app-ui-carousel` with `controls="overlay"`, one at a time, in the order of the editor, always in the same 16:10 frame with `object-fit: contain`. The first one is the cover. The description is rich text from the API, shown with `app-ui-rich-text`, so it may hold lists, headings and links as the editor allows them. Its tags sit under the title as a list of `appUiBadge variant="tinted"`, each with the class `project-tag--<color>` from `styles/base/_tags.scss`, which sets the colours from the tokens `--tag-<color>-background`/`-foreground` of the theme. Without tags there is no list. A draft (`published: false`) shows a `Draft` badge with the hint "Only visible to you". Visitors never get a draft, so the card does no auth check
@@ -50,10 +49,9 @@ Light by default: `DEFAULT_THEME_MODE` is `light` in `app.config.ts`, and the in
 | Path                        | Page              | What it does                                                    |
 | --------------------------- | ----------------- | --------------------------------------------------------------- |
 | `/admin/portfolio`          | `SectionOverview` | A card per section with whether it exists yet                   |
-| `/admin/portfolio/media`    | `MediaLibrary`    | Every image: upload several, delete unused ones                 |
 | `/admin/portfolio/:section` | `SectionEditor`   | The form of one section. `canMatch` answers 404 for other names |
 
-- `PortfolioEditorStore` combines the portfolio and the media API through both API classes. `save(name, value)` creates a section that does not exist yet (`POST`) and replaces an existing one (`PATCH`), then updates the loaded content with the answer
+- `PortfolioEditorStore` writes the sections through `PortfolioApi`: `save(name, value)` creates a section that does not exist yet (`POST`) and replaces an existing one (`PATCH`), then updates the loaded content with the answer. It uses `MediaApi` only to delete screenshots that were removed
 - Every section has a form component (`HeroForm`, `AboutForm`, …) with Signal Forms. The form model starts from the stored section through `linkedSignal` and follows it after a save
 - Shared pieces: `LocalizedField` (German and English side by side, with `richText` one rich-text editor per language; each field carries its language as `lang` and points at the description of the group), `ImageField`, `ImagesField` (a sortable list of images), `ListItemActions` (move up, move down, remove) and `SectionFormFooter` (failure, save button). The rules in [section-rules.ts](../../../apps/portfolio-web/src/app/features/portfolio-editor/ui/section-form/section-rules.ts) cover required texts, lengths, URLs and lists
 - Lists of plain strings (facts, points of a skill, stack, address) are a textarea with one entry per line. The mapper trims every entry and drops empty ones
@@ -61,15 +59,15 @@ Light by default: `DEFAULT_THEME_MODE` is `light` in `app.config.ts`, and the in
 
 ### Images
 
-A section points to an uploaded image by `{ id, alt }`. In the editor `ImageField` either uploads a file right away (`POST /media`, field `file`, JPEG/PNG/WebP/AVIF/GIF up to 10 MB) or opens `MediaPickerDialog` with the library (`GET /media`, loaded on first use). The section only points to the image once it is saved. The alt text is required in both languages as soon as an image is chosen.
+A section points to an uploaded image by `{ id, alt }`. In the editor `ImageField` either uploads a file right away (`POST /media`, field `file`, JPEG/PNG/WebP/AVIF/GIF up to 10 MB) or opens `MediaPickerDialog` with the library (`GET /media`, loaded on first use). `ImageField` lives in the feature `media` and is shared with the SEO editor, see [Admin area](admin.md#media-library). The section only points to the image once it is saved. The alt text is required in both languages as soon as an image is chosen.
 
 A dialog does not see the providers of the feature routes, so the picker gets the list and its state as dialog data instead of injecting the store.
 
-`MediaLibrary` shows every upload with the places that use it. `mediaUsages()` ([media-usage.ts](../../../apps/portfolio-web/src/app/features/portfolio-editor/model/media-usage.ts)) reads them from the loaded content, drafts included, so a new kind of image reference has to be added there. Only an unused image offers `Delete` (`DELETE /media/{id}`, asks first), a 409 still means a section references it by now. An image uploaded in a form that was never saved counts as unused.
+The library itself, `MediaLibrary` at `/admin/media`, is in [Admin area](admin.md#media-library). `mediaUsages()` ([media-usage.ts](../../../apps/portfolio-web/src/app/features/media/model/media-usage.ts)) reads the places from the loaded content and the SEO settings, drafts included, so a new kind of image reference has to be added there. Only an unused image offers `Delete` (`DELETE /media/{id}`, asks first), a 409 still means a section or the SEO settings reference it by now. An image uploaded in a form that was never saved counts as unused.
 
 Several images are chosen or dropped into `app-form-files` (up to 20) and uploaded one request after the other. The first failure stops the run, the files not yet sent stay selected.
 
-Removing an image from a section does not delete it, that happens in the library. The one exception are screenshots of a project: removing one opens `ScreenshotRemoveDialog` (keep it in the library or delete it too). A deletion waits until the section is saved, because the API refuses a referenced image, and is dropped with unsaved changes. There is no question for an empty slot or an image that another screenshot or section shows. Removing a whole project deletes nothing.
+Removing an image from a section does not delete it, that happens in the media library. The one exception are screenshots of a project: removing one opens `ScreenshotRemoveDialog` (keep it in the library or delete it too). A deletion waits until the section is saved, because the API refuses a referenced image, and is dropped with unsaved changes. There is no question for an empty slot or an image that another screenshot or section shows. Removing a whole project deletes nothing.
 
 ### Projects
 
@@ -85,8 +83,8 @@ On save each image becomes a `{ id, alt }` reference, see [Images](#images). The
 
 ## Rules in short
 
-- Content of the start page comes from `GET /portfolio`, nothing of it lives in the code or in the scope files
+- Content of the start page comes from `GET /portfolio`, its SEO texts from `GET /seo`. Nothing of it lives in the code or in the scope files
 - Backend texts are `Localized` and rendered with `| localized`
-- Writes to the portfolio live in `portfolio-editor`, the start page only reads
+- Writes to the portfolio live in `portfolio-editor`, the SEO settings in `seo-editor`, the images in `media`. The start page only reads
 - Drafts are filtered by the API, not by the web app: the start page shows what `GET /portfolio` returns
 - A missing section is left out of the start page, never filled with placeholder text

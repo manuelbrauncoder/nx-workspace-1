@@ -3,10 +3,15 @@ import { form, FormRoot } from '@angular/forms/signals';
 import { I18nService } from '@core/i18n/i18n.service';
 import { Localized, localizedOf } from '@core/i18n/localized';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
+import {
+  fromImageForm,
+  ImageField,
+  ImageForm,
+  imageRules,
+  toImageForm,
+} from '@features/media/public-api';
 import { About, PORTFOLIO_LIMITS } from '../../model/portfolio';
 import { PortfolioEditorStore } from '../../state/portfolio-editor.store';
-import { ImageField } from '../image-field/image-field';
-import { fromImageForm, ImageForm, imageRules, toImageForm } from '../image-field/image-form';
 import { LocalizedField } from '../localized-field/localized-field';
 import { SectionFormFooter } from '../section-form-footer/section-form-footer';
 import {

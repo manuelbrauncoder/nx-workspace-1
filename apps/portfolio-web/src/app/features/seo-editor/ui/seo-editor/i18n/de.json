@@ -1,0 +1,38 @@
+{
+  "title": "SEO",
+  "heading": "SEO",
+  "lead": "Wie die Startseite in Suchergebnissen und geteilten Links erscheint, und was der Browser-Tab zeigt, während Besucher woanders sind.",
+  "loading": "Einstellungen werden geladen",
+  "loadFailed": "Die Einstellungen konnten nicht geladen werden",
+  "missing": "Noch nicht gespeichert. Bis dahin nutzt die Startseite die Standardtexte.",
+  "languages": {
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "search": {
+    "heading": "Suchergebnisse und geteilte Links",
+    "title": "Titel",
+    "titleDescription": "Steht im Browser-Tab und in Suchergebnissen, gefolgt vom Namen der Website.",
+    "description": "Beschreibung",
+    "descriptionDescription": "Der kurze Text unter dem Titel in Suchergebnissen.",
+    "ogImage": "Vorschaubild für geteilte Links"
+  },
+  "away": {
+    "heading": "Tab-Titel, während Besucher woanders sind",
+    "title": "Text",
+    "titleDescription": "Erscheint im Browser-Tab, sobald Besucher einen anderen Tab öffnen, z. B. „💾 Fortschritt gespeichert“. Beide Felder leer lassen, damit der Tab den Titel der Seite behält.",
+    "delay": "Verzögerung in Sekunden",
+    "delayDescription": "So lange ist der Tab im Hintergrund, bevor der Text erscheint. Ein kurzer Blick woanders hin ändert nichts. Lässt sich einstellen, sobald ein Text eingetragen ist.",
+    "decrease": "Eine Sekunde weniger",
+    "increase": "Eine Sekunde mehr"
+  },
+  "validation": {
+    "required": "Bitte fülle dieses Feld aus.",
+    "bothLanguages": "Bitte fülle beide Sprachen aus oder lass beide leer.",
+    "tooLong": "Höchstens {{ max }} Zeichen."
+  },
+  "save": "Speichern",
+  "saving": "Einstellungen werden gespeichert",
+  "saved": "SEO-Einstellungen gespeichert",
+  "saveFailed": "Die Einstellungen wurden nicht gespeichert"
+}

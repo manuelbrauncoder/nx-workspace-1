@@ -39,7 +39,6 @@ describe('PortfolioApi', () => {
       skills: null,
       contact: CONTACT,
       settings: null,
-      seo: null,
     });
 
     expect(request.request.method).toBe('GET');

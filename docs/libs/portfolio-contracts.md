@@ -1,6 +1,6 @@
 # portfolio-contracts
 
-The wire format between `portfolio-api` and `portfolio-web`: the schemas of the portfolio content, the media, the contact messages, the legal pages and the page view counter. Like `contracts`, it imports nothing but `zod`.
+The wire format between `portfolio-api` and `portfolio-web`: the schemas of the portfolio content, the SEO settings, the media, the contact messages, the legal pages and the page view counter. Like `contracts`, it imports nothing but `zod`.
 
 | Item    | Value                                                                  |
 | ------- | ---------------------------------------------------------------------- |
@@ -14,6 +14,9 @@ The wire format between `portfolio-api` and `portfolio-web`: the schemas of the 
 | File                  | What it holds                                                                   |
 | --------------------- | ------------------------------------------------------------------------------- |
 | `portfolio.ts`        | Section keys, languages, input, update and output schemas of the start page     |
+| `images.ts`           | Image references `{ id, alt }` and resolved images, shared by content and SEO   |
+| `seo.ts`              | SEO settings: input, response and `SeoDto`, `SeoInputDto`, `SeoResponseDto`     |
+| `seo-limits.ts`       | Lengths of the SEO texts and the away title delay, without Zod                  |
 | `media.ts`            | The media schema; `MediaDto` and response wrappers                              |
 | `contact.ts`          | Send, update and message schemas; `SendMessageDto`, `ContactMessageDto`, …      |
 | `legal.ts`            | Page keys, input, update and output schemas; `LegalPageDto`, `LegalPagesDto`, … |

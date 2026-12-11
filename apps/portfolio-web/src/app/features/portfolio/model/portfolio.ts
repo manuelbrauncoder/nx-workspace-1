@@ -9,7 +9,6 @@ export type {
   Project,
   ProjectTag,
   ProjectsSection,
-  Seo,
   Settings,
   SkillSet,
   SkillsSection,

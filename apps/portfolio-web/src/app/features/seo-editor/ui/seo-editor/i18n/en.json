@@ -1,0 +1,38 @@
+{
+  "title": "SEO",
+  "heading": "SEO",
+  "lead": "How the start page appears in search results and shared links, and what the browser tab shows while visitors are elsewhere.",
+  "loading": "Loading the settings",
+  "loadFailed": "The settings could not be loaded",
+  "missing": "Not saved yet. Until then the start page uses the default texts.",
+  "languages": {
+    "de": "German",
+    "en": "English"
+  },
+  "search": {
+    "heading": "Search results and shared links",
+    "title": "Title",
+    "titleDescription": "Shown in the browser tab and in search results, followed by the name of the site.",
+    "description": "Description",
+    "descriptionDescription": "The short text below the title in search results.",
+    "ogImage": "Preview image for shared links"
+  },
+  "away": {
+    "heading": "Tab title while visitors are elsewhere",
+    "title": "Text",
+    "titleDescription": "Shown in the browser tab once visitors open another tab, e.g. “💾 Progress saved”. Leave both fields empty to keep the title of the page.",
+    "delay": "Delay in seconds",
+    "delayDescription": "How long the tab is in the background before the text appears. A quick look elsewhere changes nothing. Can be set once there is a text.",
+    "decrease": "One second less",
+    "increase": "One second more"
+  },
+  "validation": {
+    "required": "Please fill in this field.",
+    "bothLanguages": "Please fill in both languages or leave both empty.",
+    "tooLong": "At most {{ max }} characters."
+  },
+  "save": "Save",
+  "saving": "Saving the settings",
+  "saved": "SEO settings saved",
+  "saveFailed": "The settings were not saved"
+}

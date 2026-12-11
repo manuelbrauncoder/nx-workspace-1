@@ -2,14 +2,15 @@
 
 The API stores the editorial content of the start page (`/`, feature `portfolio` of the web app), so it can change without a deploy. Until now this content was static in the web app: texts in `portfolio-home/i18n/{de,en}.json`, projects in `projects.ts`, skills in `skill-groups.ts`, owner data in `SITE_OWNER`.
 
-Four features implement it. All endpoint paths in this guide are under `/api/v1`: `GET /portfolio` is `GET /api/v1/portfolio`.
+Five features implement it. All endpoint paths in this guide are under `/api/v1`: `GET /portfolio` is `GET /api/v1/portfolio`.
 
-| Feature                                                           | Endpoints    | What it does                                                |
-| ----------------------------------------------------------------- | ------------ | ----------------------------------------------------------- |
-| [`portfolio`](../../../apps/portfolio-api/src/features/portfolio) | `/portfolio` | The page content, one singleton per section                 |
-| [`media`](../../../apps/portfolio-api/src/features/media)         | `/media`     | Image uploads, served publicly                              |
-| [`contact`](../../../apps/portfolio-api/src/features/contact)     | `/contact`   | The contact form: stores messages and forwards them by mail |
-| [`legal`](../../../apps/portfolio-api/src/features/legal)         | `/legal`     | Imprint, privacy, accessibility and cookie policy as HTML   |
+| Feature                                                           | Endpoints    | What it does                                                 |
+| ----------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
+| [`portfolio`](../../../apps/portfolio-api/src/features/portfolio) | `/portfolio` | The page content, one singleton per section                  |
+| [`seo`](../../../apps/portfolio-api/src/features/seo)             | `/seo`       | Title, description, preview image and away title of the site |
+| [`media`](../../../apps/portfolio-api/src/features/media)         | `/media`     | Image uploads, served publicly                               |
+| [`contact`](../../../apps/portfolio-api/src/features/contact)     | `/contact`   | The contact form: stores messages and forwards them by mail  |
+| [`legal`](../../../apps/portfolio-api/src/features/legal)         | `/legal`     | Imprint, privacy, accessibility and cookie policy as HTML    |
 
 ## Conventions
 
@@ -96,11 +97,14 @@ interface Settings {
   profiles: { github: string; linkedin: string };
 }
 
-/** Title and meta description of the start page. */
+/** SEO settings of the site, served by `GET /seo` (see "SEO settings"). */
 interface Seo {
-  title: L;
-  description: L;
-  ogImage?: Image;
+  title: L; // up to 200 characters per language
+  description: L; // up to 300 characters per language
+  ogImage?: Image; // preview image for shared links, without one the site default applies
+  awayTitle?: L; // up to 60 characters per language, the tab title while the visitor is away
+  awayTitleDelaySeconds: number; // 1 to 60, default 3
+  updatedAt: string;
 }
 ```
 
@@ -108,7 +112,7 @@ URLs (`githubUrl`, `testUrl`, `profiles.*`) must be `http` or `https`.
 
 ## Reading the page
 
-`GET /portfolio` is public and returns the complete page: `{ hero, about, projects, skills, contact, settings, seo }`. A section is `null` until it has been created.
+`GET /portfolio` is public and returns the complete page: `{ hero, about, projects, skills, contact, settings }`. A section is `null` until it has been created. The SEO settings are not part of the page, they have their own endpoint.
 
 - Without a query, every `L` comes in both languages. This is what the editor uses.
 - With `?lang=de` or `?lang=en`, every `L` is resolved to that language: `"headline": "Projekte"` instead of `"headline": { "de": "Projekte", "en": "Projects" }`. Any other value is a 400.
@@ -126,11 +130,10 @@ Every section has its own write endpoints. They are admin only (session cookie, 
 | skills   | `POST` / `PATCH /portfolio/skills`   |
 | contact  | `POST` / `PATCH /portfolio/contact`  |
 | settings | `POST` / `PATCH /portfolio/settings` |
-| seo      | `POST` / `PATCH /portfolio/seo`      |
 
 - **`POST`** creates the section with all required fields. 409 if it already exists.
 - **`PATCH`** changes only the sent top-level fields, at least one. Each sent field replaces the stored value as a whole: an `L`, an array (send the full, reordered or shortened list), or `profiles`. 404 if the section was not created yet.
-- **`null` removes an optional field** in a `PATCH`, for example `{ "ogImage": null }`. Required fields cannot be `null`.
+- **`null` removes an optional field** in a `PATCH`. Required fields cannot be `null`.
 - Both answer with the section in both languages: `{ "hero": { … } }`.
 
 ### Images in the content
@@ -163,6 +166,22 @@ A write without the key stores `tags: []`. Projects stored before tags existed h
 
 The `description` of a project is rich text: HTML in the formats of the rich text editor, the same list as for notes (`RICH_TEXT_TAGS` in [`@contracts/rich-text`](../../../packages/contracts/src/rich-text.ts)). The API accepts up to 10,000 characters including the markup, then sanitizes it with `sanitizeRichText(html, 'text')` before it is stored. The profile `text` is the one of notes: a link keeps its `href` only if it is an absolute `http`, `https` or `mailto` link. Paths of the site (`/privacy`) and `tel:` links are dropped there, they are allowed only in the legal pages. A description that is empty after sanitizing is a 400. The other descriptions of the content (hero, about, projects, skills, contact) stay plain text.
 
+## SEO settings
+
+Title, description and preview image of the start page, and the tab title while the visitor is away, are a feature of their own (`seo`). They are one row in the table `seo`, not a section of `portfolio_sections`. The schemas are in [`seo.ts`](../../../packages/portfolio/contracts/src/seo.ts), the limits in [`seo-limits.ts`](../../../packages/portfolio/contracts/src/seo-limits.ts).
+
+| Endpoint   | Access | What it does                                                  |
+| ---------- | ------ | ------------------------------------------------------------- |
+| `GET /seo` | public | The settings in both languages, `{ seo }`, `null` until saved |
+| `PUT /seo` | admin  | Replaces the settings as a whole, answers with `{ seo }`      |
+
+- **`PUT`** replaces everything. An optional field that is not sent is removed: without `ogImage` the site uses its default image, without `awayTitle` the tab keeps the title of the page. `awayTitleDelaySeconds` is required, 1 to 60.
+- **`awayTitle`** is both languages or none. The web app shows it while the tab is hidden, after the delay, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden).
+- `ogImage` is an image reference `{ id, alt }` like the images of the content, an unknown id is a 400. `GET` returns it resolved with `url`, `width`, `height` and the alt text in both languages.
+- The first `PUT` creates the row, so no `POST` exists. `GET` has no `?lang=`: both languages always come.
+
+Limits: `title` 200 characters, `description` 300, `awayTitle` 60, per language.
+
 ## Media
 
 | Endpoint             | Access | What it does                                      |
@@ -187,7 +206,7 @@ Uploads go through the same processing as note images ([`src/shared/images.ts`](
 
 `url` is `{publicUrl}/api/v1/media/{id}`, built from the `publicUrl` setting. The file is public, because every visitor of the start page sees it, and is cached for a year (`immutable`): an image never changes under its id. To replace an image, upload a new one and change the reference.
 
-`DELETE` is refused with 409 while a section still references the image, so the page never points to a missing file.
+`DELETE` is refused with 409 while a section or the SEO settings still reference the image (`ogImage`), so the site never points to a missing file.
 
 ## Contact messages
 
@@ -227,14 +246,14 @@ In the web app (`portfolio-web`, feature `legal`) the page loads the fragment as
 
 ## Seed
 
-The initial content is in [`seed/portfolio.json`](../../../apps/portfolio-api/seed/portfolio.json) with the images in [`seed/images/`](../../../apps/portfolio-api/seed/images), the legal pages in [`seed/legal/`](../../../apps/portfolio-api/seed/legal) as `<page>.<lang>.html`. It was converted once from the web app (`portfolio-home/i18n/de.json`, `en.json`, `projects.ts`, `skill-groups.ts`, `site-owner.ts`, and the `seo.imageAlt` text for the og image). In that file an image is `{ "file": "images/portrait.webp", "alt": { … } }`, and a project has a list of them as `images`.
+The initial content is in [`seed/portfolio.json`](../../../apps/portfolio-api/seed/portfolio.json) with the images in [`seed/images/`](../../../apps/portfolio-api/seed/images), the SEO settings in [`seed/seo.json`](../../../apps/portfolio-api/seed/seo.json), the legal pages in [`seed/legal/`](../../../apps/portfolio-api/seed/legal) as `<page>.<lang>.html`. It was converted once from the web app (`portfolio-home/i18n/de.json`, `en.json`, `projects.ts`, `skill-groups.ts`, `site-owner.ts`, and the `seo.imageAlt` text for the og image). In that file an image is `{ "file": "images/portrait.webp", "alt": { … } }`, and a project has a list of them as `images`.
 
 ```bash
 pnpm nx run portfolio-api:db:seed   # locally, after db:migrate
 node dist/scripts/seed.js     # in the container
 ```
 
-The script uploads the images and creates every section and legal page that does not exist yet. Existing ones are left alone, so running it again is safe and never overwrites content changed through the API. To re-import one, delete its row from `portfolio_sections` or `legal_pages` first.
+The script uploads the images and creates every section, the SEO settings and every legal page that does not exist yet. Existing ones are left alone, so running it again is safe and never overwrites content changed through the API. To re-import one, delete its row from `portfolio_sections`, `seo` or `legal_pages` first.
 
 Taken over as is, to be edited through the API:
 
@@ -247,7 +266,7 @@ Taken over as is, to be edited through the API:
 
 - `Image.alt` per language, so every image stays accessible.
 - `Settings` holds the email and the profile links of the contact section. `Hero.name` stays a field of its own.
-- `Seo` makes the title and description of the start page editable, today they are `portfolioHome.title` and `portfolioHome.description`.
+- `Seo` makes the title and description of the start page editable, today they are `portfolioHome.title` and `portfolioHome.description`. It lives in its own table, see [SEO settings](#seo-settings), and gained the away title.
 - Contact inbox, because the form already sends messages and nobody can read them yet.
 - `githubUrl` and `testUrl` are optional. The project card hides the button when a URL is missing (today `liveUrl` is required).
 - `Skill.points` replaces the single `use` string, so the skill card shows a list.
@@ -269,3 +288,5 @@ Migration `0005_project_images_rich_text` converts the stored `projects` section
 Migration `0006_project_published` marks every project of the stored `projects` section as `published: true`, unless it already has the key. Projects that were public until now stay public. The migration can run again without changes. An older API image ignores the key, so no database restore is needed to go back, but it shows drafts to everyone: remove or publish them first.
 
 Migration `0007_hero_role_settings_cleanup` follows the redesign of the start page. The stored `hero` gets `roleAccent` and `role` ("Frontend" and "Developer" in both languages, the text the page showed so far) unless it already has them, and loses `description`, `mapPlace` and `mapCoordinates`. The stored `settings` lose `name`, `phone` and `address`, which no page read. Both parts can run again without changes. It only goes forward: an older API image would expect the removed fields, going back needs the database backup from before the release. Release the API first, then the web app: the API answers `GET` with the stored content as it is, so a new web app against the old API gets a hero without `roleAccent` and `role` and cannot show the start page. An older web app against the new API still shows the start page, its editor no longer saves a new hero.
+
+Migration `0009_seo` creates the table `seo`, a single row (`id` is always 1, enforced by a check). Migration `0010_move_seo_section` moves a stored `seo` section over into it (title, description and preview image) and deletes the section from `portfolio_sections`. The away title starts empty and the delay at 3 seconds. Both can run again without changes: the move keeps a row that already exists. The move only goes forward: take a database backup before the release, as for `0007`.
