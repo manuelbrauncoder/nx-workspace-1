@@ -40,7 +40,6 @@ portfolioRouter.post('/projects', requireAdmin, (req, res) => addSection('projec
 portfolioRouter.post('/skills', requireAdmin, (req, res) => addSection('skills', req, res));
 portfolioRouter.post('/contact', requireAdmin, (req, res) => addSection('contact', req, res));
 portfolioRouter.post('/settings', requireAdmin, (req, res) => addSection('settings', req, res));
-portfolioRouter.post('/seo', requireAdmin, (req, res) => addSection('seo', req, res));
 
 portfolioRouter.patch('/hero', requireAdmin, (req, res) => changeSection('hero', req, res));
 portfolioRouter.patch('/about', requireAdmin, (req, res) => changeSection('about', req, res));
@@ -48,4 +47,3 @@ portfolioRouter.patch('/projects', requireAdmin, (req, res) => changeSection('pr
 portfolioRouter.patch('/skills', requireAdmin, (req, res) => changeSection('skills', req, res));
 portfolioRouter.patch('/contact', requireAdmin, (req, res) => changeSection('contact', req, res));
 portfolioRouter.patch('/settings', requireAdmin, (req, res) => changeSection('settings', req, res));
-portfolioRouter.patch('/seo', requireAdmin, (req, res) => changeSection('seo', req, res));

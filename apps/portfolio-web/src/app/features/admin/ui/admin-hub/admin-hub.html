@@ -11,7 +11,7 @@
   retryable
 >
   <ng-template>
-    <ul class="admin-hub__list">
+    <ul class="admin-hub__list" role="list">
       <li>
         <article class="h-full" appUiCard>
           <div appUiCardHeader>
@@ -101,6 +101,40 @@
             <!-- The editor is a feature of its own, only its path is known here. -->
             <a appUiButton variant="outline" routerLink="/admin/legal">
               {{ 'adminHub.legal.open' | t }}
+            </a>
+          </div>
+        </article>
+      </li>
+      <li>
+        <article class="h-full" appUiCard>
+          <div appUiCardHeader>
+            <h2 class="admin-hub__title" appUiCardTitle>
+              <app-ui-icon name="search" />
+              {{ 'adminHub.seo.heading' | t }}
+            </h2>
+            <p appUiCardDescription>{{ 'adminHub.seo.description' | t }}</p>
+          </div>
+          <div appUiCardFooter>
+            <!-- The editor is a feature of its own, only its path is known here. -->
+            <a appUiButton variant="outline" routerLink="/admin/seo">
+              {{ 'adminHub.seo.open' | t }}
+            </a>
+          </div>
+        </article>
+      </li>
+      <li>
+        <article class="h-full" appUiCard>
+          <div appUiCardHeader>
+            <h2 class="admin-hub__title" appUiCardTitle>
+              <app-ui-icon name="images" />
+              {{ 'adminHub.media.heading' | t }}
+            </h2>
+            <p appUiCardDescription>{{ 'adminHub.media.description' | t }}</p>
+          </div>
+          <div appUiCardFooter>
+            <!-- The library is a feature of its own, only its path is known here. -->
+            <a appUiButton variant="outline" routerLink="/admin/media">
+              {{ 'adminHub.media.open' | t }}
             </a>
           </div>
         </article>

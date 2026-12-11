@@ -25,11 +25,6 @@ const hero = {
   role: l('Entwicklerin', 'Developer'),
 };
 
-const seo = {
-  title: l('Titel', 'Title'),
-  description: l('Beschreibung', 'Description'),
-};
-
 const skills = {
   headline: l('Fähigkeiten', 'Skills'),
   description: l('Was ich kann', 'What I do'),
@@ -86,20 +81,6 @@ describe('portfolio', () => {
     expect(page.body.hero).toEqual(changed.body.hero);
   });
 
-  it('removes an optional field with null', async () => {
-    const admin = await adminAgent();
-    const imageId = await uploadedMediaId(admin);
-    await admin
-      .post('/api/v1/portfolio/seo')
-      .send({ ...seo, ogImage: { id: imageId, alt: l('Logo', 'Logo') } })
-      .expect(201);
-
-    const cleared = await admin.patch('/api/v1/portfolio/seo').send({ ogImage: null }).expect(200);
-
-    expect(cleared.body.seo).not.toHaveProperty('ogImage');
-    expect(cleared.body.seo.title).toEqual(seo.title);
-  });
-
   it('replaces arrays as a whole and keeps their order', async () => {
     const admin = await adminAgent();
     await admin.post('/api/v1/portfolio/skills').send(skills).expect(201);
@@ -147,10 +128,12 @@ describe('portfolio', () => {
   it('rejects references to images that were not uploaded', async () => {
     const admin = await adminAgent();
     const res = await admin
-      .post('/api/v1/portfolio/seo')
+      .post('/api/v1/portfolio/about')
       .send({
-        ...seo,
-        ogImage: { id: '00000000-0000-4000-8000-000000000000', alt: l('Logo', 'Logo') },
+        headline: l('Über mich', 'About me'),
+        description: l('Text', 'Text'),
+        facts: l(['Eins'], ['One']),
+        image: { id: '00000000-0000-4000-8000-000000000000', alt: l('Porträt', 'Portrait') },
       })
       .expect(400);
     expect(res.body.error.message).toContain('Unknown image');
@@ -217,7 +200,7 @@ describe('portfolio', () => {
       'manuel-braun.net',
     ]);
     expect(page.body.skills.sets).toHaveLength(4);
-    expect(page.body.seo.ogImage.url).toMatch(/\/media\//);
+    expect(page.body.about.image.url).toMatch(/\/media\//);
 
     const first = page.body.projects.items[0];
     expect(first.images.length).toBeGreaterThanOrEqual(1);

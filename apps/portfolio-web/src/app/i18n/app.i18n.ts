@@ -8,6 +8,7 @@ declare module '@core/i18n/translation-key' {
     inbox: (typeof de)['inbox'];
     layout: (typeof de)['layout'];
     legalEditor: (typeof de)['legalEditor'];
+    media: (typeof de)['media'];
     notFound: (typeof de)['notFound'];
     notes: (typeof de)['notes'];
     portfolioEditor: (typeof de)['portfolioEditor'];

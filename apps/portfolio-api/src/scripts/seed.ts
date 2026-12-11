@@ -2,13 +2,19 @@ import { pool } from '@server/core/db/db';
 import { HttpError } from '@server/core/errors';
 import { seedLegal } from '../features/legal/legal.seed.js';
 import { seedPortfolio } from '../features/portfolio/portfolio.seed.js';
+import { seedSeo } from '../features/seo/seo.seed.js';
 
-// Fills the portfolio sections and legal pages that do not exist yet. Run from the project root (or /app in
-// the container), optionally with another seed directory as the first argument.
+// Fills the portfolio sections, legal pages and SEO settings that do not exist yet. Run from the
+// project root (or /app in the container), optionally with another seed directory as the first
+// argument.
 const dir = process.argv[2] ?? 'seed';
 
 try {
-  const created = [...(await seedPortfolio(dir)), ...(await seedLegal(dir))];
+  const created = [
+    ...(await seedPortfolio(dir)),
+    ...(await seedLegal(dir)),
+    ...((await seedSeo(dir)) ? ['seo'] : []),
+  ];
   console.log(
     created.length > 0 ? `Created: ${created.join(', ')}` : 'Nothing to seed, everything exists',
   );

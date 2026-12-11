@@ -13,11 +13,14 @@ import baseConfig from '../../eslint.config.mjs';
 // Who is signed in concerns every page, so the auth feature opens exactly one file to the app
 // shell and to other features. Everything else of it stays private.
 const AUTH_PUBLIC_API = '@features/auth/public-api';
+// The image field picks from and uploads to the library, which the editors of several features
+// share. The media feature opens exactly one file to other features.
+const MEDIA_PUBLIC_API = '@features/media/public-api';
 // The message bell in the header belongs to the admin feature. Only the app shell may import it.
 const ADMIN_PUBLIC_API = '@features/admin/public-api';
 const CROSS_FEATURE = {
-  regex: `^@features/(?!auth/public-api$)`,
-  message: `Features must not import each other, except for ${AUTH_PUBLIC_API}. Inside a feature use relative imports.`,
+  regex: `^@features/(?!(auth|media)/public-api$)`,
+  message: `Features must not import each other, except for ${AUTH_PUBLIC_API} and ${MEDIA_PUBLIC_API}. Inside a feature use relative imports.`,
 };
 const LAYOUT = {
   regex: `^@(features/(?!(auth|admin)/public-api$)|api/)`,

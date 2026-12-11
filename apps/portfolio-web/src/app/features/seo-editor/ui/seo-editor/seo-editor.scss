@@ -1,0 +1,61 @@
+@use 'styles/abstracts' as *;
+
+:host {
+  display: block;
+}
+
+.seo-editor {
+  display: block;
+  max-width: 56rem;
+  margin-top: 1rem;
+}
+
+.seo-editor__status {
+  margin-bottom: 2rem;
+}
+
+.seo-editor__form {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+// Tighter than between the sections, so a heading reads as part of its fields.
+.seo-editor__section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.seo-editor__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.seo-editor__legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.seo-editor__description {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.seo-editor__languages {
+  display: grid;
+  gap: 1rem;
+
+  @include up(md) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.seo-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

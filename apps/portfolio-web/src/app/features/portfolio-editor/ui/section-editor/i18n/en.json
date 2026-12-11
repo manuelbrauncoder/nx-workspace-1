@@ -24,36 +24,13 @@
     "lineTooLong": "Each entry may be at most {{ max }} characters long.",
     "url": "Please enter a full address starting with https://.",
     "email": "Please enter a valid email address.",
-    "imageRequired": "Please upload an image or choose one from the library.",
-    "altRequired": "Please describe the image.",
     "imagesRequired": "A project needs at least one screenshot."
-  },
-  "image": {
-    "none": "No image",
-    "upload": "Upload",
-    "uploading": "Uploading image",
-    "choose": "From the library",
-    "remove": "Remove image",
-    "hint": "JPEG, PNG, WebP, AVIF or GIF of at most {{ size }} MB.",
-    "wrongType": "This file is not a supported image.",
-    "tooLarge": "The file is larger than {{ size }} MB.",
-    "uploadFailed": "The image was not uploaded",
-    "alt": "Alternative text",
-    "altDescription": "Describes the image for everyone who cannot see it."
   },
   "images": {
     "item": "Screenshot {{ number }}",
     "cover": "Screenshot 1 (cover)",
     "add": "Add screenshot",
     "empty": "No screenshot yet."
-  },
-  "mediaPicker": {
-    "heading": "Image from the library",
-    "description": "Every uploaded image, newest first.",
-    "loading": "Loading images",
-    "loadFailed": "The images could not be loaded",
-    "empty": "No images uploaded yet",
-    "choose": "Choose image {{ number }}, uploaded on {{ date }}"
   },
   "list": {
     "moveUp": "Move {{ name }} up",
@@ -130,13 +107,6 @@
     "email": "Email",
     "github": "GitHub profile",
     "linkedin": "LinkedIn profile"
-  },
-  "seo": {
-    "title": "Title",
-    "titleDescription": "Shown in the browser tab and in search results, followed by the name of the site.",
-    "description": "Description",
-    "descriptionDescription": "The short text below the title in search results.",
-    "ogImage": "Preview image for shared links"
   },
   "screenshotRemoval": {
     "heading": "Remove screenshot?",

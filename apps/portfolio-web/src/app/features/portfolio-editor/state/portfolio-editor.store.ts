@@ -5,7 +5,7 @@ import { PortfolioApi } from '@api/portfolio/portfolio.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { firstValueFrom } from 'rxjs';
-import { Media, PortfolioSectionName, PortfolioSections } from '../model/portfolio';
+import { PortfolioSectionName, PortfolioSections } from '../model/portfolio';
 
 /**
  * State of the editor. Provided in the feature routes, so it lives as long as the feature.
@@ -18,17 +18,8 @@ export class PortfolioEditorStore {
 
   private readonly _content = rxResource({ stream: () => this._portfolioApi.get() });
 
-  /** The library is only loaded once someone opens it. */
-  private readonly _mediaRequested = signal(false);
-  private readonly _media = rxResource({
-    params: () => this._mediaRequested() || undefined,
-    stream: () => this._mediaApi.getAll(),
-    defaultValue: [] as Media[],
-  });
-
   private readonly _mutationState = signal<AsyncState>(idle());
-  // Uploads run while a form is open, so a failed upload must not look like a failed save.
-  private readonly _uploadMutationState = signal<AsyncState>(idle());
+  // Screenshots are deleted after a save, so a failed deletion must not look like a failed save.
   private readonly _deleteMutationState = signal<AsyncState>(idle());
 
   // `value()` of a failed resource throws, so every read checks `hasValue()` first.
@@ -37,13 +28,8 @@ export class PortfolioEditorStore {
   );
   readonly portfolioState = asyncState(this._content);
 
-  readonly media = computed(() => (this._media.hasValue() ? this._media.value() : []));
-  readonly mediaState = asyncState(this._media);
-
   /** State of the most recent save. */
   readonly mutationState = this._mutationState.asReadonly();
-  /** State of the most recent upload. */
-  readonly uploadMutationState = this._uploadMutationState.asReadonly();
   /** State of the most recent deletion of an image. */
   readonly deleteMutationState = this._deleteMutationState.asReadonly();
 
@@ -76,42 +62,14 @@ export class PortfolioEditorStore {
   /** Drops the failure of an earlier save, e.g. when another section is opened. */
   resetMutations(): void {
     this._mutationState.set(idle());
-    this._uploadMutationState.set(idle());
     this._deleteMutationState.set(idle());
   }
 
-  /** Loads the library, or loads it again when it is opened once more. */
-  loadMedia(): void {
-    if (this._mediaRequested()) {
-      this._media.reload();
-    } else {
-      this._mediaRequested.set(true);
-    }
-  }
-
-  /** A new image goes to the top of the library, if the library is loaded. */
-  async upload(file: File): Promise<Media | undefined> {
-    this._uploadMutationState.set(loading());
-    try {
-      const media = await firstValueFrom(this._mediaApi.upload(file));
-      if (this._mediaRequested()) {
-        this._media.update((existing) => [media, ...existing]);
-      }
-      this._uploadMutationState.set(success());
-      return media;
-    } catch (error) {
-      this._uploadMutationState.set(failed(toFailure(error)));
-      return undefined;
-    }
-  }
-
+  /** Deletes an image from the library, e.g. a screenshot that was removed from its project. */
   async deleteMedia(id: string): Promise<boolean> {
     this._deleteMutationState.set(loading());
     try {
       await firstValueFrom(this._mediaApi.delete(id));
-      if (this._mediaRequested()) {
-        this._media.update((existing) => existing.filter((media) => media.id !== id));
-      }
       this._deleteMutationState.set(success());
       return true;
     } catch (error) {

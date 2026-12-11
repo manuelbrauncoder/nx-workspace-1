@@ -15,7 +15,7 @@
   padding: 0;
   list-style: none;
 
-  // five areas: two per row
+  // two areas per row
   @include up(md) {
     grid-template-columns: repeat(2, 1fr);
   }

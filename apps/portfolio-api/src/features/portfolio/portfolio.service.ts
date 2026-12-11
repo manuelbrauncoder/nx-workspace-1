@@ -9,39 +9,15 @@ import { db } from '@server/core/db/db';
 import { badRequest, conflict, notFound } from '@server/core/errors';
 import { sanitizeRichText } from '@server/core/rich-text';
 import { eq, sql } from 'drizzle-orm';
-import { type Media, mediaByIds } from '../media/media.service.js';
+import {
+  assertImagesExist,
+  imageIds,
+  isObject,
+  resolveImages,
+  withImages,
+} from '../media/media-refs.js';
+import { mediaByIds } from '../media/media.service.js';
 import { portfolioSections } from './portfolio.table.js';
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Image references `{ id, alt }` are the only objects in the content with an `id`. */
-function imageIds(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(imageIds);
-  if (!isObject(value)) return [];
-  return typeof value['id'] === 'string' ? [value['id']] : Object.values(value).flatMap(imageIds);
-}
-
-/** Replaces each reference `{ id, alt }` by the full image `{ id, url, width, height, alt }`. */
-function withImages(value: unknown, media: Map<string, Media>): unknown {
-  if (Array.isArray(value)) return value.map((item) => withImages(item, media));
-  if (!isObject(value)) return value;
-  if (typeof value['id'] === 'string') {
-    const image = media.get(value['id']);
-    // deleting a referenced image is refused, so this means the data was changed by hand
-    if (!image) throw new Error(`Image ${value['id']} of the portfolio content is missing`);
-    return {
-      id: image.id,
-      url: image.url,
-      width: image.width,
-      height: image.height,
-      alt: value['alt'],
-    };
-  }
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, withImages(item, media)]),
-  );
-}
 
 /** Replaces every `{ de, en }` by the value of one language. */
 function localize(value: unknown, lang: Language): unknown {
@@ -97,17 +73,6 @@ function withoutDrafts(key: SectionKey, content: SectionContent): SectionContent
     (item) => !isObject(item) || item['published'] !== false,
   );
   return { ...content, items };
-}
-
-async function resolveImages(content: SectionContent) {
-  return withImages(content, await mediaByIds(imageIds(content)));
-}
-
-async function assertImagesExist(content: SectionContent) {
-  const ids = [...new Set(imageIds(content))];
-  const media = await mediaByIds(ids);
-  const unknown = ids.filter((id) => !media.has(id));
-  if (unknown.length > 0) throw badRequest(`Unknown image: ${unknown.join(', ')}`);
 }
 
 /**

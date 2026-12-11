@@ -116,7 +116,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - DTOs für Endpunkte der eigenen API-Apps kommen aus `packages/contracts` (`@contracts/*`): Die `*.dto.ts` re-exportiert die Typen (`export type { NoteDto } from '@contracts/notes'`), Limits kommen aus `@contracts/notes-limits`. Nur Typen importieren, damit Zod nicht ins Bundle kommt. `@contracts/*` nur im API-Layer der App und in der Lib `ui` (Rich Text), ESLint erzwingt das
 - Mapper sind Klassen, die `DtoMapper` (`apps/angular-base/src/api/dto-mapper.ts`) implementieren, z. B. `NoteDtoMapper`. Pflicht sind beide Richtungen: `toModel` und `toDto`
 - `apps/angular-base/src/server/`: Teile des Express-Servers (SEO-Routen, Config, Log), eingehängt in `apps/angular-base/src/server.ts`. Keine Mock-API, die App spricht mit dem echten Backend. Dessen Beschreibung liegt unter `<apiBaseUrl>/docs/openapi.json`
-- Features importieren sich nie gegenseitig, einzige Ausnahme ist `@features/auth/public-api`. Innerhalb eines Features relative Imports, sonst die Aliase `@core/*`, `@shared/*`, `@api/*`, `@features/*`
+- Features importieren sich nie gegenseitig, einzige Ausnahme ist `@features/auth/public-api` (`portfolio-web` zusätzlich `@features/media/public-api` für das Bildfeld und die Bildbibliothek). Innerhalb eines Features relative Imports, sonst die Aliase `@core/*`, `@shared/*`, `@api/*`, `@features/*`
 - `notes` ist das Referenz-Feature für CRUD. Ein neues Feature folgt demselben Aufbau
 - `legal` enthält Impressum (`/imprint`), Datenschutz (`/privacy`) und Barrierefreiheit (`/accessibility`), alle mit `index: false`. Die Betreiberangaben stehen einmal in `SITE_OWNER` (`apps/angular-base/src/app/site-owner.ts`), Anschrift und Telefon erscheinen erst, wenn sie dort gesetzt sind. Details in `docs/frontend/legal-pages.md`
 - `auth` enthält Anmelden (`/sign-in`), Registrieren (`/sign-up`) und den Zustand „wer ist angemeldet“. `AuthStore` ist app-weit bereitgestellt (`@Service()`), nicht in den Feature-Routen, weil Header und Guards ihn auf jeder Seite brauchen. Die App-Shell und andere Features greifen nur über `apps/angular-base/src/app/features/auth/public-api.ts` zu (`AuthStore`, `authGuard`, `guestGuard`, `adminGuard`, `AccountMenu`, Typ `Me`). Details in `docs/frontend/auth.md`
@@ -197,7 +197,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 ### SEO
 
-- Titel und Meta-Tags schreibt ausschließlich `SeoService` (`packages/shared/core/src/seo/`): `<title>` mit Suffix `| APP_NAME`, Description, Robots, Canonical, `og:*`, `twitter:card`. Kein `Title` oder `Meta` in Features, `shared` oder im Layout. Ein eigener Titel für einen verdeckten Tab läuft über `provideSeo({ awayTitle: '<key>' })` (portfolio-web), nicht über einen eigenen Listener
+- Titel und Meta-Tags schreibt ausschließlich `SeoService` (`packages/shared/core/src/seo/`): `<title>` mit Suffix `| APP_NAME`, Description, Robots, Canonical, `og:*`, `twitter:card`. Kein `Title` oder `Meta` in Features, `shared` oder im Layout. Ein eigener Titel für einen verdeckten Tab läuft über `SeoService.setAwayTitle()` (portfolio-web: `provideAwayTitle()` aus `@features/site-seo/public-api`, die Texte kommen aus `GET /seo`), nicht über einen eigenen Listener
 - Jede Route trägt ihre Angaben über `data: routeSeo({ ... })`: öffentliche Seiten eine `description` (Translation-Key im Scope der Page), Formulare und interne Seiten `index: false`. Kind-Routen übernehmen die Angaben der Eltern
 - Meta-Daten aus geladenen Daten über `injectPageSeo(() => ...)` im Konstruktor der Page, Rich Text dafür mit `toMetaDescription()` kürzen. `NoteDetail` ist die Referenz. Ein Vorschaubild aus geladenen Daten ist ein `PageSeoImage` mit `url`, `width`, `height` und `alt`
 - `siteUrl` und `allowIndexing` stehen in `apps/angular-base/config/app-config.json`. `allowIndexing` ist nur in Produktion `true`, sonst bekommt jede Seite `noindex` und `robots.txt` sperrt alles
@@ -228,7 +228,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 ### Store-Muster
 
-- Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahme ist `AuthStore`, der app-weit lebt
+- Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahmen sind app-weite Stores: `AuthStore`, in `portfolio-web` zusätzlich `MediaStore` (Bildfeld und Bildbibliothek teilen sich die Liste)
 - Jeder asynchrone Vorgang wird als `AsyncState` (`{ loadingState, failure }`, `packages/shared/core/src/state/async-state.ts`) nach außen gegeben, `loadingState` ist `'idle' | 'loading' | 'success' | 'failure'`. Zustände nur über `idle()`, `loading()`, `success()`, `failed()` erzeugen
 - Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard über eine Methode des Stores darauf, dass `isLoading` der Resource `false` wird (`PortfolioStore.loadPortfolio()` in portfolio-web)
 - Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher prüft jedes `computed` zuerst `hasValue()`

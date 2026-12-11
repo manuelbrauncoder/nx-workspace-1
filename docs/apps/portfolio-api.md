@@ -46,6 +46,7 @@ All under `/api/v1`, only `/health` and `/docs` are at the root.
 | `/auth/…`      | `server-auth` | Sign-in; sign-up is closed in production                                                            |
 | `/admin/…`     | `server-auth` | Users for admins                                                                                    |
 | `/portfolio/…` | app           | `GET` the start page content (draft projects for admins only), `PATCH` a section as admin           |
+| `/seo/…`       | app           | `GET` the SEO settings (public), `PUT` them as admin                                                |
 | `/media/…`     | app           | Image uploads for the content, served without a session                                             |
 | `/contact/…`   | app           | `POST` from the contact form, the inbox for admins                                                  |
 | `/legal/…`     | app           | The legal pages as sanitized HTML in both languages                                                 |
@@ -61,4 +62,4 @@ Details: [CMS content](../portfolio/api/cms-content.md).
 - **Mail**: contact messages are always stored and forwarded by SMTP while `mail.enabled` is set. Locally mail is off. To try it, copy `config/development.json` to `config/development.local.json` (ignored by git) and point `CONFIG_PATH` to it
 - **Sign-up**: `auth.signUpEnabled` is `false` in production
 - **Seed**: `node dist/scripts/seed.js` in the container loads the initial content once
-- **Schemas**: those of portfolio, media, contact and legal pages are in `portfolio-contracts`, shared with `portfolio-web`
+- **Schemas**: those of portfolio, SEO, media, contact and legal pages are in `portfolio-contracts`, shared with `portfolio-web`

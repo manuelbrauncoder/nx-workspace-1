@@ -30,7 +30,7 @@ export function registerMediaDocs(registry: OpenAPIRegistry) {
     description:
       `Admin only. Send one file in the \`file\` field. Accepted: JPEG, PNG, WebP, AVIF, GIF, ` +
       `up to ${maxFileSizeMb} MB. The image is stored as WebP, at most ${maxImageWidth}px wide. ` +
-      `Use the returned \`id\` in an image reference of the portfolio content.`,
+      `Use the returned \`id\` in an image reference of the portfolio content or the SEO settings.`,
     request: {
       body: {
         content: {
@@ -71,7 +71,8 @@ export function registerMediaDocs(registry: OpenAPIRegistry) {
     method: 'delete',
     path: '/media/{id}',
     summary: 'Delete an image',
-    description: 'Admin only. Refused with 409 while a portfolio section references the image.',
+    description:
+      'Admin only. Refused with 409 while a portfolio section or the SEO settings reference the image.',
     request: { params: mediaParamsSchema },
     responses: {
       204: { description: 'Image deleted' },

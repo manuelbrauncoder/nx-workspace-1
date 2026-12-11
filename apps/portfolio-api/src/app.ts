@@ -12,6 +12,7 @@ import { mediaRouter } from './features/media/media.routes.js';
 import { notesRouter } from './features/notes/notes.routes.js';
 import { removeNoteImagesOfUser } from './features/notes/notes.user-deletion.js';
 import { portfolioRouter } from './features/portfolio/portfolio.routes.js';
+import { seoRouter } from './features/seo/seo.routes.js';
 import { apiPrefix } from './shared/api.js';
 
 export function createApp() {
@@ -28,6 +29,7 @@ export function createApp() {
       '/media': mediaRouter,
       '/contact': contactRouter,
       '/legal': legalRouter,
+      '/seo': seoRouter,
       '/analytics': analyticsRouter,
     },
     docs: buildDocs,

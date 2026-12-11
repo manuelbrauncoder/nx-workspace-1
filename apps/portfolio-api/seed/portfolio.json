@@ -416,22 +416,5 @@
       "github": "https://github.com/manuelbrauncoder",
       "linkedin": "https://www.linkedin.com/in/manuel-braun-developer/"
     }
-  },
-  "seo": {
-    "title": {
-      "de": "Frontend Developer aus dem Spessart",
-      "en": "Frontend developer from the Spessart"
-    },
-    "description": {
-      "de": "Manuel Braun, Frontend Developer aus Partenstein im Spessart. Angular-Projekte, Skills und Kontakt.",
-      "en": "Manuel Braun, frontend developer from Partenstein in the Spessart. Angular projects, skills and contact."
-    },
-    "ogImage": {
-      "file": "images/og-image.png",
-      "alt": {
-        "de": "Wegweiser-Logo von Manuel Braun",
-        "en": "Signpost logo of Manuel Braun"
-      }
-    }
   }
 }

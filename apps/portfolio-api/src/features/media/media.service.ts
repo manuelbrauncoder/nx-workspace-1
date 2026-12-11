@@ -5,6 +5,7 @@ import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { config } from '../../config/index.js';
 import { apiPrefix } from '../../shared/api.js';
 import { portfolioSections } from '../portfolio/portfolio.table.js';
+import { seo } from '../seo/seo.table.js';
 import { media } from './media.table.js';
 
 const mediaColumns = {
@@ -67,25 +68,33 @@ export async function getMediaFile(id: string) {
 }
 
 /**
- * Image references are the only objects with an `id` in the portfolio content. Queried on the
- * table instead of through the portfolio service, which itself depends on this one.
+ * Where the image is used: a portfolio section or the SEO settings. Image references are the only
+ * objects with an `id` in the stored content. Queried on the tables instead of through the
+ * services, which themselves depend on this one.
  */
-async function isReferenced(id: string) {
-  const [row] = await db
+async function usageOf(id: string) {
+  const [section] = await db
     .select({ key: portfolioSections.key })
     .from(portfolioSections)
     .where(
       sql`jsonb_path_exists(${portfolioSections.content}, '$.**.id ? (@ == $id)', ${JSON.stringify({ id })}::jsonb)`,
     )
     .limit(1);
-  return row?.key;
+  if (section) return `the ${section.key} section`;
+
+  const [settings] = await db
+    .select({ id: seo.id })
+    .from(seo)
+    .where(sql`${seo.ogImage}->>'id' = ${id}`)
+    .limit(1);
+  return settings ? 'the SEO settings' : undefined;
 }
 
-/** Refuses an image the portfolio still shows, so the page never points to a missing file. */
+/** Refuses an image the site still shows, so a page never points to a missing file. */
 export async function deleteMedia(id: string) {
   const row = await findMedia(id);
-  const section = await isReferenced(id);
-  if (section) throw conflict(`The image is used in the ${section} section`);
+  const usage = await usageOf(id);
+  if (usage) throw conflict(`The image is used in ${usage}`);
 
   await db.delete(media).where(eq(media.id, row.id));
   await removeImages([row.filename]);

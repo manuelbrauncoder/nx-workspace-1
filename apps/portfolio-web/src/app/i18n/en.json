@@ -17,7 +17,6 @@
     "loading": "Loading messages"
   },
   "layout": {
-    "awayTitle": "💾 Progress saved",
     "legalNavigation": "Legal",
     "mainNavigation": "Main navigation",
     "navigation": "Navigation",
@@ -79,8 +78,7 @@
       "projects": "Projects",
       "skills": "Skill set",
       "contact": "Contact",
-      "settings": "Site owner",
-      "seo": "Search engines"
+      "settings": "Site owner"
     }
   },
   "admin": {
@@ -90,7 +88,9 @@
       "messages": "Messages",
       "portfolio": "Start page",
       "legal": "Legal pages",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "seo": "SEO",
+      "media": "Images"
     }
   },
   "legalEditor": {
@@ -101,6 +101,38 @@
       "privacy": "Privacy policy",
       "accessibility": "Accessibility statement",
       "cookies": "Cookie policy"
+    }
+  },
+  "media": {
+    "image": {
+      "none": "No image",
+      "upload": "Upload",
+      "uploading": "Uploading image",
+      "choose": "From the library",
+      "remove": "Remove image",
+      "hint": "JPEG, PNG, WebP, AVIF or GIF of at most {{ size }} MB.",
+      "wrongType": "This file is not a supported image.",
+      "tooLarge": "The file is larger than {{ size }} MB.",
+      "uploadFailed": "The image was not uploaded",
+      "alt": "Alternative text",
+      "altDescription": "Describes the image for everyone who cannot see it."
+    },
+    "picker": {
+      "heading": "Image from the library",
+      "description": "Every uploaded image, newest first.",
+      "loading": "Loading images",
+      "loadFailed": "The images could not be loaded",
+      "empty": "No images uploaded yet",
+      "choose": "Choose image {{ number }}, uploaded on {{ date }}"
+    },
+    "validation": {
+      "tooLong": "At most {{ max }} characters.",
+      "imageRequired": "Please upload an image or choose one from the library.",
+      "altRequired": "Please describe the image."
+    },
+    "languages": {
+      "de": "German",
+      "en": "English"
     }
   }
 }

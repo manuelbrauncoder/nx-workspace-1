@@ -12,7 +12,6 @@ import { ContactForm } from '../contact-form/contact-form';
 import { HeroForm } from '../hero-form/hero-form';
 import { ProjectsForm } from '../projects-form/projects-form';
 import { EDITOR_PATH } from '../section-form/section-save';
-import { SeoForm } from '../seo-form/seo-form';
 import { SettingsForm } from '../settings-form/settings-form';
 import { SkillsForm } from '../skills-form/skills-form';
 
@@ -31,7 +30,6 @@ import { SkillsForm } from '../skills-form/skills-form';
     ContactForm,
     HeroForm,
     ProjectsForm,
-    SeoForm,
     SettingsForm,
     SkillsForm,
   ],

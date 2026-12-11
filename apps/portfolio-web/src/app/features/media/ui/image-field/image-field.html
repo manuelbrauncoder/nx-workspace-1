@@ -1,0 +1,93 @@
+<fieldset class="image-field">
+  <legend class="image-field__legend">{{ label() }}</legend>
+  <div class="image-field__body">
+    <div class="image-field__preview">
+      @if (_media(); as media) {
+        <!-- The alt text is right below, the preview itself only shows the file. -->
+        <img
+          class="image-field__image"
+          [src]="media.url"
+          [width]="media.width"
+          [height]="media.height"
+          alt=""
+        />
+      } @else {
+        <span class="image-field__placeholder">
+          <app-ui-icon name="image" />
+          {{ 'media.image.none' | t }}
+        </span>
+      }
+    </div>
+    <div class="image-field__actions">
+      <!-- Opened by the button, which is the one the user sees and reaches by keyboard. -->
+      <input #fileInput [accept]="_accept" (change)="_upload($event)" type="file" hidden />
+      <button
+        #uploadButton
+        [attr.aria-describedby]="_errorMessages().length > 0 ? _errorId : null"
+        [loading]="_uploading()"
+        [loadingLabel]="'media.image.uploading' | t"
+        (click)="fileInput.click()"
+        appUiButton
+        variant="outline"
+        type="button"
+      >
+        <app-ui-icon name="upload" />
+        {{ 'media.image.upload' | t }}
+      </button>
+      <button
+        [attr.aria-describedby]="_errorMessages().length > 0 ? _errorId : null"
+        (click)="_choose()"
+        appUiButton
+        variant="outline"
+        type="button"
+      >
+        <app-ui-icon name="images" />
+        {{ 'media.image.choose' | t }}
+      </button>
+      @if (removable() && _media()) {
+        <button (click)="_remove()" appUiButton variant="ghost" type="button">
+          <app-ui-icon name="trash" />
+          {{ 'media.image.remove' | t }}
+        </button>
+      }
+      <p class="image-field__hint">
+        {{ 'media.image.hint' | t: { size: _maxMegabytes } }}
+      </p>
+    </div>
+  </div>
+
+  @if (_errorMessages().length > 0) {
+    <div class="image-field__errors" [id]="_errorId" role="alert">
+      @for (message of _errorMessages(); track $index) {
+        <p>{{ message }}</p>
+      }
+    </div>
+  }
+  @if (_uploadFailure(); as failure) {
+    <app-failure-alert [failure]="failure" [heading]="'media.image.uploadFailed' | t" />
+  }
+
+  @if (_media()) {
+    <fieldset class="image-field__alt">
+      <legend class="image-field__legend">{{ 'media.image.alt' | t }}</legend>
+      <p class="image-field__alt-description" [id]="_altDescriptionId">
+        {{ 'media.image.altDescription' | t }}
+      </p>
+      <div class="image-field__languages">
+        <!-- Each language points at the description too: screen readers often skip the group's. -->
+        <app-form-text
+          [formField]="field().alt.de"
+          [label]="'media.languages.de' | t"
+          [descriptionIds]="[_altDescriptionId]"
+          contentLang="de"
+        />
+        <app-form-text
+          [formField]="field().alt.en"
+          [label]="'media.languages.en' | t"
+          [descriptionIds]="[_altDescriptionId]"
+          contentLang="en"
+        />
+      </div>
+    </fieldset>
+  }
+</fieldset>

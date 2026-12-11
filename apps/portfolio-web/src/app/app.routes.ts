@@ -30,8 +30,8 @@ export const routes: Routes = [
         loadChildren: () => import('./features/notes/notes.routes').then((m) => m.notesRoutes),
       },
       {
-        // The admin area: users, messages, analytics and the editors of the start page and the legal pages.
-        // Guarded once here.
+        // The admin area: users, messages, analytics, the editors of the start page, the legal pages
+        // and the SEO settings, and the image library. Guarded once here.
         path: 'admin',
         canActivate: [adminGuard],
         children: [
@@ -53,6 +53,15 @@ export const routes: Routes = [
               import('./features/legal-editor/legal-editor.routes').then(
                 (m) => m.legalEditorRoutes,
               ),
+          },
+          {
+            path: 'seo',
+            loadChildren: () =>
+              import('./features/seo-editor/seo-editor.routes').then((m) => m.seoEditorRoutes),
+          },
+          {
+            path: 'media',
+            loadChildren: () => import('./features/media/media.routes').then((m) => m.mediaRoutes),
           },
           {
             path: '',

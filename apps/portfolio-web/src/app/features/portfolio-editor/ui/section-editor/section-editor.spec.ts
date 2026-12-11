@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MediaApi } from '@api/media/media.api';
 import { PortfolioApi } from '@api/portfolio/portfolio.api';
+import { SeoApi } from '@api/seo/seo.api';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
 import { UiDialogService } from '@shared/ui/dialog/dialog.service';
@@ -71,7 +72,6 @@ const EMPTY: Portfolio = {
   skills: undefined,
   contact: undefined,
   settings: undefined,
-  seo: undefined,
 };
 
 describe('SectionEditor', () => {
@@ -105,6 +105,8 @@ describe('SectionEditor', () => {
           },
         },
         { provide: MediaApi, useValue: { getAll: () => of([]), delete: deleteMedia } },
+        // The image field reaches the library through the app-wide `MediaStore`.
+        { provide: SeoApi, useValue: { get: () => of(undefined) } },
         { provide: UiToastService, useValue: toast },
         { provide: UiConfirmDialogService, useValue: { confirm } },
         { provide: UiDialogService, useValue: { open: openDialog } },

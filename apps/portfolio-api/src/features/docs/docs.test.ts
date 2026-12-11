@@ -11,6 +11,7 @@ import {
   sectionKeys,
   sectionSchemas,
 } from '@portfolio/contracts/portfolio';
+import { seoSchema } from '@portfolio/contracts/seo';
 import { adminRouter } from '@server/auth/admin.routes';
 import { authRouter } from '@server/auth/auth.routes';
 import type { Router } from 'express';
@@ -27,6 +28,8 @@ import { mediaRouter } from '../media/media.routes.js';
 import { notesRouter } from '../notes/notes.routes.js';
 import { portfolioRouter } from '../portfolio/portfolio.routes.js';
 import { seedPortfolio } from '../portfolio/portfolio.seed.js';
+import { seoRouter } from '../seo/seo.routes.js';
+import { seedSeo } from '../seo/seo.seed.js';
 import { buildDocs } from './docs.document.js';
 
 /** "POST /notes/{id}/images" for every route registered on the router. */
@@ -68,6 +71,7 @@ describe('docs', () => {
       ...routesOf('/api/v1/media', mediaRouter),
       ...routesOf('/api/v1/contact', contactRouter),
       ...routesOf('/api/v1/legal', legalRouter),
+      ...routesOf('/api/v1/seo', seoRouter),
       ...routesOf('/api/v1/analytics', analyticsRouter),
     ];
 
@@ -130,6 +134,30 @@ describe('docs', () => {
       .expect(204);
     const inbox = await admin.get('/api/v1/contact/messages').expect(200);
     expect(contactMessageSchema.strict().safeParse(inbox.body.messages[0]).error).toBeUndefined();
+  });
+
+  it('documents the SEO settings the API really returns', async () => {
+    // the seed fills every field, so the strict check sees each one
+    await seedSeo('seed');
+
+    const read = await request(app).get('/api/v1/seo').expect(200);
+    expect(seoSchema.strict().safeParse(read.body.seo).error).toBeUndefined();
+    expect(read.body.seo.ogImage).toBeDefined();
+    expect(read.body.seo.awayTitle).toBeDefined();
+
+    const admin = await adminAgent();
+    const { title, description, ogImage, awayTitle, awayTitleDelaySeconds } = read.body.seo;
+    const saved = await admin
+      .put('/api/v1/seo')
+      .send({
+        title,
+        description,
+        ogImage: { id: ogImage.id, alt: ogImage.alt },
+        awayTitle,
+        awayTitleDelaySeconds,
+      })
+      .expect(200);
+    expect(seoSchema.strict().safeParse(saved.body.seo).error).toBeUndefined();
   });
 
   it('documents the analytics summary the API really returns', async () => {

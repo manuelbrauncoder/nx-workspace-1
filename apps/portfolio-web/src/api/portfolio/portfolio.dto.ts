@@ -86,12 +86,6 @@ export interface SettingsDto {
   profiles: { github: string; linkedin: string };
 }
 
-export interface SeoDto {
-  title: Localized<string>;
-  description: Localized<string>;
-  ogImage?: PortfolioImageDto;
-}
-
 export interface PortfolioSectionDtos {
   hero: HeroDto;
   about: AboutDto;
@@ -99,7 +93,6 @@ export interface PortfolioSectionDtos {
   skills: SkillsSectionDto;
   contact: ContactSectionDto;
   settings: SettingsDto;
-  seo: SeoDto;
 }
 
 /** `GET /portfolio` is not wrapped. A section is `null` until it has been created. */
@@ -144,12 +137,6 @@ export interface SettingsWriteDto {
   profiles: { github: string; linkedin: string };
 }
 
-export interface SeoWriteDto {
-  title: Localized<string>;
-  description: Localized<string>;
-  ogImage?: PortfolioImageRefDto | null;
-}
-
 export interface PortfolioSectionWriteDtos {
   hero: HeroWriteDto;
   about: AboutWriteDto;
@@ -157,7 +144,6 @@ export interface PortfolioSectionWriteDtos {
   skills: SkillsSectionDto;
   contact: ContactSectionDto;
   settings: SettingsWriteDto;
-  seo: SeoWriteDto;
 }
 
 /** Creating and changing a section answer with the section, wrapped in its name. */

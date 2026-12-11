@@ -125,4 +125,24 @@ describe('media', () => {
     expect(refused.body.error.message).toContain('projects');
     await request(app).get(`/api/v1/media/${second}`).expect(200);
   });
+
+  it('refuses to delete the preview image of the SEO settings', async () => {
+    const admin = await adminAgent();
+    const id = await uploadedMediaId(admin);
+    const settings = {
+      title: { de: 'Titel', en: 'Title' },
+      description: { de: 'Beschreibung', en: 'Description' },
+      awayTitleDelaySeconds: 3,
+    };
+    await admin
+      .put('/api/v1/seo')
+      .send({ ...settings, ogImage: { id, alt: { de: 'Logo', en: 'Logo' } } })
+      .expect(200);
+
+    const refused = await admin.delete(`/api/v1/media/${id}`).expect(409);
+    expect(refused.body.error.message).toContain('SEO');
+
+    await admin.put('/api/v1/seo').send(settings).expect(200);
+    await admin.delete(`/api/v1/media/${id}`).expect(204);
+  });
 });
