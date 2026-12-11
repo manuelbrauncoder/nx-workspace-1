@@ -4,7 +4,7 @@ import { SeoApi } from '@api/seo/seo.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
 import { Seo, SeoSettings } from '../model/seo';
-import { SeoEditorStore } from './seo-editor.store';
+import { SiteSeoStore } from './site-seo.store';
 
 const STORED: Seo = {
   title: { de: 'Titel', en: 'Title' },
@@ -20,13 +20,13 @@ const SETTINGS: SeoSettings = {
   awayTitleDelaySeconds: 5,
 };
 
-describe('SeoEditorStore', () => {
+describe('SiteSeoStore', () => {
   const api = {
     get: vi.fn<() => Observable<Seo | undefined>>(),
     update: vi.fn<(settings: SeoSettings) => Observable<Seo>>(),
   };
 
-  function setup(stored: Seo | 'none' | 'stored' = 'stored'): SeoEditorStore {
+  function setup(stored: Seo | 'none' | 'stored' = 'stored'): SiteSeoStore {
     api.get
       .mockReset()
       .mockReturnValue(of(stored === 'stored' ? STORED : stored === 'none' ? undefined : stored));
@@ -36,12 +36,28 @@ describe('SeoEditorStore', () => {
         of({ ...settings, updatedAt: new Date('2026-12-02T09:00:00.000Z') }),
       );
     TestBed.configureTestingModule({
-      providers: [SeoEditorStore, { provide: SeoApi, useValue: api }],
+      providers: [{ provide: SeoApi, useValue: api }],
     });
-    return TestBed.inject(SeoEditorStore);
+    const store = TestBed.inject(SiteSeoStore);
+    store.load();
+    return store;
   }
 
   const stable = () => TestBed.inject(ApplicationRef).whenStable();
+
+  it('loads nothing until something asks for the settings', async () => {
+    api.get.mockReset().mockReturnValue(of(STORED));
+    TestBed.configureTestingModule({ providers: [{ provide: SeoApi, useValue: api }] });
+    const store = TestBed.inject(SiteSeoStore);
+    await stable();
+    expect(api.get).not.toHaveBeenCalled();
+
+    store.load();
+    store.load();
+    await stable();
+    expect(api.get).toHaveBeenCalledOnce();
+    expect(store.seo()).toEqual(STORED);
+  });
 
   it('loads the stored settings', async () => {
     const store = setup();

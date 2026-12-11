@@ -8,7 +8,7 @@ Everything under `/admin` is for admins only. One `adminGuard` on the parent rou
 /admin/messages     MessageList      feature admin
 /admin/portfolio/…  editor           feature portfolio-editor, see Portfolio
 /admin/legal/…      editor           feature legal-editor, see below
-/admin/seo          SeoEditor        feature seo-editor, see SEO
+/admin/seo          SeoEditor        feature site-seo, see SEO
 /admin/media        MediaLibrary     feature media, see Media library
 /admin/analytics    AnalyticsOverview feature analytics, see Analytics
 ```
@@ -50,13 +50,13 @@ The lists stay short, and cards read well on a phone without scrolling sideways.
 
 ## SEO
 
-[src/app/features/seo-editor/](../../../apps/portfolio-web/src/app/features/seo-editor)
+[src/app/features/site-seo/](../../../apps/portfolio-web/src/app/features/site-seo)
 
-`/admin/seo` sets how the site appears in search results and in shared links, and the tab title while a visitor is away. `SeoEditorStore` loads the settings once through `GET /seo` and saves them as a whole with `PUT /seo`. The form holds both languages at once. A failed save shows `app-failure-alert` above the save button.
+`/admin/seo` sets how the site appears in search results and in shared links, and the tab title while a visitor is away. `SiteSeoStore` loads the settings once through `GET /seo`. It is app-wide (`@Service()`), because the away title of every page reads the same settings and saves them as a whole with `PUT /seo`. The form holds both languages at once. A failed save shows `app-failure-alert` above the save button.
 
 - **Search results and shared links**: title (up to 200 characters) and description (up to 300) per language, and the preview image (`app-image-field`, optional). Without an image the site's default image is used
 - **Away title**: the text the tab shows while the visitor is on another tab or has minimized the window, up to 60 characters per language. It is optional, but both languages or none. Then the delay: 1 to 60 seconds, 3 by default. The stepper is disabled while the away title is empty
-- A change shows on the next page load: the site loads the settings once per visit, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden)
+- A save shows at once in the tab it was made in, other open tabs get it on their next page load: each tab loads the settings once per visit, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden)
 - The start page takes its title, description and preview image from the same settings, see [Start page](portfolio.md)
 - The image of the settings is protected like an image of the content: removing it from the library is refused with 409 while it is set, see [Media library](#media-library)
 

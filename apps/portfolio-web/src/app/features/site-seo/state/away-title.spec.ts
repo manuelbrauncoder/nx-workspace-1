@@ -8,6 +8,7 @@ import { AppLog } from '@core/log/app-log';
 import { SeoService } from '@core/seo/seo.service';
 import { Observable, of, throwError } from 'rxjs';
 import { AwayTitle } from './away-title';
+import { SiteSeoStore } from './site-seo.store';
 
 const SEO: Seo = {
   title: { de: 'Titel', en: 'Title' },
@@ -19,6 +20,9 @@ const SEO: Seo = {
 
 describe('AwayTitle', () => {
   const get = vi.fn<() => Observable<Seo | undefined>>();
+  const update = vi.fn((settings: Omit<Seo, 'updatedAt'>) =>
+    of({ ...settings, updatedAt: new Date() }),
+  );
   const setAwayTitle = vi.fn();
   const debug = vi.fn();
 
@@ -27,7 +31,7 @@ describe('AwayTitle', () => {
     get.mockReturnValue(response);
     TestBed.configureTestingModule({
       providers: [
-        { provide: SeoApi, useValue: { get } },
+        { provide: SeoApi, useValue: { get, update } },
         { provide: SeoService, useValue: { setAwayTitle } },
         { provide: AppLog, useValue: { debug } },
       ],
@@ -42,6 +46,21 @@ describe('AwayTitle', () => {
     await stable();
 
     expect(setAwayTitle).toHaveBeenLastCalledWith({ title: 'Bis gleich', delayMs: 4000 });
+  });
+
+  it('shows a save in the SEO editor at once', async () => {
+    setup(of(SEO)).start();
+    await stable();
+
+    await TestBed.inject(SiteSeoStore).save({
+      ...SEO,
+      awayTitle: { de: 'Komm zurück', en: 'Come back' },
+      awayTitleDelaySeconds: 2,
+    });
+    await stable();
+
+    expect(get).toHaveBeenCalledOnce();
+    expect(setAwayTitle).toHaveBeenLastCalledWith({ title: 'Komm zurück', delayMs: 2000 });
   });
 
   it('sets no away title when none is stored', async () => {

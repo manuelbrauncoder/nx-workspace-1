@@ -38,7 +38,7 @@ SeoService.setAwayTitle(undefined); // back to the page titles
 - A change of the text while the tab is hidden shows at once. `undefined` brings the page title back at once. A text that arrives while the tab is already hidden (the settings load after the visitor switched away) starts the timer then
 - `og:title` always carries the page title. The listener is removed when the app is destroyed
 
-`provideSeo()` takes no options. The app sets the away title itself. `portfolio-web` does it in [site-seo](../../apps/portfolio-web/src/app/features/site-seo): `provideAwayTitle()` in `app.config.ts` loads the SEO settings once per visit (`GET /seo`, see [CMS content](../portfolio/api/cms-content.md#seo-settings)) and calls `setAwayTitle()` with the text of the active language and the delay the admin chose. The settings are edited in the [SEO editor](../portfolio/web/admin.md#seo). Only the browser runs it.
+`provideSeo()` takes no options. The app sets the away title itself. `portfolio-web` does it in [site-seo](../../apps/portfolio-web/src/app/features/site-seo): `provideAwayTitle()` in `app.config.ts` waits for the runtime config, loads the SEO settings once per visit through the app-wide `SiteSeoStore` (`GET /seo`, see [CMS content](../portfolio/api/cms-content.md#seo-settings)) and calls `setAwayTitle()`. The SEO editor saves through the same store, so a save shows in that tab at once. It calls `setAwayTitle()` with the text of the active language and the delay the admin chose. The settings are edited in the [SEO editor](../portfolio/web/admin.md#seo). Only the browser runs it.
 
 ## Settings of a route
 
