@@ -1,3 +1,9 @@
+## 3.5.0 (2026-12-11)
+
+### 🚀 Features
+
+- **portfolio-web:** edit SEO and the away title in the admin ([9bca8ec](https://github.com/manuelbrauncoder/nx-workspace-1/commit/9bca8ec))
+
 ## 3.4.1 (2026-12-05)
 
 No changes in this app itself, only in the shared libs it uses.

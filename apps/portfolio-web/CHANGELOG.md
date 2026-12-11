@@ -1,3 +1,14 @@
+## 2.14.0 (2026-12-11)
+
+### 🚀 Features
+
+- **portfolio-web:** edit SEO and the away title in the admin ([9bca8ec](https://github.com/manuelbrauncoder/nx-workspace-1/commit/9bca8ec))
+- **portfolio-web:** show "💾 Progress saved" while the tab is hidden ([#86](https://github.com/manuelbrauncoder/nx-workspace-1/issues/86))
+
+### 🩹 Fixes
+
+- **portfolio-web:** show the saved away title without a reload ([56aaaa7](https://github.com/manuelbrauncoder/nx-workspace-1/commit/56aaaa7))
+
 ## 2.13.2 (2026-12-06)
 
 ### 🩹 Fixes
