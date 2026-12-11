@@ -228,7 +228,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 ### Store-Muster
 
-- Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahmen sind app-weite Stores: `AuthStore`, in `portfolio-web` zusätzlich `MediaStore` (Bildfeld und Bildbibliothek teilen sich die Liste)
+- Reine Signals, keine State-Library. Ein Store pro Feature mit `@Service({ autoProvided: false })`, bereitgestellt in den Feature-Routen. Ausnahmen sind app-weite Stores: `AuthStore`, in `portfolio-web` zusätzlich `MediaStore` (Bildfeld und Bildbibliothek teilen sich die Liste) und `SiteSeoStore` (Abwesenheitstitel jeder Seite und SEO-Editor teilen sich die Einstellungen)
 - Jeder asynchrone Vorgang wird als `AsyncState` (`{ loadingState, failure }`, `packages/shared/core/src/state/async-state.ts`) nach außen gegeben, `loadingState` ist `'idle' | 'loading' | 'success' | 'failure'`. Zustände nur über `idle()`, `loading()`, `success()`, `failed()` erzeugen
 - Muss eine Seite ihre Daten beim Öffnen schon haben (z. B. für `#fragment`-Links), wartet ein Route-Guard über eine Methode des Stores darauf, dass `isLoading` der Resource `false` wird (`PortfolioStore.loadPortfolio()` in portfolio-web)
 - Lesen über `rxResource`, der Zustand dazu über `asyncState(resource)`. Daten als readonly Signals und `computed`. `value()` einer fehlgeschlagenen Resource wirft, daher prüft jedes `computed` zuerst `hasValue()`

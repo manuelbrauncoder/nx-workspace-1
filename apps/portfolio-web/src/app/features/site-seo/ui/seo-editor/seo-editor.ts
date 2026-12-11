@@ -33,7 +33,7 @@ import { UiButton } from '@shared/ui/button/button';
 import { UiText } from '@shared/ui/text/text';
 import { UiToastService } from '@shared/ui/toast/toast.service';
 import { Seo, SEO_LIMITS, SeoSettings } from '../../model/seo';
-import { SeoEditorStore } from '../../state/seo-editor.store';
+import { SiteSeoStore } from '../../state/site-seo.store';
 
 interface SeoFormModel {
   title: Localized<string>;
@@ -88,7 +88,7 @@ const fromModel = (model: SeoFormModel): SeoSettings => ({
   templateUrl: './seo-editor.html',
 })
 export class SeoEditor {
-  private readonly _store = inject(SeoEditorStore);
+  private readonly _store = inject(SiteSeoStore);
   private readonly _i18n = inject(I18nService);
   private readonly _toast = inject(UiToastService);
 
@@ -125,6 +125,7 @@ export class SeoEditor {
   constructor() {
     // A failure from an earlier visit does not belong here.
     this._store.resetMutations();
+    this._store.load();
   }
 
   /** Both languages required. Messages are functions, so a visible error follows the language. */

@@ -9,7 +9,6 @@ import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { UiToastService } from '@shared/ui/toast/toast.service';
 import { Observable, of, throwError } from 'rxjs';
 import { Seo, SeoSettings } from '../../model/seo';
-import { SeoEditorStore } from '../../state/seo-editor.store';
 import { SeoEditor } from './seo-editor';
 import { seoEditorI18n } from './seo-editor.i18n';
 
@@ -36,7 +35,6 @@ describe('SeoEditor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        SeoEditorStore,
         { provide: SeoApi, useValue: { get, update } },
         // The image field reaches the library through the app-wide `MediaStore`.
         { provide: MediaApi, useValue: { getAll: () => of([]), delete: () => of(undefined) } },

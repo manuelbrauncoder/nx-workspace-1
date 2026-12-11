@@ -1,6 +1,6 @@
 # Portfolio
 
-The start page (`/`) shows content an admin writes in the editor (`/admin/portfolio`) and the SEO settings the admin writes in `/admin/seo`. Both read the same backend resources, the start page through the feature `portfolio`, the editors through `portfolio-editor`, `seo-editor` and `media`. Neither knows the other, they share only the API layer.
+The start page (`/`) shows content an admin writes in the editor (`/admin/portfolio`) and the SEO settings the admin writes in `/admin/seo`. Both read the same backend resources, the start page through the feature `portfolio`, the editors through `portfolio-editor`, `site-seo` and `media`. Neither knows the other, they share only the API layer.
 
 ## The content
 
@@ -85,6 +85,6 @@ On save each image becomes a `{ id, alt }` reference, see [Images](#images). The
 
 - Content of the start page comes from `GET /portfolio`, its SEO texts from `GET /seo`. Nothing of it lives in the code or in the scope files
 - Backend texts are `Localized` and rendered with `| localized`
-- Writes to the portfolio live in `portfolio-editor`, the SEO settings in `seo-editor`, the images in `media`. The start page only reads
+- Writes to the portfolio live in `portfolio-editor`, the SEO settings in `site-seo`, the images in `media`. The start page only reads
 - Drafts are filtered by the API, not by the web app: the start page shows what `GET /portfolio` returns
 - A missing section is left out of the start page, never filled with placeholder text

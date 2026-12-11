@@ -57,7 +57,7 @@ export const routes: Routes = [
           {
             path: 'seo',
             loadChildren: () =>
-              import('./features/seo-editor/seo-editor.routes').then((m) => m.seoEditorRoutes),
+              import('./features/site-seo/site-seo.routes').then((m) => m.siteSeoRoutes),
           },
           {
             path: 'media',

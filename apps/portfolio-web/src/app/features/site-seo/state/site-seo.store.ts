@@ -7,14 +7,19 @@ import { firstValueFrom } from 'rxjs';
 import { SeoSettings } from '../model/seo';
 
 /**
- * State of the SEO editor. Provided in the feature routes, so it lives as long as the feature.
- * Holds the settings in every language, as the form edits both at once.
+ * The SEO settings of the site, in every language. App-wide, like `AuthStore`: the away title of
+ * every page and the SEO editor read the same settings, so a save shows in the tab at once.
+ * Loads only once something asks for it with `load()`.
  */
-@Service({ autoProvided: false })
-export class SeoEditorStore {
+@Service()
+export class SiteSeoStore {
   private readonly _seoApi = inject(SeoApi);
 
-  private readonly _seo = rxResource({ stream: () => this._seoApi.get() });
+  private readonly _requested = signal(false);
+  private readonly _seo = rxResource({
+    params: () => this._requested() || undefined,
+    stream: () => this._seoApi.get(),
+  });
   private readonly _mutationState = signal<AsyncState>(idle());
 
   // `value()` of a failed resource throws, so every read checks `hasValue()` first.
@@ -24,6 +29,11 @@ export class SeoEditorStore {
 
   /** State of the most recent save. */
   readonly mutationState = this._mutationState.asReadonly();
+
+  /** Starts loading the settings; later calls change nothing. */
+  load(): void {
+    this._requested.set(true);
+  }
 
   reload(): void {
     this._seo.reload();

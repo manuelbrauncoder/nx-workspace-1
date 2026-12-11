@@ -28,7 +28,7 @@ The ports differ from the base apps (4000, 3000), so both products run side by s
 | `/imprint`, `/privacy`, `/accessibility`, `/cookies` | `legal`             | Legal pages as HTML from the API, with links within the site         |
 | `/admin`, `/admin/users`, `/admin/messages`          | `admin`             | Hub, users and the inbox of the contact form, behind the admin guard |
 | `/admin/portfolio/…`                                 | `portfolio-editor`  | One form per section of the start page                               |
-| `/admin/seo`                                         | `seo-editor`        | Title, description, preview image and away title of the site         |
+| `/admin/seo`                                         | `site-seo`          | Title, description, preview image and away title of the site         |
 | `/admin/media`                                       | `media`             | The image library: upload, see where an image is used, delete        |
 | `/admin/legal/…`                                     | `legal-editor`      | The legal pages in both languages                                    |
 | `/admin/analytics`                                   | `analytics`         | Page views without cookies, the tracker runs on every public page    |
