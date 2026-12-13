@@ -25,7 +25,24 @@ export function registerPortfolioDocs(registry: OpenAPIRegistry) {
       'the text of a draft is hidden: its images under `/media/{id}` stay public by URL.',
     request: { query: pageQuerySchema },
     responses: {
-      200: jsonResponse('The page', z.union([pageSchema, localizedPageSchema])),
+      200: {
+        ...jsonResponse('The page', z.union([pageSchema, localizedPageSchema])),
+        // diagnostics, only while the API has a Redis cache (REDIS_URL)
+        headers: z.object({
+          'X-Cache': z
+            .enum(['HIT', 'MISS', 'BYPASS'])
+            .optional()
+            .meta({
+              description:
+                'Where the page came from: the Redis cache, the database (then stored), or the ' +
+                'database for an admin, whose page with drafts is never cached',
+            }),
+          'Server-Timing': z.string().optional().meta({
+            description:
+              'Time the API spent loading the page, e.g. `page;dur=0.6;desc="cache hit"`',
+          }),
+        }),
+      },
       ...errorResponses(400),
     },
   });

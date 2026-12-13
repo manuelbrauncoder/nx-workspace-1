@@ -48,5 +48,8 @@
     "timeZone": "Europe/Berlin",
     "maxRowsPerDay": 20,
     "retentionDays": 400
+  },
+  "cache": {
+    "ttlSeconds": 3600
   }
 }

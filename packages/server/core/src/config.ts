@@ -6,6 +6,23 @@ const envSchema = z.object({
   CONFIG_PATH: z.string().min(1),
   DATABASE_URL: z.string().min(1),
   SESSION_SECRET: z.string().min(32),
+  // optional: without it the cache is off and every read goes to the database (see cache.ts).
+  // An empty value counts as unset. Never logged, the URL carries the password.
+  REDIS_URL: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .pipe(
+      z
+        .string()
+        .regex(/^rediss?:\/\//, 'Must start with redis:// or rediss://')
+        // the error of the Redis client would print the URL with the password
+        .refine(
+          (url) => URL.canParse(url),
+          'Must be a valid URL, percent-encode special characters of the password',
+        )
+        .optional(),
+    ),
 });
 
 /**
@@ -46,6 +63,8 @@ const baseFileSchema = z.object({
       maxImageWidth: z.number().int().positive(),
     })
     .default({ dir: './uploads', maxFileSizeMb: 10, maxImageWidth: 2000 }),
+  // Redis cache, see cache.ts. The lifetime is a safety net: writes delete what they change.
+  cache: z.object({ ttlSeconds: z.number().int().positive() }).default({ ttlSeconds: 3600 }),
 });
 
 function fail(message: string): never {
@@ -89,6 +108,7 @@ export const config = Object.freeze({
   nodeEnv: env.NODE_ENV,
   databaseUrl: env.DATABASE_URL,
   sessionSecret: env.SESSION_SECRET,
+  redisUrl: env.REDIS_URL,
 });
 
 export type Config = typeof config;

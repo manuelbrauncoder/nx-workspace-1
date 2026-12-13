@@ -1,5 +1,6 @@
-# Local Postgres for every API app of the workspace, one database per app. The databases are
-# created from tools/postgres/init-databases.sql on the first start.
+# Local Postgres and Redis for every API app of the workspace. Postgres has one database per app,
+# created from tools/postgres/init-databases.sql on the first start. Redis is the cache (see
+# docs/backend/caching.md), each app uses its own database number, the tests their own as well.
 # Start with: docker compose up -d
 services:
   postgres:
@@ -16,6 +17,20 @@ services:
       - ./tools/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Without password and persistence, like the cache on the server keeps nothing on disk either.
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    # only this machine: the cache has no password
+    ports:
+      - '127.0.0.1:6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 10

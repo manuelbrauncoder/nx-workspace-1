@@ -28,6 +28,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       SESSION_SECRET: ${SESSION_SECRET}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
+      # optional: Redis cache for the start page, without it every request reads Postgres
+      # REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
     labels:
       - traefik.enable=true
       - traefik.docker.network=web

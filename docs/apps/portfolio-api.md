@@ -62,4 +62,5 @@ Details: [CMS content](../portfolio/api/cms-content.md).
 - **Mail**: contact messages are always stored and forwarded by SMTP while `mail.enabled` is set. Locally mail is off. To try it, copy `config/development.json` to `config/development.local.json` (ignored by git) and point `CONFIG_PATH` to it
 - **Sign-up**: `auth.signUpEnabled` is `false` in production
 - **Seed**: `node dist/scripts/seed.js` in the container loads the initial content once
+- **Cache**: `GET /portfolio` is cached in Redis per language while `REDIS_URL` is set (database `1`), a save of a section moves it to a new version, admins bypass it. See [Caching](../backend/caching.md)
 - **Schemas**: those of portfolio, SEO, media, contact and legal pages are in `portfolio-contracts`, shared with `portfolio-web`

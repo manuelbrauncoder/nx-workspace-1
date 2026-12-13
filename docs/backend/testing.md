@@ -4,13 +4,14 @@ Tests are written with vitest and supertest. They send real HTTP requests to the
 
 ## Running
 
-Postgres must be running (`docker compose up -d`). Then `pnpm test:unit:shared` for `server-core` and `server-auth`, and `pnpm test:unit:<product>` for an API with its web app (`pnpm test:unit:vyte`). One file, a test name, watch mode, coverage and why `pnpm` must never run in an app folder: [Running tests](../testing.md).
+Postgres and Redis must be running (`docker compose up -d`). Then `pnpm test:unit:shared` for `server-core` and `server-auth`, and `pnpm test:unit:<product>` for an API with its web app (`pnpm test:unit:vyte`). One file, a test name, watch mode, coverage and why `pnpm` must never run in an app folder: [Running tests](../testing.md).
 
 The tests of auth, admin and account links live in `server-auth`, those of the features and the docs in each app. The unit tests of `server-core` (rich text, config, logger, error handler, rate limit) need no database. Its `vitest.config.ts` sets the environment variables and points `CONFIG_PATH` at `src/testing/test-config.json`, because `config.ts` reads both on import.
 
 ## How the test environment is set up
 
 - **Separate database:** tests use `express_api_base_test` (`server-auth` uses `server_auth_test`) in the same Postgres container, never your development data. Each project has its own, because Nx runs the tests of several projects at the same time. It is created automatically on the first run and migrated before every run ([`packages/server/core/src/testing/global-setup.ts`](../../packages/server/core/src/testing/global-setup.ts)). To use another database, set `TEST_DATABASE_URL` (`TEST_DATABASE_URL_SERVER_AUTH` for the lib). `server-auth` migrates with its own migrations in `packages/server/auth/drizzle/`, which contain only the auth tables.
+- **Separate cache:** tests that use the Redis cache get their own database number (`server-core` 15, portfolio-api 2, `TEST_REDIS_URL` to change it), which `src/test/setup.ts` empties before each test. See [Caching](caching.md#tests)
 - **Separate config:** [`apps/express-api-base/config/test.json`](../../apps/express-api-base/config/test.json) uses small limits (1 MB per file, 3 images per note, 200 px width) so limits can be tested with tiny files, and stores uploads in `uploads/test`.
 - **Clean state per test:** before each test all users, notes, images, sessions and account links are deleted and the test uploads folder is emptied ([`apps/express-api-base/src/test/setup.ts`](../../apps/express-api-base/src/test/setup.ts)). Tests therefore do not depend on each other.
 - **No parallel files:** test files run one after another because they share the database.

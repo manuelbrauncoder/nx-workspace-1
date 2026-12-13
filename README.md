@@ -12,7 +12,8 @@ Everything needed to run it locally is on this page. Architecture, apps, libs an
 - **Accessible by default**: WCAG 2.2 AA is a requirement, 44 px touch targets, and 67 component specs run axe through `toBeAccessible()`
 - **UI library behind wrappers**: Spartan, Tailwind components and Tiptap are only imported in the lib `ui`. Apps use the `app-ui-*` and `app-form-*` wrappers, so a change of the UI library stays inside one lib
 - **Secure APIs**: HTTP-only session cookies, an Origin check against CSRF, rate limits, every query filtered by owner (a foreign resource is a 404), rich text sanitized against one shared allow list, uploaded images re-encoded with a pixel limit
-- **Delivery**: CI runs format, lint, typecheck, tests against a real Postgres and build for the affected projects. Each app has its own release tag, changelog and Docker image (non-root), versions come from Conventional Commits through `nx release`. Actions are pinned to commit SHAs, Dependabot keeps them current
+- **Performance**: the portfolio start page is cached in Redis (cache-aside, deleted on save, fail-open, `X-Cache` and `Server-Timing` headers), responses are compressed by Traefik. See [Caching](docs/backend/caching.md)
+- **Delivery**: CI runs format, lint, typecheck, tests against a real Postgres and Redis and build for the affected projects. Each app has its own release tag, changelog and Docker image (non-root), versions come from Conventional Commits through `nx release`. Actions are pinned to commit SHAs, Dependabot keeps them current
 - **Working with AI agents**: [CLAUDE.md](CLAUDE.md) is the rule set the agents work from, `.claude/agents/` holds reviewers for accessibility, security and the API conventions. The [docs](docs/README.md) explain the reasoning behind every rule
 
 ## What is in here
@@ -39,7 +40,7 @@ The libs live in `packages/`: `core`, `ui`, `styles` and `helm-vega` for Angular
   corepack enable
   ```
 
-- **Docker** for the local Postgres
+- **Docker** for the local Postgres and Redis
 
 ## One-time setup
 
@@ -49,7 +50,7 @@ The libs live in `packages/`: `core`, `ui`, `styles` and `helm-vega` for Angular
    pnpm install
    ```
 
-2. Start Postgres. The first start creates the databases `express_api_base`, `portfolio_api`, `dartomat_api` and `vyte_api` from [tools/postgres/init-databases.sql](tools/postgres/init-databases.sql):
+2. Start Postgres and Redis (the cache of portfolio-api, optional). The first start creates the databases `express_api_base`, `portfolio_api`, `dartomat_api` and `vyte_api` from [tools/postgres/init-databases.sql](tools/postgres/init-databases.sql):
 
    ```bash
    docker compose up -d

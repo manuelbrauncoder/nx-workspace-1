@@ -74,6 +74,7 @@ How the API apps are built. The examples come from `express-api-base`.
 | [Database](backend/database.md)                 | Drizzle tables, migrations, the auth tables of `server-auth`               |
 | [Notes and images](backend/notes-and-images.md) | Notes, rich text sanitizing, image uploads                                 |
 | [Testing](backend/testing.md)                   | Test databases, helpers, what is covered                                   |
+| [Caching](backend/caching.md)                   | Optional Redis cache, invalidation, fail-open, `X-Cache`                   |
 
 ## Portfolio
 

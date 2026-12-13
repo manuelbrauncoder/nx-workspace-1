@@ -32,8 +32,9 @@ jobs:
     timeout-minutes: 20
     if: github.event_name != 'push'
 
-    # Same credentials as docker-compose.yml, which the Vitest configs of the API projects expect
-    # by default. Each of them creates and migrates its own test database.
+    # Same credentials and ports as docker-compose.yml, which the Vitest configs of the API projects
+    # expect by default. Each of them creates and migrates its own test database and uses its own
+    # Redis database number.
     services:
       postgres:
         image: postgres:18
@@ -45,6 +46,15 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
