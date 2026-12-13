@@ -10,6 +10,7 @@ import { logger, serializeRequest } from './logger';
 import { errorHandler } from './middleware/error-handler';
 import { originCheck } from './middleware/origin-check';
 import type { OpenApiDocument } from './openapi';
+import { runShutdownHooks } from './shutdown';
 
 export interface ServerOptions {
   /** Runs after the security middleware and before the routes, e.g. the session middleware. */
@@ -90,7 +91,10 @@ function docsRouter(document: OpenApiDocument): Router {
   return router;
 }
 
-/** Listens on the configured port and closes the server and the database pool on shutdown. */
+/**
+ * Listens on the configured port. On shutdown it closes the server, the database pool and what
+ * registered with `onShutdown()`, such as the cache.
+ */
 export function startServer(app: Express): void {
   const server = app.listen(config.port, () => {
     logger.info(`API listening on http://localhost:${config.port}`);
@@ -99,7 +103,7 @@ export function startServer(app: Express): void {
   function shutdown(signal: string) {
     logger.info(`${signal} received, shutting down`);
     server.close(() => {
-      void pool.end().then(() => process.exit(0));
+      void Promise.all([pool.end(), runShutdownHooks()]).then(() => process.exit(0));
     });
   }
 

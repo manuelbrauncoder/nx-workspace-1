@@ -88,6 +88,44 @@ describe('config', () => {
     expect(config.uploads).toEqual({ dir: './uploads', maxFileSizeMb: 10, maxImageWidth: 2000 });
   });
 
+  it('leaves the cache off without REDIS_URL, also when it is empty', async () => {
+    const { config } = await loadConfig(file, { REDIS_URL: '' });
+
+    expect(config.redisUrl).toBeUndefined();
+    expect(config.cache).toEqual({ ttlSeconds: 3600 });
+  });
+
+  it('reads REDIS_URL and the lifetime of the cache', async () => {
+    const { config } = await loadConfig(
+      { ...file, cache: { ttlSeconds: 60 } },
+      { REDIS_URL: 'redis://:secret@redis:6379/1' },
+    );
+
+    expect(config.redisUrl).toBe('redis://:secret@redis:6379/1');
+    expect(config.cache).toEqual({ ttlSeconds: 60 });
+  });
+
+  it('ends the process for a REDIS_URL that cannot be parsed, without printing it', async () => {
+    // a password with an unencoded slash, as `openssl rand -base64` makes them
+    await expect(loadConfig(file, { REDIS_URL: 'redis://:sec/ret@redis:6379/1' })).rejects.toThrow(
+      'process.exit(1)',
+    );
+
+    const message = String(consoleError.mock.calls[0]?.[0]);
+    expect(message).toContain('percent-encode');
+    expect(message).not.toContain('sec/ret');
+  });
+
+  it('ends the process for a REDIS_URL that is no Redis URL, without printing it', async () => {
+    await expect(loadConfig(file, { REDIS_URL: 'http://:secret@redis:6379/1' })).rejects.toThrow(
+      'process.exit(1)',
+    );
+
+    const message = String(consoleError.mock.calls[0]?.[0]);
+    expect(message).toContain('REDIS_URL');
+    expect(message).not.toContain('secret');
+  });
+
   it('ends the process with the path and the field of an invalid value', async () => {
     await expect(loadConfig({ ...file, port: 'eighty' })).rejects.toThrow('process.exit(1)');
 
