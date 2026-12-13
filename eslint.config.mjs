@@ -81,6 +81,12 @@ export default defineConfig([
               sourceTag: 'type:server',
               onlyDependOnLibsWithTags: ['type:server', 'type:contract'],
             },
+            // End-to-end tests drive the apps from outside, through the browser and the HTTP API.
+            // From the code they only take the types of the wire format.
+            {
+              sourceTag: 'type:e2e',
+              onlyDependOnLibsWithTags: ['type:contract'],
+            },
             // Products. Shared libs know no product, products do not know each other.
             {
               sourceTag: 'scope:shared',

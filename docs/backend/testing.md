@@ -4,7 +4,7 @@ Tests are written with vitest and supertest. They send real HTTP requests to the
 
 ## Running
 
-Postgres must be running (`docker compose up -d`). Then `pnpm test:shared` for `server-core` and `server-auth`, and `pnpm test:<product>` for an API with its web app (`pnpm test:vyte`). One file, a test name, watch mode, coverage and why `pnpm` must never run in an app folder: [Running tests](../testing.md).
+Postgres must be running (`docker compose up -d`). Then `pnpm test:unit:shared` for `server-core` and `server-auth`, and `pnpm test:unit:<product>` for an API with its web app (`pnpm test:unit:vyte`). One file, a test name, watch mode, coverage and why `pnpm` must never run in an app folder: [Running tests](../testing.md).
 
 The tests of auth, admin and account links live in `server-auth`, those of the features and the docs in each app. The unit tests of `server-core` (rich text, config, logger, error handler, rate limit) need no database. Its `vitest.config.ts` sets the environment variables and points `CONFIG_PATH` at `src/testing/test-config.json`, because `config.ts` reads both on import.
 

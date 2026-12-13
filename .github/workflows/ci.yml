@@ -10,8 +10,8 @@ on:
     # format and that apps/<app>/Dockerfile exists.
     tags: ['nx1-*-v*']
   pull_request:
-  # Checks every project and smoke-tests every image, e.g. on main before a release with updated
-  # dependencies.
+  # Checks every project, smoke-tests every image and runs the critical flows of every product,
+  # e.g. on main before a release with updated dependencies. All flows: e2e.yml.
   workflow_dispatch:
 
 # A newer commit on the same pull request replaces the running check. A release is never
@@ -98,15 +98,17 @@ jobs:
             pnpm nx run-many -t lint typecheck test build --parallel=4
           fi
 
-  # The apps whose image the change can break: the affected apps with a Dockerfile, in a manual
-  # run all of them. A job of its own, so the image builds run next to the checks, not after them.
-  image-apps:
-    name: Apps with an image
+  # What a change can break beyond the checks: the affected apps with a Dockerfile (their image)
+  # and the affected e2e projects (their critical flows), in a manual run all of them. A job of
+  # its own, so the image builds and e2e tests run next to the checks, not after them.
+  affected:
+    name: Affected apps
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.event_name != 'push'
     outputs:
-      apps: ${{ steps.apps.outputs.apps }}
+      images: ${{ steps.images.outputs.apps }}
+      e2e: ${{ steps.e2e.outputs.projects }}
 
     steps:
       - name: Checkout
@@ -135,8 +137,8 @@ jobs:
       # A changed runtime package counts as well: Nx marks the projects that use a package as
       # affected when the lockfile changes it. The smoke test itself, this workflow and
       # .dockerignore belong to no project, a change to them tests every image.
-      - name: List the apps
-        id: apps
+      - name: List the apps with an image
+        id: images
         run: |
           changed_for_all="$(git diff --name-only "$NX_BASE" "$NX_HEAD" -- \
             tools/scripts/smoke-test-image.sh .github/workflows/ci.yml .dockerignore 2>/dev/null || true)"
@@ -153,17 +155,34 @@ jobs:
           echo "Apps with an image: $apps"
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
 
+      # An e2e project depends on its web app and API (implicitDependencies), so it is affected
+      # when they or their libs change. The e2e workflows and the database script belong to no
+      # project, a change to them runs every product.
+      - name: List the e2e projects
+        id: e2e
+        run: |
+          changed_for_all="$(git diff --name-only "$NX_BASE" "$NX_HEAD" -- \
+            .github/workflows/e2e.yml .github/workflows/ci.yml tools/scripts/create-database.mjs 2>/dev/null || true)"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -z "$changed_for_all" ]; then
+            projects="$(pnpm nx show projects --affected --projects 'tag:type:e2e' --json)"
+          else
+            projects="$(pnpm nx show projects --projects 'tag:type:e2e' --json)"
+          fi
+          projects="$(node -e 'process.stdout.write(JSON.stringify(JSON.parse(process.argv[1]).sort()))' "$projects")"
+          echo "E2E projects: $projects"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+
   image-smoke:
     name: Image smoke test (${{ matrix.app }})
-    needs: image-apps
-    if: needs.image-apps.outputs.apps != '[]'
+    needs: affected
+    if: needs.affected.outputs.images != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       # One broken image does not hide the result of the others.
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.image-apps.outputs.apps) }}
+        app: ${{ fromJSON(needs.affected.outputs.images) }}
 
     steps:
       - name: Checkout
@@ -196,7 +215,7 @@ jobs:
   # pull request affects. Passes when every image passed or no app was affected.
   image-smoke-result:
     name: Image smoke tests
-    needs: [image-apps, image-smoke]
+    needs: [affected, image-smoke]
     if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -204,11 +223,11 @@ jobs:
     steps:
       - name: Result
         env:
-          APPS_RESULT: ${{ needs.image-apps.result }}
+          AFFECTED_RESULT: ${{ needs.affected.result }}
           SMOKE_RESULT: ${{ needs.image-smoke.result }}
         run: |
-          if [ "$APPS_RESULT" != "success" ]; then
-            echo "::error::Listing the apps with an image ended with: $APPS_RESULT"
+          if [ "$AFFECTED_RESULT" != "success" ]; then
+            echo "::error::Listing the affected apps ended with: $AFFECTED_RESULT"
             exit 1
           fi
           if [ "$SMOKE_RESULT" != "success" ] && [ "$SMOKE_RESULT" != "skipped" ]; then
@@ -216,6 +235,46 @@ jobs:
             exit 1
           fi
           echo "Image smoke tests: $SMOKE_RESULT"
+
+  # The flows tagged @critical of each affected product, in e2e.yml (also started by hand there
+  # for all flows).
+  e2e:
+    name: E2E critical (${{ matrix.project }})
+    needs: affected
+    if: needs.affected.outputs.e2e != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.affected.outputs.e2e) }}
+    uses: ./.github/workflows/e2e.yml
+    with:
+      project: ${{ matrix.project }}
+      suite: critical
+
+  # The check the ruleset requires, like "Image smoke tests". Passes when every product passed or
+  # none was affected.
+  e2e-result:
+    name: E2E critical
+    needs: [affected, e2e]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Result
+        env:
+          AFFECTED_RESULT: ${{ needs.affected.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          if [ "$AFFECTED_RESULT" != "success" ]; then
+            echo "::error::Listing the affected apps ended with: $AFFECTED_RESULT"
+            exit 1
+          fi
+          if [ "$E2E_RESULT" != "success" ] && [ "$E2E_RESULT" != "skipped" ]; then
+            echo "::error::An e2e run ended with: $E2E_RESULT"
+            exit 1
+          fi
+          echo "E2E critical: $E2E_RESULT"
 
   # One job for every app, the release tag says which: nx1-portfolio-api-v1.2.0 becomes the image
   # ghcr.io/<owner>/nx1-portfolio-api with the tags v1.2.0, latest and sha-<short commit>.

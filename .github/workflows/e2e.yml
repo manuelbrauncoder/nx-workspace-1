@@ -1,0 +1,126 @@
+name: E2E
+
+# The end-to-end tests of the products (apps/*-e2e, Playwright), see docs/testing.md#end-to-end-tests.
+# ci.yml calls this for the affected products of a pull request, with only the tests tagged
+# @critical. By hand: "Run workflow" in the Actions tab, or
+#   gh workflow run e2e.yml --ref <branch> -f project=vyte-e2e -f suite=all
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: An e2e project such as vyte-e2e, or all
+        required: true
+        type: string
+      suite:
+        description: all, or critical for the tests tagged @critical
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Which product
+        type: choice
+        options: [all, vyte-e2e, portfolio-e2e]
+        default: all
+      suite:
+        description: All tests, or only those tagged @critical
+        type: choice
+        options: [all, critical]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-latest
+    # About three times a run of every test. The default would be six hours.
+    timeout-minutes: 30
+
+    # Same credentials as docker-compose.yml, which the e2e configs expect. Each product creates
+    # and migrates its own database (<api>_e2e) when its API starts.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The browser belongs to the Playwright version, so a new version downloads a new one.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the browser
+        id: browser-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # The system libraries of the browser are not in the cache, they come with apt every time.
+      - name: Install the browser
+        run: |
+          if [ "$CACHE_HIT" = "true" ]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
+        env:
+          CACHE_HIT: ${{ steps.browser-cache.outputs.cache-hit }}
+
+      # Builds web app and API of each product first (dependsOn of the e2e target).
+      - name: Run the tests
+        env:
+          PROJECT: ${{ inputs.project }}
+          SUITE: ${{ inputs.suite }}
+        run: |
+          if [ "$PROJECT" = "all" ]; then
+            projects="tag:type:e2e"
+          else
+            projects="$PROJECT"
+          fi
+          if [ "$SUITE" = "critical" ]; then
+            pnpm nx run-many -t e2e -p "$projects" --grep=@critical
+          else
+            pnpm nx run-many -t e2e -p "$projects"
+          fi
+
+      # The HTML report with a trace of each failed test: download it and open
+      # dist/.playwright/apps/<project>/playwright-report/index.html, or a trace with
+      # `pnpm exec playwright show-trace <trace.zip>`.
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ inputs.project }}-${{ inputs.suite }}
+          path: dist/.playwright/
+          retention-days: 14

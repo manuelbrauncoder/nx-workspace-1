@@ -80,20 +80,20 @@ Defined in [tsconfig.base.json](../tsconfig.base.json):
 
 ## Commands
 
-| Command                                         | What it does                                               |
-| ----------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm nx serve <app>`                           | Dev server of one app                                      |
-| `pnpm nx run-many -t serve -p <app> <app>`      | Several dev servers in one terminal                        |
-| `pnpm nx build <app>`                           | Production build into `dist/apps/<app>`                    |
-| `pnpm test:<product>`                           | Tests of an API and its web app, e.g. `pnpm test:vyte`     |
-| `pnpm nx test <project>`                        | Tests of one project with Vitest                           |
-| `pnpm nx typecheck <project>`                   | `tsc` over sources and specs (Vitest does not check types) |
-| `pnpm nx lint <project>`                        | ESLint                                                     |
-| `pnpm nx run-many -t lint typecheck test build` | Everything for every project                               |
-| `pnpm nx affected -t lint typecheck test build` | The same, only for the projects a change affects           |
-| `pnpm nx show project <project>`                | The targets of a project                                   |
-| `pnpm nx graph`                                 | The projects and their dependencies in the browser         |
-| `pnpm format:check`, `pnpm format:fix`          | Prettier over the whole repo                               |
+| Command                                         | What it does                                                |
+| ----------------------------------------------- | ----------------------------------------------------------- |
+| `pnpm nx serve <app>`                           | Dev server of one app                                       |
+| `pnpm nx run-many -t serve -p <app> <app>`      | Several dev servers in one terminal                         |
+| `pnpm nx build <app>`                           | Production build into `dist/apps/<app>`                     |
+| `pnpm test:unit:<product>`                      | Tests of an API and its web app, e.g. `pnpm test:unit:vyte` |
+| `pnpm nx test <project>`                        | Tests of one project with Vitest                            |
+| `pnpm nx typecheck <project>`                   | `tsc` over sources and specs (Vitest does not check types)  |
+| `pnpm nx lint <project>`                        | ESLint                                                      |
+| `pnpm nx run-many -t lint typecheck test build` | Everything for every project                                |
+| `pnpm nx affected -t lint typecheck test build` | The same, only for the projects a change affects            |
+| `pnpm nx show project <project>`                | The targets of a project                                    |
+| `pnpm nx graph`                                 | The projects and their dependencies in the browser          |
+| `pnpm format:check`, `pnpm format:fix`          | Prettier over the whole repo                                |
 
 Angular apps also have `build -c watch` (a development build that rebuilds on change) and `server` (the built server with `node --watch`), see [angular-base](apps/angular-base.md#running-it). API apps have `start`, `db:generate`, `db:migrate`, `db:studio`, `portfolio-api` also `db:seed`, see [express-api-base](apps/express-api-base.md#running-it).
 

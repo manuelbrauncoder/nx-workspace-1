@@ -141,20 +141,20 @@ The API reference of each API is at `/docs` (<http://localhost:3000/docs>, <http
 
 ## Common commands
 
-| Command                                         | What it does                                                |
-| ----------------------------------------------- | ----------------------------------------------------------- |
-| `pnpm nx serve <app>`                           | Dev server of one app                                       |
-| `pnpm test:<product>`                           | Tests of an API and its web app, e.g. `pnpm test:portfolio` |
-| `pnpm nx test <project>`                        | Tests of one project with Vitest (APIs need Postgres)       |
-| `pnpm nx lint <project>`                        | ESLint including the module boundaries                      |
-| `pnpm nx typecheck <project>`                   | `tsc` over sources and specs                                |
-| `pnpm nx build <app>`                           | Production build into `dist/apps/<app>`                     |
-| `pnpm nx affected -t lint typecheck test build` | Everything the current change affects                       |
-| `pnpm nx run-many -t lint typecheck test build` | Everything for every project, as the CI does                |
-| `pnpm format:check`, `pnpm format:fix`          | Prettier over the whole repo                                |
-| `pnpm nx run <api>:db:generate`                 | New migration after changing a `*.table.ts`                 |
-| `pnpm nx run <api>:db:studio`                   | Drizzle Studio on the database of the API                   |
-| `pnpm nx graph`                                 | Projects and their dependencies in the browser              |
+| Command                                         | What it does                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| `pnpm nx serve <app>`                           | Dev server of one app                                            |
+| `pnpm test:unit:<product>`                      | Tests of an API and its web app, e.g. `pnpm test:unit:portfolio` |
+| `pnpm nx test <project>`                        | Tests of one project with Vitest (APIs need Postgres)            |
+| `pnpm nx lint <project>`                        | ESLint including the module boundaries                           |
+| `pnpm nx typecheck <project>`                   | `tsc` over sources and specs                                     |
+| `pnpm nx build <app>`                           | Production build into `dist/apps/<app>`                          |
+| `pnpm nx affected -t lint typecheck test build` | Everything the current change affects                            |
+| `pnpm nx run-many -t lint typecheck test build` | Everything for every project, as the CI does                     |
+| `pnpm format:check`, `pnpm format:fix`          | Prettier over the whole repo                                     |
+| `pnpm nx run <api>:db:generate`                 | New migration after changing a `*.table.ts`                      |
+| `pnpm nx run <api>:db:studio`                   | Drizzle Studio on the database of the API                        |
+| `pnpm nx graph`                                 | Projects and their dependencies in the browser                   |
 
 More test commands (one file, watch mode, coverage) in [Running tests](docs/testing.md). Before a push run what the CI runs: `pnpm format:check` and `pnpm nx run-many -t lint typecheck test build`.
 
