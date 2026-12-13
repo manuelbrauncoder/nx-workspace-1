@@ -15,6 +15,7 @@ import {
   AppLanguage,
   DEFAULT_APP_LANGUAGE,
   DEFAULT_LANGUAGE,
+  OFFERED_APP_LANGUAGES,
 } from './languages';
 
 export interface I18nOptions {
@@ -25,6 +26,11 @@ export interface I18nOptions {
    * chosen one. `DEFAULT_LANGUAGE` (German) if left out.
    */
   defaultLanguage?: AppLanguage;
+  /**
+   * Languages a visitor can get from the cookie or the browser, all of `APP_LANGUAGES` if left
+   * out. With one language every visitor gets it. Must contain `defaultLanguage`.
+   */
+  languages?: readonly AppLanguage[];
 }
 
 /** Transloco setup shared by the app and the tests. The files are loaded by `I18nService`. */
@@ -47,12 +53,17 @@ export function provideI18nLibrary(defaultLanguage = DEFAULT_LANGUAGE): Environm
  *
  * @example
  * provideI18n({ shared: [uiI18n, appI18n], defaultLanguage: 'en' })
+ * provideI18n({ shared: [uiI18n, appI18n], languages: ['de'] })
  */
 export function provideI18n(options: I18nOptions): EnvironmentProviders {
   const defaultLanguage = options.defaultLanguage ?? DEFAULT_LANGUAGE;
+  if (options.languages && !options.languages.includes(defaultLanguage)) {
+    throw new Error(`The offered languages must contain the default language "${defaultLanguage}"`);
+  }
   return makeEnvironmentProviders([
     provideI18nLibrary(defaultLanguage),
     { provide: DEFAULT_APP_LANGUAGE, useValue: defaultLanguage },
+    ...(options.languages ? [{ provide: OFFERED_APP_LANGUAGES, useValue: options.languages }] : []),
     { provide: I18N_SHARED_SOURCES, useValue: options.shared },
     provideAppInitializer(() => inject(I18nService).init()),
   ]);

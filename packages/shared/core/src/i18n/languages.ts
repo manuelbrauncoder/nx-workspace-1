@@ -27,6 +27,16 @@ export const DEFAULT_APP_LANGUAGE = new InjectionToken<AppLanguage>('DEFAULT_APP
   factory: () => DEFAULT_LANGUAGE,
 });
 
+/**
+ * Languages a visitor can get: the server picks only these from the cookie and the browser
+ * preference. All of `APP_LANGUAGES` unless the app narrows them through `provideI18n()`, e.g.
+ * while the texts of a language are not ready. `I18nService.setLanguage()` still switches to any.
+ */
+export const OFFERED_APP_LANGUAGES = new InjectionToken<readonly AppLanguage[]>(
+  'OFFERED_APP_LANGUAGES',
+  { factory: () => APP_LANGUAGE_CODES },
+);
+
 /** Cookie that holds the chosen language, so the server renders in it as well. */
 export const LANGUAGE_COOKIE = 'lang';
 

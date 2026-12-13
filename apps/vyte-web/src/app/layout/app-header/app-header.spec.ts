@@ -42,10 +42,10 @@ describe('AppHeader', () => {
     expect(element.querySelector('app-account-menu button[aria-label="Konto"]')).not.toBeNull();
   });
 
-  it('offers the language and the sign-in link to a visitor', async () => {
+  it('offers the sign-in link and no language toggle to a visitor', async () => {
     const element = await render(undefined);
 
-    expect(element.querySelector('app-language-toggle')).not.toBeNull();
+    expect(element.querySelector('app-language-toggle')).toBeNull();
     expect(element.querySelector('app-account-menu a')?.getAttribute('href')).toBe('/sign-in');
   });
 

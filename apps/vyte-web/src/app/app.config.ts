@@ -54,7 +54,8 @@ export const appConfig: ApplicationConfig = {
     ),
     provideAppConfig(),
     provideAuth(),
-    provideI18n({ shared: [uiI18n, appI18n] }),
+    // German only for now: the English texts stay, but no visitor gets them and there is no toggle.
+    provideI18n({ shared: [uiI18n, appI18n], languages: ['de'] }),
     provideSeo(),
     provideDeveloperGreeting(),
   ],
