@@ -1,3 +1,9 @@
+## 0.0.10 (2026-12-13)
+
+### 🚀 Features
+
+- **vyte-web:** offer German only and drop the language toggle ([59e26f7](https://github.com/manuelbrauncoder/nx-workspace-1/commit/59e26f7))
+
 ## 0.0.9 (2026-12-06)
 
 ### 🩹 Fixes
