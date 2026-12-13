@@ -97,7 +97,9 @@ jobs:
         env:
           CACHE_HIT: ${{ steps.browser-cache.outputs.cache-hit }}
 
-      # Builds web app and API of each product first (dependsOn of the e2e target).
+      # Builds web app and API of each product first (dependsOn of the e2e target). `static`
+      # prints the output of every task, so the log lists each test and marks flaky ones; by
+      # default Nx in CI only shows the output of failed tasks.
       - name: Run the tests
         env:
           PROJECT: ${{ inputs.project }}
@@ -109,9 +111,9 @@ jobs:
             projects="$PROJECT"
           fi
           if [ "$SUITE" = "critical" ]; then
-            pnpm nx run-many -t e2e -p "$projects" --grep=@critical
+            pnpm nx run-many -t e2e -p "$projects" --output-style=static --grep=@critical
           else
-            pnpm nx run-many -t e2e -p "$projects"
+            pnpm nx run-many -t e2e -p "$projects" --output-style=static
           fi
 
       # The HTML report with a trace of each failed test: download it and open
