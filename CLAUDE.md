@@ -325,6 +325,7 @@ Ersteinrichtung: `apps/express-api-base/.env.example` nach `.env` kopieren, `SES
 - `packages/server/core/src/testing/global-setup.ts` legt die Datenbank an und migriert. `server-auth` migriert mit eigenen Migrationen in `packages/server/auth/drizzle/`, die nur die Auth-Tabellen enthalten
 - `src/test/setup.ts` der App leert vor jedem Test `users` und `session` (`resetAuthTables()`, kaskadiert auf alles andere) und das Upload-Verzeichnis. Dateien laufen nacheinander
 - `signedUpAgent(email)` und `adminAgent()` aus `src/test/helpers.ts` der App, sie umhüllen `@server/auth/testing/helpers`. Auth und Admin testet die Lib gegen eine Minimal-App
+- Ein neuer Rate-Limiter bekommt einen Test in `src/rate-limits.test.ts` der App: die Datei senkt das Limit in `config`, bevor sie die App per `await import()` lädt (die Test-Configs setzen alle Limits so hoch, dass die übrigen Tests sie nie erreichen)
 
 ### Migrationen
 
