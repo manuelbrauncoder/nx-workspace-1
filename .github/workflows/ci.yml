@@ -133,11 +133,14 @@ jobs:
         uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
 
       # A changed runtime package counts as well: Nx marks the projects that use a package as
-      # affected when the lockfile changes it.
+      # affected when the lockfile changes it. The smoke test itself, this workflow and
+      # .dockerignore belong to no project, a change to them tests every image.
       - name: List the apps
         id: apps
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          changed_for_all="$(git diff --name-only "$NX_BASE" "$NX_HEAD" -- \
+            tools/scripts/smoke-test-image.sh .github/workflows/ci.yml .dockerignore 2>/dev/null || true)"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -z "$changed_for_all" ]; then
             projects="$(pnpm nx show projects --affected --type app --json)"
           else
             projects="$(pnpm nx show projects --type app --json)"
