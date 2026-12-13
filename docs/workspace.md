@@ -85,7 +85,8 @@ Defined in [tsconfig.base.json](../tsconfig.base.json):
 | `pnpm nx serve <app>`                           | Dev server of one app                                      |
 | `pnpm nx run-many -t serve -p <app> <app>`      | Several dev servers in one terminal                        |
 | `pnpm nx build <app>`                           | Production build into `dist/apps/<app>`                    |
-| `pnpm nx test <project>`                        | Unit tests of one project with Vitest                      |
+| `pnpm test:<product>`                           | Tests of an API and its web app, e.g. `pnpm test:vyte`     |
+| `pnpm nx test <project>`                        | Tests of one project with Vitest                           |
 | `pnpm nx typecheck <project>`                   | `tsc` over sources and specs (Vitest does not check types) |
 | `pnpm nx lint <project>`                        | ESLint                                                     |
 | `pnpm nx run-many -t lint typecheck test build` | Everything for every project                               |
@@ -100,7 +101,7 @@ Angular apps also have `build -c watch` (a development build that rebuilds on ch
 
 - **Formatting**: Prettier for TypeScript, HTML, SCSS, JSON and Markdown. Plugins sort imports, template attributes, `package.json` keys and Tailwind classes. Configuration: [.prettierrc](../.prettierrc). `packages/shared/helm-*` is generated code and excluded from Prettier and ESLint
 - **Linting**: the root [eslint.config.mjs](../eslint.config.mjs) holds the rules for every project, [eslint.angular.mjs](../eslint.angular.mjs) adds the Angular rules for the Angular projects, each project's `eslint.config.mjs` its own restrictions
-- **Tests**: specs sit next to the code. Angular projects run them with Vitest and Analog in jsdom, each project's `src/test-setup.ts` calls `setupTestEnvironment()` from `@core/testing/setup-test-environment`. API projects run them against Postgres, see [Testing](backend/testing.md)
+- **Tests**: specs sit next to the code. Angular projects run them with Vitest and Analog in jsdom, each project's `src/test-setup.ts` calls `setupTestEnvironment()` from `@core/testing/setup-test-environment`. API projects run them against Postgres. Commands in [Running tests](testing.md), conventions in [Frontend testing](frontend/testing.md) and [Backend testing](backend/testing.md)
 - **Module type**: the workspace is ESM (`"type": "module"`), apps are bundled
 - **Editor**: the recommended VS Code extensions are listed in [.vscode/extensions.json](../.vscode/extensions.json)
 - **Docs**: when a rule changes in `CLAUDE.md`, the matching page here changes in the same commit
