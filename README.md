@@ -112,15 +112,15 @@ pnpm nx run-many -t serve -p express-api-base angular-base
 ```
 
 ```bash
-pnpm nx run-many -t serve -p portfolio-api portfolio-web
+pnpm start:portfolio   # nx run-many -t serve -p portfolio-api portfolio-web
 ```
 
 ```bash
-pnpm nx run-many -t serve -p dartomat-api dartomat-web
+pnpm start:dartomat    # nx run-many -t serve -p dartomat-api dartomat-web
 ```
 
 ```bash
-pnpm nx run-many -t serve -p vyte-api vyte-web
+pnpm start:vyte        # nx run-many -t serve -p vyte-api vyte-web
 ```
 
 The ports differ, so all products can run at the same time. The APIs restart on change (`tsx watch`), the Angular dev servers reload and render on the server as well.

@@ -32,7 +32,9 @@
       "imprint": "Imprint",
       "privacy": "Privacy",
       "accessibility": "Accessibility",
-      "cookies": "Cookies"
+      "cookies": "Cookies",
+      "poweredBy": "Powered by",
+      "newTab": "(opens in a new tab)"
     },
     "guestFooter": "Made with vyte"
   },
