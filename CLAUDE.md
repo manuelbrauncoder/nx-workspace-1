@@ -207,7 +207,8 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 
 ### CI und Deployment
 
-- Pipeline in `.github/workflows/ci.yml`: Format-Check und `nx affected -t lint typecheck test build` bei Push auf `main` und bei Pull Requests, `nx run-many -p <app>` nur für die App eines Release-Tags, jeweils mit `--parallel=4`. Dieselben Befehle vor dem Push lokal ausführen (`pnpm format:check`, `pnpm nx affected -t lint typecheck test build`)
+- Pipeline in `.github/workflows/ci.yml`: Im Pull Request Format-Check und `nx affected -t lint typecheck test build --parallel=4`, daneben bauen die betroffenen Apps ihr Image und `tools/scripts/smoke-test-image.sh <app>` startet es (API: Migrationen und `/health`, Web: SSR-404). Push auf `main` startet nichts, ein Release-Tag baut nur das Image, testet es mit demselben Skript und pusht es danach. Dieselben Befehle vor dem Push lokal ausführen (`pnpm format:check`, `pnpm nx affected -t lint typecheck test build`)
+- Das Ruleset `protect main` (Quelle `.github/rulesets/main.json`, anwenden per `gh api -X PUT`) verlangt einen PR mit grünen `Quality checks` und `Image smoke tests` auf dem Stand von `main`. Admins dürfen es umgehen, damit `pnpm release:push` den Release-Commit direkt pushen kann. Ein umbenannter Job in `ci.yml` muss dort mit umbenannt werden
 - Actions in `.github/workflows/` immer auf den Commit-SHA mit Versionskommentar pinnen (`uses: owner/action@<sha> # vX.Y.Z`), nie auf einen Tag. Dependabot hält Actions und npm-Abhängigkeiten aktuell (`.github/dependabot.yml`, siehe `docs/deployment.md`)
 - Vitest mit Analog prüft keine Typen, deshalb gibt es pro Projekt das Target `typecheck`, das auch die Specs mit `tsc` prüft
 - Der Job `checks` startet einen Postgres-Service für die Tests der API-Projekte

@@ -33,21 +33,60 @@ New packages on GHCR are private and not linked to the repository. Make them pub
 
 ## The pipeline
 
-The job `checks` runs on a push to `main`, on every pull request and on a release tag. It skips the release commit `chore(release): publish` on `main`: that commit only changes versions and changelogs, and the run of each of its tags checks the released app on the same commit.
+What runs when:
 
-| Step                            | Command                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------ |
-| Install                         | `pnpm install --frozen-lockfile`                                                           |
-| Format check                    | `pnpm format:check`                                                                        |
-| Commit messages (pull requests) | `pnpm exec commitlint --from <base> --to <head>`                                           |
-| Lint, type check, tests, build  | `pnpm nx affected -t lint typecheck test build --parallel=4` (a release tag: only its app) |
+| Event                            | Jobs                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| Pull request                     | `Quality checks` and the image smoke tests of the affected apps, side by side            |
+| Push to `main`                   | nothing, the pull request checked the same state (see [ruleset](#ruleset-for-main))      |
+| Release tag `nx1-<app>-v…`       | `Build and push image`: build, smoke test, push. No lint, typecheck or tests             |
+| Manual run (`workflow_dispatch`) | every project and every image, e.g. on `main` before a release with updated dependencies |
 
-- `nx affected` only runs the projects a change touches, compared with the last successful run on `main` (`nrwl/nx-set-shas`). A release tag runs only the projects of its app with `nx run-many -p <app>`, the commit was already checked on `main`. There is no cache between runs: Nx 24 keeps its cache per machine, restoring `.nx/cache` on a new runner is ignored, a shared cache needs a remote cache such as Nx Cloud
+The job `checks` (`Quality checks`):
+
+| Step                            | Command                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| Install                         | `pnpm install --frozen-lockfile`                                                      |
+| Format check                    | `pnpm format:check`                                                                   |
+| Commit messages (pull requests) | `pnpm exec commitlint --from <base> --to <head>`                                      |
+| Lint, type check, tests, build  | `pnpm nx affected -t lint typecheck test build --parallel=4` (manual run: `run-many`) |
+
+- `nx affected` only runs the projects a change touches, compared with the commit the pull request branched off (`nrwl/nx-set-shas`). There is no cache between runs: Nx 24 keeps its cache per machine, restoring `.nx/cache` on a new runner is ignored, a shared cache needs a remote cache such as Nx Cloud
 - The job starts a Postgres service for the tests of the API projects. Each project creates and migrates its own test database
 - The Node version comes from [.nvmrc](../.nvmrc), the pnpm version from `packageManager` in [package.json](../package.json). A new Node major is changed in `.nvmrc`, in `devEngines` in `package.json` and in the base images of the Dockerfiles
-- A newer commit on the same branch or pull request cancels the running check, a release is never cancelled
+- A newer commit on the same pull request cancels the running check, a release is never cancelled
 
-After the checks, the job `publish` derives the app from the release tag (`nx1-<app>-v<major>.<minor>.<patch>`, the app must have a `Dockerfile`), builds `apps/<app>/Dockerfile` from the workspace root and pushes the image. Each app has its own build cache. The step summary of the run shows the pull command and the notes from `apps/<app>/deploy-notes.md` (port, mounts, variables). The workflow passes expressions such as the repository owner to its scripts through `env:`, not inside the script text. Both jobs stop after 20 minutes, and the checkout leaves no token in `.git/config`.
+The image smoke tests: the job `Apps with an image` lists the affected apps that have a `Dockerfile` (a changed runtime package in the lockfile makes the apps that use it affected). For each of them, `Image smoke test (<app>)` builds the image and runs [tools/scripts/smoke-test-image.sh](../tools/scripts/smoke-test-image.sh), see [Smoke test](#smoke-test-of-an-image). The job `Image smoke tests` sums them up, it is the check the ruleset requires, since the names of the matrix jobs change with every pull request. It passes when no app is affected.
+
+On a release tag, the job `publish` derives the app from the tag (`nx1-<app>-v<major>.<minor>.<patch>`, the app must have a `Dockerfile`), builds `apps/<app>/Dockerfile` from the workspace root, runs the smoke test against the built image and only then pushes it. A failed smoke test pushes nothing, but the tag and the release commit exist already: fix the cause and release the next patch version. Each app has its own build cache. The step summary of the run shows the pull command and the notes from `apps/<app>/deploy-notes.md` (port, mounts, variables). The workflow passes expressions such as the repository owner to its scripts through `env:`, not inside the script text. Every job has a timeout, and the checkout leaves no token in `.git/config`.
+
+### Smoke test of an image
+
+The tests of the source never start an image. The smoke test does, the way a deployment does, and catches what only breaks inside it: a file the Dockerfile does not copy (`drizzle/`, `seed/`), a runtime package missing from `apps/<app>/package.json`, a native module (`argon2`, `sharp`) without a binary for Alpine, a wrong `CMD`, `NODE_ENV=production` paths such as the admin password check.
+
+- **API** (an app with `drizzle.config.ts`): a throwaway Postgres, `config/production.example.json` with a random admin password, `node dist/scripts/migrate.js`, `node dist/scripts/seed.js` if the image has it, then `GET /health` must answer 200 with the version from `apps/<app>/package.json`
+- **Web:** the config built into the image, `/config/app-config.json` and `/robots.txt`, and an unknown path that must come back as a server-rendered 404 page. Pages that load data are left out, no API runs next to the web image
+
+It does not test features, the real config of a server or the proxy. Run it locally before a release with dependency updates, it builds the image first when no image is given:
+
+```bash
+bash tools/scripts/smoke-test-image.sh vyte-api
+bash tools/scripts/smoke-test-image.sh vyte-web nx1-vyte-web:local   # an image built before
+```
+
+### Ruleset for `main`
+
+[.github/rulesets/main.json](../.github/rulesets/main.json) is the ruleset `protect main` of the repository: a pull request is required, the checks `Quality checks` and `Image smoke tests` must pass while the branch is up to date with `main`, deleting and force-pushing `main` are blocked. Repository admins may bypass it, so `pnpm release:push` can push the release commit straight to `main`. GitHub shows a bypass on every such push, a direct push of anything else stays possible for an admin but is not the way to work.
+
+Because the pull request has to be up to date, the merge result is the state the checks saw, which is why a push to `main` runs nothing. When `main` moved on, use _Update branch_ in the pull request and wait for the checks again.
+
+The file is the source, GitHub does not read it. After a change, apply it with the id of the ruleset (`gh api repos/{owner}/{repo}/rulesets` lists it):
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/rulesets/<id> --input .github/rulesets/main.json
+```
+
+The checks are pinned to the GitHub Actions app (`integration_id` 15368), so no other app can report them. A renamed job in `ci.yml` must be renamed here as well, otherwise every pull request waits for a check that never comes.
 
 ### Dependency updates
 

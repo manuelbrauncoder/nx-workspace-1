@@ -88,9 +88,9 @@ git switch main && git pull
    pnpm release:push
    ```
 
-   [tools/scripts/push-release.sh](../tools/scripts/push-release.sh) pushes `main` and then each tag of the release commit in a push of its own. The push to `main` starts a run that skips its checks, only the tags are checked. Do not use `git push --follow-tags`: GitHub starts no workflow for tags when more than three are pushed at once, so no image would be built.
+   [tools/scripts/push-release.sh](../tools/scripts/push-release.sh) pushes `main` and then each tag of the release commit in a push of its own. The push to `main` bypasses the [ruleset](deployment.md#ruleset-for-main) as a repository admin and starts no run. Do not use `git push --follow-tags`: GitHub starts no workflow for tags when more than three are pushed at once, so no image would be built.
 
-   Each new tag starts the pipeline for its app: the checks of that app only (the commit was checked on `main` already), then the publish job in the [pipeline](deployment.md#the-pipeline). The image tag is the version: `nx1-dartomat-web-v1.3.0` becomes `ghcr.io/<owner>/nx1-dartomat-web:v1.3.0`.
+   Each new tag starts the publish job for its app in the [pipeline](deployment.md#the-pipeline): build the image, smoke-test it, push it. Lint, typecheck and tests do not run again, the pull request checked the code. A release with updated dependencies is safer with a [smoke test](deployment.md#smoke-test-of-an-image) beforehand, locally or with a manual run of the workflow on `main`. The image tag is the version: `nx1-dartomat-web-v1.3.0` becomes `ghcr.io/<owner>/nx1-dartomat-web:v1.3.0`.
 
 4. Deploy: raise the image tag in the stack of the app in the `server-setup` repo and deploy it there.
 

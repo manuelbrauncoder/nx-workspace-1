@@ -6,7 +6,7 @@ Review of `.github/workflows/ci.yml`, the `apps/*/Dockerfile` and the release fl
 
 These points need no change and should stay when the pipeline is reworked:
 
-- Every gate the skills ask for runs on each PR and push to `main`: format, lint, typecheck (including specs), unit and API tests against a real Postgres, build. Angular budgets in `project.json` cover bundle size
+- Every gate the skills ask for runs on each PR: format, lint, typecheck (including specs), unit and API tests against a real Postgres, build. Angular budgets in `project.json` cover bundle size
 - `nx affected` with `nrwl/nx-set-shas` keeps a typical run at about 1 minute. A release run takes about 7 minutes (checks 4.5, image 3)
 - `concurrency` cancels outdated runs and never a release
 - Minimal `permissions` at workflow level, `packages: write` only in the publish job
@@ -20,6 +20,8 @@ These points need no change and should stay when the pipeline is reworked:
 ## High priority
 
 ### 1. A red pipeline does not block a merge
+
+**Done:** the repository is public, the ruleset `protect main` ([.github/rulesets/main.json](../.github/rulesets/main.json)) requires a pull request with `Quality checks` and `Image smoke tests` passing on the state of `main`, blocks force pushes and deletion, and lets repository admins bypass it for `pnpm release:push`. Since the pull request must be up to date, a push to `main` no longer runs the pipeline, and a release tag no longer repeats lint, typecheck and tests. See [Deployment](deployment.md#ruleset-for-main).
 
 The repository is private on the GitHub Free plan. Branch protection and rulesets are not available there (the API answers 403), so nothing requires a passing `Quality checks` before a merge, and `main` accepts direct pushes and force pushes. The history shows such a direct merge (`Merge branch 'fix-media-test-timeout'`). CI only reports, it does not enforce.
 
@@ -185,6 +187,8 @@ The tags are built in a shell step, the images carry no OCI labels. Without `org
 
 ### 7. No test of the finished image
 
+**Done:** [tools/scripts/smoke-test-image.sh](../tools/scripts/smoke-test-image.sh) runs in every pull request for the affected apps and in the publish job between build and push. The API test brings its own Postgres container instead of a service, so it runs the same way locally. See [Deployment](deployment.md#smoke-test-of-an-image).
+
 Unit and API tests run against the source, the image itself is never started. A missing file in the `COPY` lines, a wrong `CMD` or a runtime package missing from `apps/*-api*/package.json` only shows up on the server.
 
 **Change:** a smoke test in the publish job between build and push. Start the image with the local config and request a page:
@@ -195,6 +199,8 @@ Unit and API tests run against the source, the image itself is never started. A 
 The Playwright plugin is registered in `nx.json`, but no app has an e2e project. A few Playwright journeys (sign-in, create a note) would be the next step after the smoke test, not before it.
 
 ### 8. Commit messages on `main` are only checked locally
+
+**Obsolete:** with the ruleset of finding 1, every commit reaches `main` through a pull request whose messages commitlint checks. Only the release commit of `nx release` is pushed directly.
 
 `commitlint` runs in CI for pull requests only. A direct push to `main` (possible while finding 1 is open) is only checked by the Husky hook, which `--no-verify` skips. A wrong message then leads to a wrong version in `nx release`.
 

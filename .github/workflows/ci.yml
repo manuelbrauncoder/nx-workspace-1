@@ -1,16 +1,21 @@
 name: CI
 
+# Every change reaches main through a pull request that passed its checks while it was up to date
+# with main (ruleset in .github/rulesets/main.json). A push to main therefore needs no run of its
+# own, and a release tag only builds, smoke-tests and pushes its image: the release commit on top
+# only changes versions and changelogs.
 on:
   push:
-    branches: [main]
     # Release tags nx1-<app>-v<version>, e.g. nx1-portfolio-api-v1.2.0. The publish job checks the
     # format and that apps/<app>/Dockerfile exists.
     tags: ['nx1-*-v*']
   pull_request:
+  # Checks every project and smoke-tests every image, e.g. on main before a release with updated
+  # dependencies.
   workflow_dispatch:
 
-# A newer commit on the same branch or pull request replaces the running check. A release is
-# never cancelled.
+# A newer commit on the same pull request replaces the running check. A release is never
+# cancelled.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
@@ -23,13 +28,9 @@ jobs:
   checks:
     name: Quality checks
     runs-on: ubuntu-latest
-    # About four times a release run. The default would be six hours.
+    # About four times a run. The default would be six hours.
     timeout-minutes: 20
-    # Not for the release commit on main: it only changes versions and changelogs, and the run of
-    # each of its tags checks the released app on the same commit before building the image.
-    if: >-
-      github.event_name != 'push' || github.ref_type == 'tag' ||
-      !startsWith(github.event.head_commit.message, 'chore(release): publish')
+    if: github.event_name != 'push'
 
     # Same credentials as docker-compose.yml, which the Vitest configs of the API projects expect
     # by default. Each of them creates and migrates its own test database.
@@ -52,7 +53,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # `nx affected` compares against the last successful run on main.
+          # `nx affected` compares against the commit the pull request branched off.
           fetch-depth: 0
           # No later step pushes or fetches, so the token does not stay in .git/config.
           persist-credentials: false
@@ -73,6 +74,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Set base and head for nx affected
+        if: github.event_name == 'pull_request'
         uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
       - name: Format check
         run: pnpm format:check
@@ -86,29 +88,142 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
-      # A branch or pull request checks what the change affects. A release tag checks only its
-      # app (nx1-dartomat-web-v1.2.0 → dartomat-web): the commit was checked on main before
-      # `nx release` tagged it, and its libs are built along with it.
+      # A pull request checks what the change affects, a manual run every project.
       # Four tasks at a time, one per core of the runner.
       - name: Lint, typecheck, unit tests, build
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            app="${GITHUB_REF_NAME#nx1-}"
-            app="${app%-v*}"
-            pnpm nx run-many -t lint typecheck test build -p "$app" --parallel=4
-          else
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             pnpm nx affected -t lint typecheck test build --parallel=4
+          else
+            pnpm nx run-many -t lint typecheck test build --parallel=4
           fi
+
+  # The apps whose image the change can break: the affected apps with a Dockerfile, in a manual
+  # run all of them. A job of its own, so the image builds run next to the checks, not after them.
+  image-apps:
+    name: Apps with an image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'push'
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set base and head for nx affected
+        if: github.event_name == 'pull_request'
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
+
+      # A changed runtime package counts as well: Nx marks the projects that use a package as
+      # affected when the lockfile changes it.
+      - name: List the apps
+        id: apps
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            projects="$(pnpm nx show projects --affected --type app --json)"
+          else
+            projects="$(pnpm nx show projects --type app --json)"
+          fi
+          apps="$(node -e '
+            const fs = require("node:fs");
+            const apps = JSON.parse(process.argv[1]).filter((app) => fs.existsSync(`apps/${app}/Dockerfile`));
+            process.stdout.write(JSON.stringify(apps.sort()));
+          ' "$projects")"
+          echo "Apps with an image: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
+  image-smoke:
+    name: Image smoke test (${{ matrix.app }})
+    needs: image-apps
+    if: needs.image-apps.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # One broken image does not hide the result of the others.
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.image-apps.outputs.apps) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Loaded into the local Docker, not pushed. The cache of a pull request is only read by
+      # later runs of the same pull request.
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          load: true
+          push: false
+          tags: nx1-${{ matrix.app }}:smoke
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+      - name: Smoke test
+        env:
+          APP: ${{ matrix.app }}
+        run: bash tools/scripts/smoke-test-image.sh "$APP" "nx1-$APP:smoke"
+
+  # The one check the ruleset can require: the names of the matrix jobs change with the apps a
+  # pull request affects. Passes when every image passed or no app was affected.
+  image-smoke-result:
+    name: Image smoke tests
+    needs: [image-apps, image-smoke]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Result
+        env:
+          APPS_RESULT: ${{ needs.image-apps.result }}
+          SMOKE_RESULT: ${{ needs.image-smoke.result }}
+        run: |
+          if [ "$APPS_RESULT" != "success" ]; then
+            echo "::error::Listing the apps with an image ended with: $APPS_RESULT"
+            exit 1
+          fi
+          if [ "$SMOKE_RESULT" != "success" ] && [ "$SMOKE_RESULT" != "skipped" ]; then
+            echo "::error::An image smoke test ended with: $SMOKE_RESULT"
+            exit 1
+          fi
+          echo "Image smoke tests: $SMOKE_RESULT"
 
   # One job for every app, the release tag says which: nx1-portfolio-api-v1.2.0 becomes the image
   # ghcr.io/<owner>/nx1-portfolio-api with the tags v1.2.0, latest and sha-<short commit>.
   # A new app needs no change here, only apps/<app>/Dockerfile and apps/<app>/deploy-notes.md.
+  # No lint, typecheck or tests: the pull request checked the code (see the top of this file).
+  # The image is built, started and checked before anything is pushed.
   publish:
     name: Build and push image
     runs-on: ubuntu-latest
-    # About six times an image build. The default would be six hours.
+    # About four times an image build. The default would be six hours.
     timeout-minutes: 20
-    needs: checks
     if: github.event_name == 'push' && github.ref_type == 'tag'
 
     permissions:
@@ -149,6 +264,31 @@ jobs:
 
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Loaded into the local Docker for the smoke test. One build cache per app.
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/${{ steps.meta.outputs.app }}/Dockerfile
+          load: true
+          push: false
+          cache-from: type=gha,scope=${{ steps.meta.outputs.app }}
+          cache-to: type=gha,mode=max,scope=${{ steps.meta.outputs.app }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.short_sha }}
+
+      # Also compares the version /health reports of an API with its package.json, which
+      # `nx release` raised together with the tag.
+      - name: Smoke test
+        env:
+          APP: ${{ steps.meta.outputs.app }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: bash tools/scripts/smoke-test-image.sh "$APP" "$IMAGE:$TAG"
+
       - name: Login to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -156,15 +296,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # One build cache per app, the scopes are the same as before the jobs were merged.
-      - name: Build and push Docker image
+      # The same build again: every step comes from the cache of the builder above, so this only
+      # pushes the image that passed the smoke test.
+      - name: Push image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/${{ steps.meta.outputs.app }}/Dockerfile
           push: true
           cache-from: type=gha,scope=${{ steps.meta.outputs.app }}
-          cache-to: type=gha,mode=max,scope=${{ steps.meta.outputs.app }}
           tags: |
             ${{ steps.meta.outputs.image }}:latest
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
