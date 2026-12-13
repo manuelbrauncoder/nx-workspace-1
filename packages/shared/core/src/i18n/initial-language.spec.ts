@@ -5,7 +5,7 @@ import {
   languageFromAcceptLanguage,
   languageFromCookie,
 } from './initial-language';
-import { DEFAULT_APP_LANGUAGE } from './languages';
+import { AppLanguage, DEFAULT_APP_LANGUAGE, OFFERED_APP_LANGUAGES } from './languages';
 
 describe('languageFromCookie', () => {
   it('reads the language cookie among other cookies', () => {
@@ -14,6 +14,11 @@ describe('languageFromCookie', () => {
 
   it('ignores a language the app does not support', () => {
     expect(languageFromCookie('lang=fr')).toBeUndefined();
+  });
+
+  it('ignores a language the app does not offer', () => {
+    expect(languageFromCookie('lang=en', ['de'])).toBeUndefined();
+    expect(languageFromCookie('lang=de', ['de'])).toBe('de');
   });
 
   it('returns nothing without cookies', () => {
@@ -31,6 +36,11 @@ describe('languageFromAcceptLanguage', () => {
     expect(languageFromAcceptLanguage('de-AT')).toBe('de');
   });
 
+  it('skips a language the app does not offer', () => {
+    expect(languageFromAcceptLanguage('en-US,en;q=0.9,de;q=0.8', ['de'])).toBe('de');
+    expect(languageFromAcceptLanguage('en-US', ['de'])).toBeUndefined();
+  });
+
   it('returns nothing when no language is supported', () => {
     expect(languageFromAcceptLanguage('fr,es')).toBeUndefined();
     expect(languageFromAcceptLanguage(null)).toBeUndefined();
@@ -38,11 +48,16 @@ describe('languageFromAcceptLanguage', () => {
 });
 
 describe('injectInitialLanguage on the server', () => {
-  function initialLanguage(headers: Record<string, string>, fallback?: 'de' | 'en') {
+  function initialLanguage(
+    headers: Record<string, string>,
+    fallback?: AppLanguage,
+    offered?: readonly AppLanguage[],
+  ) {
     TestBed.configureTestingModule({
       providers: [
         { provide: REQUEST, useValue: new Request('https://example.com/', { headers }) },
         ...(fallback ? [{ provide: DEFAULT_APP_LANGUAGE, useValue: fallback }] : []),
+        ...(offered ? [{ provide: OFFERED_APP_LANGUAGES, useValue: offered }] : []),
       ],
     });
     return TestBed.runInInjectionContext(() => injectInitialLanguage());
@@ -66,5 +81,11 @@ describe('injectInitialLanguage on the server', () => {
 
   it('prefers the chosen language over the browser language', () => {
     expect(initialLanguage({ cookie: 'lang=en', 'accept-language': 'de' })).toBe('en');
+  });
+
+  it('starts in the only offered language, whatever cookie and browser ask for', () => {
+    expect(initialLanguage({ cookie: 'lang=en', 'accept-language': 'en-US' }, 'de', ['de'])).toBe(
+      'de',
+    );
   });
 });
