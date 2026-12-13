@@ -1,3 +1,9 @@
+## 3.6.0 (2026-12-13)
+
+### 🚀 Features
+
+- **portfolio-api:** cache the start page content in Redis ([24c7dd1](https://github.com/manuelbrauncoder/nx-workspace-1/commit/24c7dd1))
+
 ## 3.5.0 (2026-12-11)
 
 ### 🚀 Features
