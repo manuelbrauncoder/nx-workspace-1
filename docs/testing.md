@@ -62,6 +62,16 @@ Nx keeps the result of a test run. If neither the project nor anything it depend
 
 The job "Quality checks" in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `pnpm nx affected -t lint typecheck test build` for every pull request, with a Postgres service for the API tests. Next to it, the images of the affected apps are built and smoke-tested ([`tools/scripts/smoke-test-image.sh`](../tools/scripts/smoke-test-image.sh)), and the e2e tests tagged `@critical` of the affected products run. A push to `main` runs nothing, a release tag only builds, smoke-tests and pushes its image. Details in [Deployment](deployment.md#the-pipeline).
 
+## Changing a test
+
+A failing test is a finding, not an obstacle. Adjusting it until it passes removes exactly the bug it was written to catch. This holds for unit, API and e2e tests alike.
+
+- **Expected:** the change alters behaviour on purpose: a model, an endpoint, a text, a rule in [`docs/vyte/spec.md`](vyte/spec.md). Update the tests of that behaviour in the same commit and say why in the commit message. Example: a field of a model is renamed, so the spec of its mapper changes with it.
+- **Unexpected:** a test fails that the change was not meant to touch. Leave the test alone until two questions are answered: what does it check, and is the new behaviour intended (a requirement, the spec, an agreement)? If not, fix the code. Example: after a refactoring of the RSVP store, the e2e test no longer sees "Danke, Max Gast!". Look at the store first, not at the test.
+- **Unclear:** if it cannot be decided whether the code or the test is wrong, ask instead of making either fit the other.
+- **Never just to get green:** loosening an assertion, deleting a case, `skip` or `only`, a longer timeout or an extra retry without knowing the cause. A flaky e2e test has a cause (hydration, shared data, timing); find it instead of softening the test.
+- **Say so:** every change to an existing test is named in the pull request or the report of the change, with its reason. New tests need no reason.
+
 ## End-to-end tests
 
 Playwright drives the real apps in Chromium: the built web app (server-side rendering included) and the built API, against a database of their own. One project per product, `apps/vyte-e2e` and `apps/portfolio-e2e`, tagged `type:e2e`.

@@ -76,6 +76,16 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Light/Dark: Tokens in `themes/_light.scss` und `themes/_dark.scss` (`:root.dark`) der App. Neue Tokens in beiden definieren und in `tailwind.css` per `@theme inline` freigeben. Umschalten über `ThemeService` (`packages/shared/core/src/theme/`)
 - In Komponenten-SCSS Helfer via `@use 'styles/abstracts' as *;` (Include-Path `packages/shared`)
 
+## Tests ändern
+
+Ein roter Test ist ein Befund, kein Hindernis. Gilt für Unit-, API- und E2E-Tests, Details in `docs/testing.md#changing-a-test`:
+
+- Ändert eine Änderung das Verhalten absichtlich (Model, Endpunkt, Text, `docs/vyte/spec.md`), wird der betroffene Test im selben Commit angepasst und die Commit-Nachricht nennt den Grund
+- Wird ein Test unerwartet rot, bleibt er unangetastet, bis geklärt ist, was er prüft und ob das neue Verhalten gewollt ist. Ist es nicht gewollt, wird der Code korrigiert, nicht der Test
+- Lässt sich nicht entscheiden, ob Code oder Test falsch ist: nachfragen, nicht eines von beiden passend machen
+- Nie, nur um grün zu werden: Assertions lockern, Fälle löschen, `skip`/`only`, Timeouts erhöhen oder Retries ergänzen, ohne die Ursache zu kennen. Bei flaky E2E-Tests die Ursache suchen (Hydration, Daten, Timing)
+- Jede Änderung an einem bestehenden Test wird in der Rückmeldung an den Nutzer genannt, mit Grund. Neue Tests sind davon nicht betroffen
+
 ## Architektur
 
 Nx-Workspace mit zwei Seiten: Angular-Apps (`apps/angular-base`, Libs in `packages/shared/`) und API-Apps (`apps/express-api-base`, Libs in `packages/server/`, siehe Abschnitt „API-Apps“). Beide teilen das Wire-Format über `packages/contracts`. Das Portfolio (`apps/portfolio-web`, `apps/portfolio-api`, `packages/portfolio/contracts`), Dartomat (`apps/dartomat-web`, `apps/dartomat-api`, `packages/dartomat/contracts`) und Vyte (`apps/vyte-web`, `apps/vyte-api`, `packages/vyte/contracts`) sind genauso gebaut, Details in `docs/apps/`, `docs/portfolio/` und `docs/vyte/`. Tasks laufen immer über Nx (`pnpm nx …`). Innerhalb einer App eine feature-basierte Schichtenarchitektur, Abhängigkeiten zeigen nur in eine Richtung: `ui → state → model → api`.
