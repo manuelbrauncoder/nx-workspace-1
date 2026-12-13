@@ -58,7 +58,7 @@ Nx keeps the result of a test run. If neither the project nor anything it depend
 
 ## In CI
 
-The job "Quality checks" in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `pnpm nx affected -t lint typecheck test build` for every pull request and push to `main`, with a Postgres service for the API tests. A release tag runs the same targets for its app only. Details in [Deployment](deployment.md).
+The job "Quality checks" in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `pnpm nx affected -t lint typecheck test build` for every pull request, with a Postgres service for the API tests. Next to it, the images of the affected apps are built and smoke-tested ([`tools/scripts/smoke-test-image.sh`](../tools/scripts/smoke-test-image.sh)). A push to `main` runs nothing, a release tag only builds, smoke-tests and pushes its image. Details in [Deployment](deployment.md#the-pipeline).
 
 ## Never run pnpm in an app folder
 
