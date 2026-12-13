@@ -13,13 +13,14 @@ Both are loaded and validated once at startup. If a value is missing or invalid,
 
 ## Environment variables
 
-| Variable         | Required | Meaning                                                                           |
-| ---------------- | -------- | --------------------------------------------------------------------------------- |
-| `CONFIG_PATH`    | yes      | Path to the JSON config file                                                      |
-| `DATABASE_URL`   | yes      | Postgres connection string                                                        |
-| `SESSION_SECRET` | yes      | Signs the session cookie. At least 32 characters. Changing it logs everyone out.  |
-| `SMTP_PASSWORD`  | if mail  | Password of the SMTP account `mail.user`. Required while `mail.enabled` is true   |
-| `NODE_ENV`       | no       | `development` (default), `production` or `test`. Development enables pretty logs. |
+| Variable         | Required | Meaning                                                                                                       |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `CONFIG_PATH`    | yes      | Path to the JSON config file                                                                                  |
+| `DATABASE_URL`   | yes      | Postgres connection string                                                                                    |
+| `SESSION_SECRET` | yes      | Signs the session cookie. At least 32 characters. Changing it logs everyone out.                              |
+| `SMTP_PASSWORD`  | if mail  | Password of the SMTP account `mail.user`. Required while `mail.enabled` is true                               |
+| `REDIS_URL`      | no       | Redis for the cache of the start page, database `1`. Unset: no cache, see [Caching](../../backend/caching.md) |
+| `NODE_ENV`       | no       | `development` (default), `production` or `test`. Development enables pretty logs.                             |
 
 Locally these come from `.env` (see [`.env.example`](../../../apps/portfolio-api/.env.example)), which the targets `serve`, `start`, `db:migrate`, `db:seed` and `db:studio` of the app load.
 
@@ -58,6 +59,7 @@ To try settings without committing them, such as `mail.enabled: true` for a real
 | `uploads.dir`                      | string            | Folder for image files, relative to the working directory or absolute                                     |
 | `uploads.maxFileSizeMb`            | number            | Maximum size of one uploaded file                                                                         |
 | `uploads.maxImagesPerNote`         | number            | Maximum number of images per note                                                                         |
+| `cache.ttlSeconds`                 | number            | Lifetime of the cached start page in Redis. Default `3600`, a save deletes it earlier                     |
 | `uploads.maxImageWidth`            | number            | Wider images are scaled down to this width in pixels                                                      |
 | `analytics.timeZone`               | string            | Time zone of the day a page view counts for. Default `Europe/Berlin`                                      |
 | `analytics.maxRowsPerDay`          | number            | New combinations of a day before referrer and ref are dropped. Default `5000`                             |

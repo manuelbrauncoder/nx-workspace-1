@@ -5,8 +5,16 @@ import {
   type SectionKey,
   sectionKeys,
 } from '@portfolio/contracts/portfolio';
+import {
+  cacheEnabled,
+  cacheGet,
+  cacheNextVersion,
+  cacheSet,
+  cacheVersion,
+} from '@server/core/cache';
 import { db } from '@server/core/db/db';
 import { badRequest, conflict, notFound } from '@server/core/errors';
+import { logger } from '@server/core/logger';
 import { sanitizeRichText } from '@server/core/rich-text';
 import { eq, sql } from 'drizzle-orm';
 import {
@@ -91,6 +99,78 @@ export async function getPage(lang?: Language, { includeDrafts = false } = {}) {
   return lang ? localize(page, lang) : page;
 }
 
+/**
+ * Holds the version of the cached page. A change of a section moves it on, so every reader moves
+ * to new keys at once and the old ones run out with their lifetime.
+ */
+const PAGE_VERSION_KEY = 'portfolio:page:version';
+
+/** Redis key of the public page in one version: per language, `all` for both (no `lang`). */
+function pageCacheKey(version: number, lang?: Language): string {
+  return `portfolio:page:v${version}:${lang ?? 'all'}`;
+}
+
+type Page = Awaited<ReturnType<typeof getPage>>;
+
+/** Where the page came from: `off` without a Redis URL, then it always comes from the database. */
+export type PageCacheStatus = 'hit' | 'miss' | 'off';
+
+/**
+ * Set when a save could not move the version on (Redis unreachable). Until a later attempt
+ * succeeds, visitors get the page from the database: the cache may still hold the old one, e.g. a
+ * project the admin just unpublished. The API runs as one process, so a flag in memory is enough.
+ */
+let invalidationPending = false;
+
+/** Moves the cached page to the next version. False when Redis could not do it. */
+async function moveToNextVersion(): Promise<boolean> {
+  const moved = (await cacheNextVersion(PAGE_VERSION_KEY)) !== undefined;
+  invalidationPending = !moved;
+  return moved;
+}
+
+/**
+ * The page visitors see, without drafts, from the cache when it holds it. A miss loads it from
+ * the database and stores it. Admins never come here: their page has the drafts.
+ *
+ * The version is read before the database. If a section changes while this request reads, the
+ * page it stores lands on the old version nobody reads any more, instead of hiding the change.
+ * Without a version (Redis did not answer) the cache is not used at all.
+ */
+export async function getPublicPage(
+  lang?: Language,
+): Promise<{ page: Page; cache: PageCacheStatus }> {
+  if (!cacheEnabled()) return { page: await getPage(lang), cache: 'off' };
+
+  const version =
+    invalidationPending && !(await moveToNextVersion())
+      ? undefined
+      : await cacheVersion(PAGE_VERSION_KEY);
+  if (version === undefined) return { page: await getPage(lang), cache: 'miss' };
+
+  const key = pageCacheKey(version, lang);
+  const cached = await cacheGet<Page>(key);
+  if (cached !== undefined) return { page: cached, cache: 'hit' };
+
+  const page = await getPage(lang);
+  await cacheSet(key, page);
+  return { page, cache: 'miss' };
+}
+
+/**
+ * Moves the cached page to a new version after a change, the next visitor loads it anew from the
+ * database. Not overwritten, so the cache only ever holds what a request read from the database.
+ */
+async function invalidatePage(): Promise<void> {
+  if (!cacheEnabled() || (await moveToNextVersion())) return;
+  // Not throttled like the cache's own warnings, saves are rare. Visitors get the page from the
+  // database until a later request reaches Redis and moves the version on.
+  logger.warn(
+    'Start page saved, but its cache could not be invalidated yet. Serving it from the ' +
+      'database until Redis answers again',
+  );
+}
+
 export async function sectionExists(key: SectionKey) {
   const [row] = await db
     .select({ key: portfolioSections.key })
@@ -110,6 +190,7 @@ export async function createSection(key: SectionKey, content: SectionContent) {
     .returning({ content: portfolioSections.content });
   if (!row) throw conflict(`The ${key} section already exists, change it with PATCH`);
 
+  await invalidatePage();
   return resolveImages(row.content);
 }
 
@@ -132,5 +213,6 @@ export async function updateSection(key: SectionKey, changes: SectionContent) {
     .returning({ content: portfolioSections.content });
   if (!row) throw notFound(`The ${key} section does not exist yet, create it with POST`);
 
+  await invalidatePage();
   return resolveImages(row.content);
 }

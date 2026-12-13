@@ -117,6 +117,7 @@ URLs (`githubUrl`, `testUrl`, `profiles.*`) must be `http` or `https`.
 - Without a query, every `L` comes in both languages. This is what the editor uses.
 - With `?lang=de` or `?lang=en`, every `L` is resolved to that language: `"headline": "Projekte"` instead of `"headline": { "de": "Projekte", "en": "Projects" }`. Any other value is a 400.
 - A draft project (`published: false`) is only in the answer for an admin session, see [Drafts](#drafts). The answer depends on the session cookie, so it sends `Cache-Control: private, no-cache` and adds `Cookie` to `Vary` (next to the `Origin` of CORS). Only the text of a draft is hidden: its images under `/media/{id}` stay public by URL. The SSR app sends the same headers for its pages (`app.routes.server.ts`), because a page rendered for the admin contains the drafts.
+- The page without drafts is cached in Redis while `REDIS_URL` is set, a `POST` or `PATCH` of a section invalidates it. The header `X-Cache` says `HIT`, `MISS` or `BYPASS` (admin), `Server-Timing` how long loading took. See [Caching](../../backend/caching.md)
 
 ## Changing a section
 

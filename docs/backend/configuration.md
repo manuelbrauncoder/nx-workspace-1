@@ -21,16 +21,17 @@ export const config = extendConfig(
 );
 ```
 
-Keys added to the shared settings later have a default, so the file of an existing deployment stays valid: `auth` (`{ "signUpEnabled": true }`) and `uploads` (`./uploads`, 10 MB, 2000 px).
+Keys added to the shared settings later have a default, so the file of an existing deployment stays valid: `auth` (`{ "signUpEnabled": true }`), `uploads` (`./uploads`, 10 MB, 2000 px) and `cache` (`{ "ttlSeconds": 3600 }`).
 
 ## Environment variables
 
-| Variable         | Required | Meaning                                                                           |
-| ---------------- | -------- | --------------------------------------------------------------------------------- |
-| `CONFIG_PATH`    | yes      | Path to the JSON config file                                                      |
-| `DATABASE_URL`   | yes      | Postgres connection string                                                        |
-| `SESSION_SECRET` | yes      | Signs the session cookie. At least 32 characters. Changing it logs everyone out.  |
-| `NODE_ENV`       | no       | `development` (default), `production` or `test`. Development enables pretty logs. |
+| Variable         | Required | Meaning                                                                                                         |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| `CONFIG_PATH`    | yes      | Path to the JSON config file                                                                                    |
+| `DATABASE_URL`   | yes      | Postgres connection string                                                                                      |
+| `SESSION_SECRET` | yes      | Signs the session cookie. At least 32 characters. Changing it logs everyone out.                                |
+| `NODE_ENV`       | no       | `development` (default), `production` or `test`. Development enables pretty logs.                               |
+| `REDIS_URL`      | no       | Redis for the cache, e.g. `redis://:password@redis:6379/1`. Empty or unset: no cache, see [Caching](caching.md) |
 
 Locally these come from `.env` (see [`apps/express-api-base/.env.example`](../../apps/express-api-base/.env.example)), which the targets `serve`, `start`, `db:migrate` and `db:studio` of the app load.
 
@@ -57,8 +58,9 @@ Local development uses [`apps/express-api-base/config/development.json`](../../a
 | `uploads.maxFileSizeMb`       | number            | Maximum size of one uploaded file                                                                 |
 | `uploads.maxImagesPerNote`    | number            | Maximum number of images per note                                                                 |
 | `uploads.maxImageWidth`       | number            | Wider images are scaled down to this width in pixels                                              |
+| `cache.ttlSeconds`            | number            | Lifetime of a value in the Redis cache, default `3600`. See [Caching](caching.md)                 |
 
-Every setting is required; there are no hidden defaults.
+Every setting is required, except the later ones with a default named above.
 
 ### The admin password
 

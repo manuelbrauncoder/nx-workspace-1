@@ -5,9 +5,10 @@ import {
   sectionUpdateSchemas,
 } from '@portfolio/contracts/portfolio';
 import { isAdmin, requireAdmin } from '@server/auth/auth.middleware';
+import { cacheEnabled } from '@server/core/cache';
 import { parse } from '@server/core/validate';
 import { type Request, type Response, Router } from 'express';
-import { createSection, getPage, updateSection } from './portfolio.service.js';
+import { createSection, getPage, getPublicPage, updateSection } from './portfolio.service.js';
 
 export const portfolioRouter = Router();
 
@@ -26,7 +27,22 @@ async function changeSection(key: SectionKey, req: Request, res: Response) {
 // public: the start page; admins also get the draft projects
 portfolioRouter.get('/', async (req, res) => {
   const { lang } = parse(pageQuerySchema, req.query);
-  const page = await getPage(lang, { includeDrafts: await isAdmin(req) });
+  const started = performance.now();
+  // Admins see the drafts, so their page never comes from the cache nor goes into it.
+  const { page, cache } = (await isAdmin(req))
+    ? {
+        page: await getPage(lang, { includeDrafts: true }),
+        cache: cacheEnabled() ? ('bypass' as const) : ('off' as const),
+      }
+    : await getPublicPage(lang);
+  const duration = (performance.now() - started).toFixed(1);
+
+  // Shows where the page came from, in curl and in the Timing tab of the browser's dev tools.
+  // Nothing without a Redis URL: then every page comes from the database.
+  if (cache !== 'off') {
+    res.set('X-Cache', cache.toUpperCase());
+    res.set('Server-Timing', `page;dur=${duration};desc="cache ${cache}"`);
+  }
   // The answer depends on the session, so no shared cache may keep it and the browser asks again.
   // `vary` appends, the `Vary: Origin` of CORS stays.
   res.set('Cache-Control', 'private, no-cache');

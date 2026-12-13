@@ -1,3 +1,4 @@
+import { closeCache, connectCache } from '@server/core/cache';
 import { pool } from '@server/core/db/db';
 import { HttpError } from '@server/core/errors';
 import { seedLegal } from '../features/legal/legal.seed.js';
@@ -10,6 +11,8 @@ import { seedSeo } from '../features/seo/seo.seed.js';
 const dir = process.argv[2] ?? 'seed';
 
 try {
+  // createSection() invalidates the cached start page of a running API, Redis must be connected
+  await connectCache();
   const created = [
     ...(await seedPortfolio(dir)),
     ...(await seedLegal(dir)),
@@ -23,5 +26,6 @@ try {
   if (error instanceof HttpError && error.details) console.error(error.details);
   process.exitCode = 1;
 } finally {
-  await pool.end();
+  // the open connection to Redis would keep the script alive
+  await Promise.all([pool.end(), closeCache()]);
 }

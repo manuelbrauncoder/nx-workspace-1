@@ -17,6 +17,8 @@ export default defineConfig({
         process.env['TEST_DATABASE_URL'] ??
         'postgresql://app:app@localhost:5432/portfolio_api_test',
       SESSION_SECRET: 'test-session-secret-at-least-32-characters',
+      // database 2: the tests empty it, 1 is the cache of `nx serve`, server-core tests use 15
+      REDIS_URL: process.env['TEST_REDIS_URL'] ?? 'redis://localhost:6379/2',
     },
   },
 });
