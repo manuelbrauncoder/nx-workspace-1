@@ -13,6 +13,8 @@ const scopes = [
   'dartomat-api',
   'vyte-web',
   'vyte-api',
+  'vyte-e2e',
+  'portfolio-e2e',
   // libs
   'core',
   'ui',

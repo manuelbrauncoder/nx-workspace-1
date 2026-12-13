@@ -1,0 +1,55 @@
+{
+  "port": 3300,
+  "logLevel": "warn",
+  "trustProxy": false,
+  "cors": {
+    "origins": ["http://localhost:4300"]
+  },
+  "session": {
+    "cookieName": "sid",
+    "maxAgeDays": 7,
+    "secureCookie": false
+  },
+  "rateLimit": {
+    "authWindowMinutes": 15,
+    "authMaxRequests": 10000,
+    "rsvpWindowMinutes": 15,
+    "rsvpMaxRequests": 10000,
+    "uploadWindowMinutes": 15,
+    "uploadMaxRequests": 10000,
+    "previewWindowMinutes": 15,
+    "previewMaxRequests": 10000,
+    "demoWindowMinutes": 60,
+    "demoMaxRequests": 10000
+  },
+  "auth": {
+    "signUpEnabled": true
+  },
+  "demo": {
+    "enabled": true,
+    "days": 3,
+    "maxActive": 50,
+    "maxGuests": 20,
+    "maxPhotos": 30
+  },
+  "admin": {
+    "email": "admin@mail.dev",
+    "password": "dev-admin-password"
+  },
+  "docs": {
+    "enabled": false
+  },
+  "uploads": {
+    "dir": "./uploads/e2e",
+    "maxFileSizeMb": 10,
+    "maxImageWidth": 2000
+  },
+  "photos": {
+    "maxPerGuest": 6,
+    "maxPerDevice": 6,
+    "maxPerEvent": 1000,
+    "maxPerStand": 500,
+    "uploadDaysAfterEnd": 7,
+    "maxImageWidth": 2560
+  }
+}

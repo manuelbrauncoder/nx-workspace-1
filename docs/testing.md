@@ -1,6 +1,6 @@
 # Running tests
 
-Every project with tests has a `test` target that runs Vitest. The Angular projects render components in jsdom, see [Frontend testing](frontend/testing.md). The API projects send real HTTP requests to the Express app and use Postgres, see [Backend testing](backend/testing.md). All commands run from the workspace root.
+Every project with tests has a `test` target that runs Vitest. The important user flows of vyte and portfolio are also tested end to end in a browser, see [End-to-end tests](#end-to-end-tests). The Angular projects render components in jsdom, see [Frontend testing](frontend/testing.md). The API projects send real HTTP requests to the Express app and use Postgres, see [Backend testing](backend/testing.md). All commands run from the workspace root.
 
 ## Before you start
 
@@ -14,16 +14,18 @@ They create and migrate their own `*_test` databases and need no `.env`. The fro
 
 ## One product
 
-| Command               | Projects                                   |
-| --------------------- | ------------------------------------------ |
-| `pnpm test`           | All projects with tests                    |
-| `pnpm test:portfolio` | `portfolio-api`, `portfolio-web`           |
-| `pnpm test:vyte`      | `vyte-api`, `vyte-web`                     |
-| `pnpm test:dartomat`  | `dartomat-api`, `dartomat-web`             |
-| `pnpm test:base`      | `express-api-base`, `angular-base`         |
-| `pnpm test:shared`    | `core`, `ui`, `server-core`, `server-auth` |
+The scripts follow `test:<kind>:<product>`. `unit` means everything the Nx target `test` runs, without a browser: the Vitest specs of the frontends and libs, and the API tests, which send real HTTP requests and need Postgres (strictly speaking integration tests). `e2e` means the browser tests against the built apps, see [End-to-end tests](#end-to-end-tests).
 
-The scripts select projects by their scope tag (`nx run-many -t test -p tag:scope:portfolio`), so a new project of a product is part of its script without a change. A product script does not run the shared libs it uses; after a change to a lib, run `pnpm test:shared` too, or `affected` as below. Options after the script go to Nx: `pnpm test:vyte --skip-nx-cache`.
+| Command                    | Projects                                   |
+| -------------------------- | ------------------------------------------ |
+| `pnpm test:unit`           | All projects with tests (`pnpm test` too)  |
+| `pnpm test:unit:portfolio` | `portfolio-api`, `portfolio-web`           |
+| `pnpm test:unit:vyte`      | `vyte-api`, `vyte-web`                     |
+| `pnpm test:unit:dartomat`  | `dartomat-api`, `dartomat-web`             |
+| `pnpm test:unit:base`      | `express-api-base`, `angular-base`         |
+| `pnpm test:unit:shared`    | `core`, `ui`, `server-core`, `server-auth` |
+
+The scripts select projects by their scope tag (`nx run-many -t test -p tag:scope:portfolio`), so a new project of a product is part of its script without a change. A product script does not run the shared libs it uses; after a change to a lib, run `pnpm test:unit:shared` too, or `affected` as below. Options after the script go to Nx: `pnpm test:unit:vyte --skip-nx-cache`.
 
 ## More commands
 
@@ -58,7 +60,58 @@ Nx keeps the result of a test run. If neither the project nor anything it depend
 
 ## In CI
 
-The job "Quality checks" in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `pnpm nx affected -t lint typecheck test build` for every pull request, with a Postgres service for the API tests. Next to it, the images of the affected apps are built and smoke-tested ([`tools/scripts/smoke-test-image.sh`](../tools/scripts/smoke-test-image.sh)). A push to `main` runs nothing, a release tag only builds, smoke-tests and pushes its image. Details in [Deployment](deployment.md#the-pipeline).
+The job "Quality checks" in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `pnpm nx affected -t lint typecheck test build` for every pull request, with a Postgres service for the API tests. Next to it, the images of the affected apps are built and smoke-tested ([`tools/scripts/smoke-test-image.sh`](../tools/scripts/smoke-test-image.sh)), and the e2e tests tagged `@critical` of the affected products run. A push to `main` runs nothing, a release tag only builds, smoke-tests and pushes its image. Details in [Deployment](deployment.md#the-pipeline).
+
+## End-to-end tests
+
+Playwright drives the real apps in Chromium: the built web app (server-side rendering included) and the built API, against a database of their own. One project per product, `apps/vyte-e2e` and `apps/portfolio-e2e`, tagged `type:e2e`.
+
+### Running them
+
+Postgres has to run (`docker compose up -d`), and Playwright needs its browser once:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+| Command                                         | What it runs                                   |
+| ----------------------------------------------- | ---------------------------------------------- |
+| `pnpm test:e2e`                                 | Every test of every product                    |
+| `pnpm test:e2e:critical`                        | Only the tests tagged `@critical`, as in CI    |
+| `pnpm test:e2e:vyte`, `pnpm test:e2e:portfolio` | Every test of one product                      |
+| `pnpm nx e2e vyte-e2e --grep @critical`         | Playwright options after the project           |
+| `pnpm nx e2e vyte-e2e --ui`                     | Playwright UI: pick tests, watch, step through |
+| `pnpm nx e2e vyte-e2e --project=mobile`         | Only one browser project (`desktop`, `mobile`) |
+
+`nx e2e` builds web app and API first (`dependsOn` in `project.json`), the result is never cached. Playwright then starts the API from `apps/<api>` (it creates the database `<api>_e2e` with [`tools/scripts/create-database.mjs`](../tools/scripts/create-database.mjs), migrates it, portfolio also seeds it) and the server of the web app. Both use the ports of the dev servers, because the build puts the API address of `apps/<web>/config/app-config.json` into the web app: **stop the dev servers of the product first**, otherwise Playwright stops with "port already used". The API runs with `config/e2e.json`: high rate limits, open sign-up (vyte), no mail (portfolio), uploads in `uploads/e2e`.
+
+A failed run opens the HTML report with a trace per failed test. The report and test output are in `dist/.playwright/apps/<project>/`.
+
+### Writing tests
+
+- **One test, its own data.** Tests create what they need through the API before they open a page: vyte's fixture `host` signs up a new host per test (`src/support/vyte-api.ts`), portfolio reads the admin inbox with the admin of `config/e2e.json`. Nothing is shared and nothing is cleaned up, so tests run in parallel and in any order, and the database keeps growing (drop it with `docker compose exec postgres dropdb -U app vyte_api_e2e` if it bothers you)
+- **Find elements like a user**: `getByRole` with the visible German text (`getByRole('button', { name: 'Antwort senden' })`), no test ids. The browser runs with `locale: 'de-DE'`. A failing selector after a text change is intended: the test reads the page like a person
+- **Wait for hydration before input.** A server-rendered page looks finished before Angular takes it over, and clicks or input before that get lost. `gotoHydrated(page, url)` (`src/support/hydration.ts`) waits until Angular removed its `ngh` markers. Plain `page.goto()` is enough for a page that is only read
+- **Spartan controls**: a radio card or checkbox is clicked by its visible text or role, then checked with `toBeChecked()`. `check()` fails on them, the input sits hidden below the card or the checkbox updates after the click
+- **Tag what must never break** with `{ tag: '@critical' }`: those run in every pull request that affects the product. Keep it to the few flows that decide whether the product works (vyte: answering through the guest link, save the date; portfolio: start page, contact form). Everything else runs locally and through the manual workflow
+- **Two browser projects**: `desktop` and `mobile` (Pixel 7). A test that needs another path on the phone branches on `isMobile`, as the language test of portfolio does
+
+### In GitHub
+
+- **Pull request**: the job "Affected apps" lists the affected e2e projects (an e2e project depends on its web app and API through `implicitDependencies`). Each runs its `@critical` tests in [`.github/workflows/e2e.yml`](../.github/workflows/e2e.yml) as "E2E critical (<project>)", the job "E2E critical" sums them up and is a required check
+- **By hand, any branch**: in the Actions tab pick "E2E", then "Run workflow", choose branch, product (`all`, `vyte-e2e`, `portfolio-e2e`) and suite (`all`, `critical`). From the terminal:
+
+  ```bash
+  gh workflow run e2e.yml --ref <branch> -f project=all -f suite=all
+  gh run watch
+  ```
+
+- A failed run uploads the HTML report with traces as the artifact `playwright-report-…`. Open `index.html` from it, or a single trace with `pnpm exec playwright show-trace <trace.zip>`
+- CI retries a failed test once. A test that only passes on the retry shows up as "flaky" in the report: fix it, do not raise the retries
+
+### A new product
+
+Copy `apps/vyte-e2e` (project with tags `type:e2e`, `scope:<product>` and `implicitDependencies`, `playwright.config.mts` with the ports and the database of the product), add `config/e2e.json` to its API, add the project to the dropdown in `e2e.yml` and the scopes in `commitlint.config.mjs`.
 
 ## Never run pnpm in an app folder
 

@@ -35,12 +35,12 @@ New packages on GHCR are private and not linked to the repository. Make them pub
 
 What runs when:
 
-| Event                            | Jobs                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| Pull request                     | `Quality checks` and the image smoke tests of the affected apps, side by side            |
-| Push to `main`                   | nothing, the pull request checked the same state (see [ruleset](#ruleset-for-main))      |
-| Release tag `nx1-<app>-v…`       | `Build and push image`: build, smoke test, push. No lint, typecheck or tests             |
-| Manual run (`workflow_dispatch`) | every project and every image, e.g. on `main` before a release with updated dependencies |
+| Event                            | Jobs                                                                                                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pull request                     | `Quality checks`, the image smoke tests and the `@critical` e2e tests of the affected apps, side by side                                                                |
+| Push to `main`                   | nothing, the pull request checked the same state (see [ruleset](#ruleset-for-main))                                                                                     |
+| Release tag `nx1-<app>-v…`       | `Build and push image`: build, smoke test, push. No lint, typecheck or tests                                                                                            |
+| Manual run (`workflow_dispatch`) | every project, every image and the `@critical` e2e tests of every product, e.g. on `main` before a release with updated dependencies. All e2e tests: the workflow `E2E` |
 
 The job `checks` (`Quality checks`):
 
@@ -56,7 +56,9 @@ The job `checks` (`Quality checks`):
 - The Node version comes from [.nvmrc](../.nvmrc), the pnpm version from `packageManager` in [package.json](../package.json). A new Node major is changed in `.nvmrc`, in `devEngines` in `package.json` and in the base images of the Dockerfiles
 - A newer commit on the same pull request cancels the running check, a release is never cancelled
 
-The image smoke tests: the job `Apps with an image` lists the affected apps that have a `Dockerfile` (a changed runtime package in the lockfile makes the apps that use it affected). A change to the smoke test script, `ci.yml` or `.dockerignore` tests every image, they belong to no project. For each of them, `Image smoke test (<app>)` builds the image and runs [tools/scripts/smoke-test-image.sh](../tools/scripts/smoke-test-image.sh), see [Smoke test](#smoke-test-of-an-image). The job `Image smoke tests` sums them up, it is the check the ruleset requires, since the names of the matrix jobs change with every pull request. It passes when no app is affected.
+The image smoke tests: the job `Affected apps` lists the affected apps that have a `Dockerfile` (a changed runtime package in the lockfile makes the apps that use it affected). A change to the smoke test script, `ci.yml` or `.dockerignore` tests every image, they belong to no project. For each of them, `Image smoke test (<app>)` builds the image and runs [tools/scripts/smoke-test-image.sh](../tools/scripts/smoke-test-image.sh), see [Smoke test](#smoke-test-of-an-image). The job `Image smoke tests` sums them up, it is the check the ruleset requires, since the names of the matrix jobs change with every pull request. It passes when no app is affected.
+
+The e2e tests: the same job lists the affected e2e projects, `E2E critical (<project>)` runs their tests tagged `@critical` through the reusable workflow [.github/workflows/e2e.yml](../.github/workflows/e2e.yml), and `E2E critical` sums them up for the ruleset. The same workflow runs every test by hand ("Run workflow" in the Actions tab). See [End-to-end tests](testing.md#end-to-end-tests).
 
 On a release tag, the job `publish` derives the app from the tag (`nx1-<app>-v<major>.<minor>.<patch>`, the app must have a `Dockerfile`), builds `apps/<app>/Dockerfile` from the workspace root, runs the smoke test against the built image and only then pushes it. A failed smoke test pushes nothing, but the tag and the release commit exist already: fix the cause and release the next patch version. Each app has its own build cache. The step summary of the run shows the pull command and the notes from `apps/<app>/deploy-notes.md` (port, mounts, variables). The workflow passes expressions such as the repository owner to its scripts through `env:`, not inside the script text. Every job has a timeout, and the checkout leaves no token in `.git/config`.
 
@@ -76,7 +78,7 @@ bash tools/scripts/smoke-test-image.sh vyte-web nx1-vyte-web:local   # an image 
 
 ### Ruleset for `main`
 
-[.github/rulesets/main.json](../.github/rulesets/main.json) is the ruleset `protect main` of the repository: a pull request is required, the checks `Quality checks` and `Image smoke tests` must pass while the branch is up to date with `main`, deleting and force-pushing `main` are blocked. Repository admins may bypass it, so `pnpm release:push` can push the release commit straight to `main`. GitHub shows a bypass on every such push, a direct push of anything else stays possible for an admin but is not the way to work.
+[.github/rulesets/main.json](../.github/rulesets/main.json) is the ruleset `protect main` of the repository: a pull request is required, the checks `Quality checks`, `Image smoke tests` and `E2E critical` must pass while the branch is up to date with `main`, deleting and force-pushing `main` are blocked. Repository admins may bypass it, so `pnpm release:push` can push the release commit straight to `main`. GitHub shows a bypass on every such push, a direct push of anything else stays possible for an admin but is not the way to work.
 
 Because the pull request has to be up to date, the merge result is the state the checks saw, which is why a push to `main` runs nothing. When `main` moved on, use _Update branch_ in the pull request and wait for the checks again.
 

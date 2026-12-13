@@ -48,6 +48,10 @@
           {
             "context": "Image smoke tests",
             "integration_id": 15368
+          },
+          {
+            "context": "E2E critical",
+            "integration_id": 15368
           }
         ]
       }

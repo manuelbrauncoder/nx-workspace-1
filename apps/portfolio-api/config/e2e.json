@@ -1,0 +1,52 @@
+{
+  "port": 3100,
+  "logLevel": "warn",
+  "trustProxy": false,
+  "publicUrl": "http://localhost:3100",
+  "cors": {
+    "origins": ["http://localhost:4100"]
+  },
+  "session": {
+    "cookieName": "sid",
+    "maxAgeDays": 7,
+    "secureCookie": false
+  },
+  "rateLimit": {
+    "authWindowMinutes": 15,
+    "authMaxRequests": 10000,
+    "contactWindowMinutes": 60,
+    "contactMaxRequests": 10000,
+    "pageViewsWindowMinutes": 15,
+    "pageViewsMaxRequests": 10000
+  },
+  "auth": {
+    "signUpEnabled": true
+  },
+  "admin": {
+    "email": "admin@mail.dev",
+    "password": "dev-admin-password"
+  },
+  "docs": {
+    "enabled": false
+  },
+  "mail": {
+    "enabled": false,
+    "host": "smtp.ionos.de",
+    "port": 587,
+    "secure": false,
+    "user": "mail@manuel-braun.net",
+    "from": "Portfolio <mail@manuel-braun.net>",
+    "to": "mail@manuel-braun.net"
+  },
+  "uploads": {
+    "dir": "./uploads/e2e",
+    "maxFileSizeMb": 10,
+    "maxImagesPerNote": 10,
+    "maxImageWidth": 2000
+  },
+  "analytics": {
+    "timeZone": "Europe/Berlin",
+    "maxRowsPerDay": 5000,
+    "retentionDays": 400
+  }
+}

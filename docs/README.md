@@ -6,13 +6,13 @@ New here: read the [README](../README.md) and [Workspace](workspace.md), then th
 
 ## Overview
 
-| Page                                  | What it covers                                                                            |
-| ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Workspace](workspace.md)             | Projects, tags and scopes, path aliases, Nx commands, conventions, adding an app or a lib |
-| [Running tests](testing.md)           | `pnpm test:<product>`, one project or file, watch mode, coverage, what CI runs            |
-| [Deployment](deployment.md)           | Images and release tags (`nx1-*`), the pipeline, running the images, Portainer stacks     |
-| [Releasing](releasing.md)             | Commit messages, versions per app, `nx release`, changelogs, the running version          |
-| [Pipeline review](pipeline-review.md) | Review of the CI, the images and the release flow, with the findings done and still open  |
+| Page                                  | What it covers                                                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [Workspace](workspace.md)             | Projects, tags and scopes, path aliases, Nx commands, conventions, adding an app or a lib                      |
+| [Running tests](testing.md)           | `pnpm test:unit:<product>`, `pnpm test:e2e:<product>`, one project or file, watch mode, coverage, what CI runs |
+| [Deployment](deployment.md)           | Images and release tags (`nx1-*`), the pipeline, running the images, Portainer stacks                          |
+| [Releasing](releasing.md)             | Commit messages, versions per app, `nx release`, changelogs, the running version                               |
+| [Pipeline review](pipeline-review.md) | Review of the CI, the images and the release flow, with the findings done and still open                       |
 
 ## Apps
 

@@ -196,7 +196,7 @@ Unit and API tests run against the source, the image itself is never started. A 
 - Web apps: `docker run -d -p 4000:4000 -e NG_ALLOWED_HOSTS=localhost …`, then `curl --fail --retry 10 --retry-connrefused http://localhost:4000/`
 - APIs: against the Postgres service (the publish job then needs it too), `node dist/scripts/migrate.js` in the container, then `curl --fail http://localhost:3000/health`. `/health` also returns the version, which the test can compare with the tag
 
-The Playwright plugin is registered in `nx.json`, but no app has an e2e project. A few Playwright journeys (sign-in, create a note) would be the next step after the smoke test, not before it.
+**Done as well:** Playwright projects `vyte-e2e` and `portfolio-e2e`, their `@critical` flows run in every affected pull request, all flows by hand, see [Testing](testing.md#end-to-end-tests).
 
 ### 8. Commit messages on `main` are only checked locally
 
