@@ -1,3 +1,10 @@
+# 1.0.0 (2026-12-13)
+
+### 🚀 Features
+
+- **vyte-web:** put the wordmark on the yellow tile of the logo ([5075c7d](https://github.com/manuelbrauncoder/nx-workspace-1/commit/5075c7d))
+- **vyte-web:** link the portfolio with "Powered by" in the footer ([049e3b3](https://github.com/manuelbrauncoder/nx-workspace-1/commit/049e3b3))
+
 ## 0.0.10 (2026-12-13)
 
 ### 🚀 Features
