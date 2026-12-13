@@ -8,7 +8,13 @@
     "format:check": "prettier --check .",
     "format:fix": "prettier --write .",
     "prepare": "husky",
-    "release:push": "bash tools/scripts/push-release.sh"
+    "release:push": "bash tools/scripts/push-release.sh",
+    "test": "nx run-many -t test",
+    "test:base": "nx run-many -t test -p tag:scope:base",
+    "test:dartomat": "nx run-many -t test -p tag:scope:dartomat",
+    "test:portfolio": "nx run-many -t test -p tag:scope:portfolio",
+    "test:shared": "nx run-many -t test -p tag:scope:shared",
+    "test:vyte": "nx run-many -t test -p tag:scope:vyte"
   },
   "dependencies": {
     "@angular/cdk": "22.3.2",

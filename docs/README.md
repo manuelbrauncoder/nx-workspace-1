@@ -9,6 +9,7 @@ New here: read the [README](../README.md) and [Workspace](workspace.md), then th
 | Page                                  | What it covers                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [Workspace](workspace.md)             | Projects, tags and scopes, path aliases, Nx commands, conventions, adding an app or a lib |
+| [Running tests](testing.md)           | `pnpm test:<product>`, one project or file, watch mode, coverage, what CI runs            |
 | [Deployment](deployment.md)           | Images and release tags (`nx1-*`), the pipeline, running the images, Portainer stacks     |
 | [Releasing](releasing.md)             | Commit messages, versions per app, `nx release`, changelogs, the running version          |
 | [Pipeline review](pipeline-review.md) | Review of the CI, the images and the release flow, with the findings done and still open  |
@@ -59,6 +60,7 @@ How the Angular apps are built. The examples come from `angular-base`.
 | [Logging](frontend/logging.md)                       | `AppLog`, `ServerLog`, log levels                                             |
 | [SEO](frontend/seo.md)                               | Title and meta tags, indexing, HTTP status, `robots.txt`, sitemap, away title |
 | [Legal pages](frontend/legal-pages.md)               | Imprint, privacy policy, accessibility statement                              |
+| [Testing](frontend/testing.md)                       | Specs in jsdom, test setup, API classes, stores, pages, accessibility         |
 
 ## Backend
 
