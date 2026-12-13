@@ -35,6 +35,20 @@ describe('AppFooter', () => {
     expect(element.querySelectorAll('p.app-footer__meta > span')).toHaveLength(1);
   });
 
+  it('names the portfolio as the one who builds vyte, with its logo', () => {
+    const element = render('1.2.3');
+
+    const link = element.querySelector<HTMLAnchorElement>('a.app-footer__powered-by')!;
+    expect(link.getAttribute('href')).toBe('https://manuel-braun.net/?ref=vyte');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    // No normalising: Angular drops whitespace between tags, the name needs its space.
+    expect(link.textContent?.trim()).toBe('Powered by Manuel Braun (öffnet in neuem Tab)');
+    expect(link.querySelector('span[lang="en"]')?.textContent?.trim()).toBe('Powered by');
+    expect(link.querySelector('img')?.getAttribute('src')).toBe('/powered-by-logo.svg');
+    expect(link.querySelector('img')?.getAttribute('alt')).toBe('');
+  });
+
   it('has no accessibility violations', async () => {
     const element = render('1.2.3');
 

@@ -1,11 +1,27 @@
 <footer class="app-footer">
+  <!-- Source order is the visual order on every width: who builds vyte, legal links, copyright. -->
   <div class="page-container app-footer__bar">
-    <p class="app-footer__meta">
-      <span>© {{ _year }} {{ _appName }}</span>
-      @if (_version) {
-        <span class="app-footer__version">{{ 'common.version' | t: { version: _version } }}</span>
-      }
-    </p>
+    <!-- The logo is decorative: the two lines next to it make "Powered by Manuel Braun". The
+         portfolio opens in a new tab, so the page in vyte stays open; screen readers hear that. -->
+    <a
+      class="app-footer__powered-by"
+      [href]="_poweredBy.url"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img alt="" height="32" ngSrc="/powered-by-logo.svg" width="32" />
+      <span class="app-footer__powered-by-text">
+        <!-- English in every language, so a German screen reader voice says it in English. -->
+        <span class="app-footer__powered-by-label" lang="en">{{
+          'layout.footer.poweredBy' | t
+        }}</span>
+        <!-- Angular drops whitespace between tags: the space keeps the name of the link apart. -->
+        &ngsp;<span class="app-footer__powered-by-name"
+          >{{ _poweredBy.name
+          }}<span class="sr-only">&ngsp;{{ 'layout.footer.newTab' | t }}</span></span
+        >
+      </span>
+    </a>
     <nav [attr.aria-label]="'layout.legalNavigation' | t">
       <ul class="app-footer__links">
         @for (item of _items; track item.path) {
@@ -22,5 +38,11 @@
         }
       </ul>
     </nav>
+    <p class="app-footer__meta">
+      <span>© {{ _year }} {{ _appName }}</span>
+      @if (_version) {
+        <span class="app-footer__version">{{ 'common.version' | t: { version: _version } }}</span>
+      }
+    </p>
   </div>
 </footer>

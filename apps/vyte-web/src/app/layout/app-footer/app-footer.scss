@@ -1,24 +1,77 @@
 @use 'styles/abstracts' as *;
 
 .app-footer {
-  padding-block: 1.5rem;
+  padding-block: 2rem;
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
   font-size: 0.875rem;
+
+  @include up(sm) {
+    padding-block: 1.5rem;
+  }
 }
 
+// A centred column on a phone: who builds vyte, the legal links, the copyright.
+// From `sm` up the first two share a row at either end, the copyright sits below.
 .app-footer__bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: 1.25rem;
+  text-align: center;
+
+  @include up(sm) {
+    flex-flow: row wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    text-align: start;
+  }
+}
+
+// The signature of the developer: the logo larger than the text, the name in full colour.
+.app-footer__powered-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  // A full touch target, the logo alone is smaller.
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  color: var(--foreground);
+  text-decoration: none;
+
+  &:hover .app-footer__powered-by-name {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+  }
+}
+
+.app-footer__powered-by-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  text-align: start;
+}
+
+.app-footer__powered-by-label {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.app-footer__powered-by-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 // Four links do not fit one line of a phone: two by two there, so none is left alone.
 .app-footer__links {
   display: grid;
   grid-template-columns: repeat(2, max-content);
+  justify-items: center;
   gap: 0 1.5rem;
 
   @include up(sm) {
@@ -46,9 +99,17 @@
   }
 }
 
-// Copyright and version apart by space, not by a middle dot, also when they wrap.
+// Copyright and version apart by space, not by a middle dot, also when they wrap. From `sm` up
+// a row of its own below the others.
 .app-footer__meta {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0 1rem;
+  font-size: 0.8125rem;
+
+  @include up(sm) {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }
