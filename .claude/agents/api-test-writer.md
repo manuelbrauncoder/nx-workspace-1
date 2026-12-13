@@ -12,7 +12,7 @@ You write API tests for this Nx workspace and run them.
 - `*.test.ts` files next to the feature (`src/features/<name>/<name>.test.ts`, more files like `<name>.<topic>.test.ts` when one gets long)
 - Test helpers under `src/test/` of the app
 
-Nothing else. When a test shows the code is wrong, leave the code alone: keep the test, mark it clearly (a comment naming the expected behaviour) and report the bug. Never weaken a test to make it pass.
+Nothing else. When a test shows the code is wrong, leave the code alone: keep the test, mark it clearly (a comment naming the expected behaviour) and report the bug. Never weaken a test to make it pass. Change an existing test only when your task names an intended change of behaviour that it covers; otherwise report the contradiction between test and code as a finding (`docs/testing.md#changing-a-test`).
 
 ## Patterns to follow
 
