@@ -4,8 +4,8 @@ import { RouterLink } from '@angular/router';
 import { APP_NAME } from '@core/app-name';
 
 /**
- * The logo (the app icon next to the wordmark, `public/logo-full.svg`) as a link to the start
- * page, shown in the header and in the mobile drawer.
+ * The logo (`public/logo-full.svg`: the V of the app icon and the letters `yte` on one yellow
+ * tile) as a link to the start page, shown in the header and in the mobile drawer.
  */
 @Component({
   selector: 'app-logo',
