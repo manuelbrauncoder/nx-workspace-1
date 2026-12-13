@@ -40,7 +40,7 @@ describe('AppDrawer', () => {
     return { root: document.body, fixture };
   }
 
-  const panel = (root: HTMLElement) => root.querySelector<HTMLElement>('.app-drawer__content')!;
+  const panel = (root: HTMLElement) => root.querySelector<HTMLElement>('.app-drawer__account')!;
   const links = (root: HTMLElement) =>
     Array.from(panel(root).querySelectorAll('a'), (link) => link.getAttribute('href'));
   const texts = (root: HTMLElement) =>
@@ -70,10 +70,10 @@ describe('AppDrawer', () => {
     expect(texts(root)).toEqual([]);
   });
 
-  it('has the language at the bottom, also for a visitor', async () => {
+  it('has no language toggle, vyte offers German only', async () => {
     const { root } = await render(undefined);
 
-    expect(panel(root).lastElementChild?.querySelector('app-language-toggle')).not.toBeNull();
+    expect(root.querySelector('app-language-toggle')).toBeNull();
   });
 
   it('closes when one of its links is activated', async () => {

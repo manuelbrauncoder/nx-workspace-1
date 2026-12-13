@@ -1,17 +1,16 @@
 import { Component, model } from '@angular/core';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { AccountMenu } from '@features/auth/public-api';
-import { LanguageToggle } from '@shared/language-toggle/language-toggle';
 import { UiSheet } from '@shared/ui/sheet/sheet';
 import { AppLogo } from '../app-logo/app-logo';
 
 /**
  * The menu of narrow screens: the account with its avatar, the events, the administration and
- * signing out (or the link to sign in), and the language at the bottom.
+ * signing out (or the link to sign in).
  */
 @Component({
   selector: 'app-drawer',
-  imports: [AccountMenu, AppLogo, LanguageToggle, TranslatePipe, UiSheet],
+  imports: [AccountMenu, AppLogo, TranslatePipe, UiSheet],
   styleUrl: './app-drawer.scss',
   templateUrl: './app-drawer.html',
 })
