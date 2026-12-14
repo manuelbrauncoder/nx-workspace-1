@@ -55,6 +55,7 @@ Levels in order: `debug`, `info`, `warn`, `error`, `off`. Entries below the conf
 - `AppLog` reads the level from `AppConfigService` on every call. Until the config is loaded it uses the default `info`, so logging already works during startup
 - `ServerLog` gets the level once when the server starts. A changed level needs a server restart. If the config cannot be read, the server uses `info` as well
 - `notice()` is for the few lines that say what is running. It writes an `info` entry at every level except `off`. The server uses it at startup for the port and for environment and log level, so a deployment that only logs warnings still shows them
+- `print(text, color?)` writes text as it is, without prefix, at every level except `off`. It is for what developers read in the browser console, e.g. a banner. The text is passed as an argument behind a fixed format, so a `%` in it (e.g. from the CMS) is never read as a format directive
 
 ## How it is built
 
@@ -126,6 +127,8 @@ To send errors to a monitoring service later, this handler is the place to add i
 ## Developer greeting
 
 `provideDeveloperGreeting()` logs one `info` line in the browser console once the app has started, with the environment and the active log level. It is a quick check that the right config was loaded. It is skipped during server rendering.
+
+For more, `DeveloperConsole` (`log/developer-console.ts`) offers the building blocks, browser only: `printBanner()` in the color of the app, `printBoot()` with boot lines like the kernel log (app name, version, Angular version, environment and the times the browser measured up to the bootstrap, taken with `now()`), `print()`, and `register()` for commands typed without brackets. It puts a getter on `window` for each command and brings `help` along. A name the page or the browser already uses is skipped, `isNameFree()` says so in advance. When a script later sets the name (a library defining its global), the command steps aside and the value is stored, instead of throwing in strict code. What to print is up to the app: `portfolio-web` fills it from its CMS, see [Greeting in the browser console](../portfolio/web/admin.md#greeting-in-the-browser-console).
 
 ## Rules in short
 

@@ -10,6 +10,8 @@
   <textarea
     #control
     [id]="_id"
+    [class.form-textarea__control--monospace]="monospace()"
+    [class.form-textarea__control--nowrap]="wrap() === 'off'"
     [attr.lang]="contentLang() ?? null"
     [attr.name]="name() || null"
     [attr.placeholder]="placeholder() ?? null"
@@ -18,6 +20,7 @@
     [required]="required()"
     [rows]="rows()"
     [value]="value()"
+    [attr.wrap]="wrap() === 'off' ? 'off' : null"
     (blur)="touch.emit()"
     (input)="value.set(control.value)"
     hlmTextarea

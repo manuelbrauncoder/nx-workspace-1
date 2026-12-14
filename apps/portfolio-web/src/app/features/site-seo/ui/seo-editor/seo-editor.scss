@@ -11,17 +11,23 @@
 }
 
 .seo-editor__status {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+// Above the legends of the fields, so the card reads as the larger unit.
+.seo-editor__card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .seo-editor__form {
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 1.5rem;
 }
 
-// Tighter than between the sections, so a heading reads as part of its fields.
-.seo-editor__section {
+// Each area of the settings is a card of its own, so the long form reads in parts.
+.seo-editor__card-content {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -52,6 +58,42 @@
   @include up(md) {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.seo-editor__commands {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+// On a phone a line between the commands, the card already has a frame and every pixel of width
+// counts. From `md` each command is a box of its own.
+.seo-editor__command {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+
+  @include up(md) {
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+}
+
+// Floated, so the fieldset does not draw it into its border.
+.seo-editor__command-legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
+.seo-editor__remove {
+  align-self: flex-start;
 }
 
 .seo-editor__actions {
