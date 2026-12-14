@@ -2,9 +2,14 @@
   display: block;
 }
 
-// Every character in its place: no wrapping, long lines scroll sideways.
+// Spaces and line breaks stay, long lines still wrap.
 .form-textarea__control--monospace {
-  overflow-x: auto;
   font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+// Every line stays whole, long lines scroll sideways.
+.form-textarea__control--nowrap {
+  overflow-x: auto;
   white-space: pre;
 }

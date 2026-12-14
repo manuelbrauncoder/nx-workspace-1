@@ -42,11 +42,13 @@ export class FormTextarea implements FormValueControl<string> {
    * read in `contentLang` as well, so write it in that language or leave it out.
    */
   readonly contentLang = input<AppLanguage>();
-  /**
-   * Monospace without wrapping, for text where every character has its place, e.g. ASCII art.
-   * Long lines scroll sideways.
-   */
+  /** Monospace, spaces and line breaks stay as typed, e.g. for console output. */
   readonly monospace = input(false, { transform: booleanAttribute });
+  /**
+   * `off`: long lines do not wrap but scroll sideways, for text whose lines must stay whole,
+   * e.g. ASCII art. Keep `soft` for sentences, they have to wrap on a narrow screen.
+   */
+  readonly wrap = input<'soft' | 'off'>('soft');
 
   // Bound by the `FormField` directive.
   readonly errors = input<FormControlErrors>([]);
