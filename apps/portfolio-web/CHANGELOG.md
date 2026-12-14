@@ -1,3 +1,10 @@
+## 2.16.0 (2026-12-14)
+
+### 🚀 Features
+
+- **portfolio-web:** review fixes for the console greeting ([df77bd9](https://github.com/manuelbrauncoder/nx-workspace-1/commit/df77bd9))
+- **portfolio-web:** greet developers in the browser console ([05bbe98](https://github.com/manuelbrauncoder/nx-workspace-1/commit/05bbe98))
+
 ## 2.15.0 (2026-12-13)
 
 No changes in this app itself, only in the shared libs it uses.

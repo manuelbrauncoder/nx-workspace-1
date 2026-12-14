@@ -1,3 +1,10 @@
+## 3.7.0 (2026-12-14)
+
+### 🚀 Features
+
+- **portfolio-api:** stricter console texts, private switched-off greeting ([9da0aa6](https://github.com/manuelbrauncoder/nx-workspace-1/commit/9da0aa6))
+- **portfolio-api:** console greeting in the SEO settings ([c47363b](https://github.com/manuelbrauncoder/nx-workspace-1/commit/c47363b))
+
 ## 3.6.0 (2026-12-13)
 
 ### 🚀 Features
