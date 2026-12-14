@@ -243,14 +243,66 @@ describe('SeoEditor', () => {
     expect(element.textContent).toContain(message);
   });
 
-  it('does not save a link without http', async () => {
+  it.each(['example.com', 'https://github.com@evil.example/'])(
+    'does not save the link %s',
+    async (url) => {
+      const element = await render(WITH_CONSOLE);
+      type(control(element, 'Befehl 1', 'Link'), url);
+
+      await submit(element);
+
+      expect(update).not.toHaveBeenCalled();
+      expect(element.textContent).toContain(
+        'Bitte gib eine Adresse mit http:// oder https:// ein, ohne Benutzername und Passwort.',
+      );
+    },
+  );
+
+  it('does not save a banner with a tab and puts the cursor there', async () => {
     const element = await render(WITH_CONSOLE);
-    type(control(element, 'Befehl 1', 'Link'), 'example.com');
+    type(field(element, 'Banner'), 'a\tb');
 
     await submit(element);
 
     expect(update).not.toHaveBeenCalled();
-    expect(element.textContent).toContain('Bitte gib eine Adresse mit http:// oder https:// ein.');
+    expect(element.textContent).toContain('Tabs und unsichtbare Steuerzeichen sind nicht erlaubt.');
+    expect(document.activeElement).toBe(field(element, 'Banner'));
+  });
+
+  it('puts the cursor into the name of a new command', async () => {
+    const element = await render(WITH_CONSOLE);
+
+    button(element, 'Befehl hinzufügen').click();
+    await settle();
+
+    expect(document.activeElement).toBe(control(element, 'Befehl 2', 'Name'));
+  });
+
+  it('puts the remove button after the fields of a command', async () => {
+    const element = await render(WITH_CONSOLE);
+
+    const command = element.querySelector('.seo-editor__command')!;
+    expect(command.lastElementChild).toBe(button(element, 'Befehl 1 entfernen'));
+    expect(button(element, 'Befehl 1 entfernen').textContent?.trim()).toBe('Entfernen');
+  });
+
+  it('moves the focus to the add button after removing at the limit', async () => {
+    const commands = Array.from({ length: 10 }, (_, index) => ({
+      name: `cmd${index}`,
+      description: 'Refill',
+      output: 'Done',
+    }));
+    const element = await render({
+      ...WITH_CONSOLE,
+      developerConsole: { ...WITH_CONSOLE.developerConsole!, commands },
+    });
+    expect(button(element, 'Befehl hinzufügen').disabled).toBe(true);
+
+    button(element, 'Befehl 10 entfernen').click();
+    await settle();
+
+    expect(button(element, 'Befehl hinzufügen').disabled).toBe(false);
+    expect(document.activeElement).toBe(button(element, 'Befehl hinzufügen'));
   });
 
   it('removes a command and moves the focus to the add button', async () => {

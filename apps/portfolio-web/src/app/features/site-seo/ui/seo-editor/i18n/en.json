@@ -34,11 +34,11 @@
     "enabled": "Greet developers in the console",
     "enabledDescription": "Switched off, the console stays quiet and the texts stay saved.",
     "banner": "Banner",
-    "bannerDescription": "Shown above the boot lines, e.g. ASCII art. Spaces at the start of a line are kept.",
+    "bannerDescription": "Shown above the boot lines, e.g. ASCII art. Saved exactly as you type it: spaces and empty lines at the start and end give the banner room.",
     "greeting": "Greeting",
     "greetingDescription": "One line below the boot lines, e.g. “You read consoles? We should talk.”",
     "commands": "Own commands",
-    "commandsDescription": "Visitors type the name without brackets. Built in are {{ builtins }}, they answer from the content of the start page.",
+    "commandsDescription": "Visitors type the name without brackets. Built in are {{ builtins }}, they answer from the content of the start page. Up to {{ max }} own commands.",
     "command": "Command {{ number }}",
     "name": "Name",
     "nameDescription": "One word in lower case, e.g. coffee.",
@@ -48,13 +48,15 @@
     "url": "Link",
     "urlDescription": "Optional, shown below the answer.",
     "remove": "Remove {{ name }}",
+    "removeShort": "Remove",
     "add": "Add command",
     "noCommands": "No own commands yet.",
     "validation": {
       "namePattern": "Only lower-case letters, digits and _, starting with a letter.",
       "nameReserved": "This name is already used by the site, JavaScript or the browser.",
       "nameTwice": "Every command needs a name of its own.",
-      "url": "Please enter an address starting with http:// or https://."
+      "url": "Please enter an address starting with http:// or https://, without user name and password.",
+      "hidden": "Tabs and invisible control characters are not allowed."
     }
   },
   "validation": {

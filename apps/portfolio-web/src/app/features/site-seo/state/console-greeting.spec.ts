@@ -138,7 +138,9 @@ describe('ConsoleGreeting', () => {
     await start(of(seoWith(CONSOLE)));
     getPortfolio.mockReturnValueOnce(throwError(() => new Failure('network', 'offline')));
 
-    await expect(commands().get('ls')?.run()).rejects.toBeInstanceOf(Failure);
+    expect(await commands().get('ls')?.run()).toBe(
+      'Could not load the portfolio. Try again in a moment.',
+    );
     expect(await commands().get('ls')?.run()).toBe('total 0');
 
     expect(getPortfolio).toHaveBeenCalledTimes(2);

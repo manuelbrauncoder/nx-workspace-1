@@ -34,11 +34,11 @@
     "enabled": "Entwickler in der Konsole begrüßen",
     "enabledDescription": "Ausgeschaltet bleibt die Konsole still, die Texte bleiben gespeichert.",
     "banner": "Banner",
-    "bannerDescription": "Steht über den Boot-Zeilen, z. B. ASCII-Art. Leerzeichen am Zeilenanfang bleiben erhalten.",
+    "bannerDescription": "Steht über den Boot-Zeilen, z. B. ASCII-Art. Wird genau so gespeichert, wie du es eintippst: Leerzeichen und Leerzeilen am Anfang und Ende geben dem Banner Luft.",
     "greeting": "Begrüßung",
-    "greetingDescription": "Eine Zeile unter den Boot-Zeilen, z. B. „You read consoles? We should talk.“",
+    "greetingDescription": "Eine Zeile unter den Boot-Zeilen, z. B. eine Frage an Entwickler, die die Konsole geöffnet haben.",
     "commands": "Eigene Befehle",
-    "commandsDescription": "Besucher tippen den Namen ohne Klammern ein. Eingebaut sind {{ builtins }}, sie antworten aus den Inhalten der Startseite.",
+    "commandsDescription": "Besucher tippen den Namen ohne Klammern ein. Eingebaut sind {{ builtins }}, sie antworten aus den Inhalten der Startseite. Bis zu {{ max }} eigene Befehle.",
     "command": "Befehl {{ number }}",
     "name": "Name",
     "nameDescription": "Ein Wort aus Kleinbuchstaben, z. B. coffee.",
@@ -48,13 +48,15 @@
     "url": "Link",
     "urlDescription": "Optional, steht unter der Antwort.",
     "remove": "{{ name }} entfernen",
+    "removeShort": "Entfernen",
     "add": "Befehl hinzufügen",
     "noCommands": "Noch keine eigenen Befehle.",
     "validation": {
       "namePattern": "Nur Kleinbuchstaben, Ziffern und _, am Anfang ein Buchstabe.",
       "nameReserved": "Diesen Namen nutzt schon die Website, JavaScript oder der Browser.",
       "nameTwice": "Jeder Befehl braucht einen eigenen Namen.",
-      "url": "Bitte gib eine Adresse mit http:// oder https:// ein."
+      "url": "Bitte gib eine Adresse mit http:// oder https:// ein, ohne Benutzername und Passwort.",
+      "hidden": "Tabs und unsichtbare Steuerzeichen sind nicht erlaubt."
     }
   },
   "validation": {

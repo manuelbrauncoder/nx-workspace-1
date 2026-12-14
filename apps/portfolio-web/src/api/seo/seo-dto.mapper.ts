@@ -5,6 +5,7 @@ import {
   ConsoleCommandSettings,
   DeveloperConsoleSettings,
   normalizeConsoleText,
+  normalizeLineBreaks,
   Seo,
   SeoImage,
   SeoSettings,
@@ -38,10 +39,12 @@ const copyConsole = (settings: DeveloperConsoleSettings): DeveloperConsoleSettin
   commands: settings.commands.map(copyCommand),
 });
 
-/** Tidied like the backend does it; an empty text is left out. */
-const toConsoleInput = (settings: DeveloperConsoleSettings): DeveloperConsoleSettings => ({
+/** Tidied like the backend does it, the banner stays as typed; an empty text is left out. */
+const toConsoleInput = (
+  settings: DeveloperConsoleSettings,
+): NonNullable<SeoInputDto['developerConsole']> => ({
   enabled: settings.enabled,
-  banner: normalizeConsoleText(settings.banner ?? '') || undefined,
+  banner: settings.banner?.trim() ? normalizeLineBreaks(settings.banner) : undefined,
   greeting: settings.greeting?.trim() || undefined,
   commands: settings.commands.map((command) => ({
     name: command.name.trim(),

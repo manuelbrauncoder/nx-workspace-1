@@ -18,7 +18,9 @@
     <form class="seo-editor__form" [formRoot]="_seoForm">
       <section class="seo-editor__card" aria-labelledby="seo-editor-search" appUiCard>
         <div appUiCardHeader>
-          <h2 id="seo-editor-search" appUiCardTitle>{{ 'seoEditor.search.heading' | t }}</h2>
+          <h2 class="seo-editor__card-title" id="seo-editor-search" appUiCardTitle>
+            {{ 'seoEditor.search.heading' | t }}
+          </h2>
           <p appUiCardDescription>{{ 'seoEditor.search.lead' | t }}</p>
         </div>
         <div class="seo-editor__card-content" appUiCardContent>
@@ -67,7 +69,9 @@
 
       <section class="seo-editor__card" aria-labelledby="seo-editor-away" appUiCard>
         <div appUiCardHeader>
-          <h2 id="seo-editor-away" appUiCardTitle>{{ 'seoEditor.away.heading' | t }}</h2>
+          <h2 class="seo-editor__card-title" id="seo-editor-away" appUiCardTitle>
+            {{ 'seoEditor.away.heading' | t }}
+          </h2>
           <p appUiCardDescription>{{ 'seoEditor.away.lead' | t }}</p>
         </div>
         <div class="seo-editor__card-content" appUiCardContent>
@@ -100,7 +104,9 @@
 
       <section class="seo-editor__card" aria-labelledby="seo-editor-console" appUiCard>
         <div appUiCardHeader>
-          <h2 id="seo-editor-console" appUiCardTitle>{{ 'seoEditor.console.heading' | t }}</h2>
+          <h2 class="seo-editor__card-title" id="seo-editor-console" appUiCardTitle>
+            {{ 'seoEditor.console.heading' | t }}
+          </h2>
           <p appUiCardDescription>{{ 'seoEditor.console.lead' | t }}</p>
         </div>
         <div class="seo-editor__card-content" appUiCardContent>
@@ -116,6 +122,7 @@
             [rows]="8"
             contentLang="en"
             monospace
+            wrap="off"
           />
           <app-form-text
             [formField]="_seoForm.developerConsole.greeting"
@@ -126,8 +133,11 @@
 
           <fieldset class="seo-editor__group">
             <legend class="seo-editor__legend">{{ 'seoEditor.console.commands' | t }}</legend>
-            <p class="seo-editor__description">
-              {{ 'seoEditor.console.commandsDescription' | t: { builtins: _builtinCommands } }}
+            <p class="seo-editor__description" id="seo-editor-commands-description">
+              {{
+                'seoEditor.console.commandsDescription'
+                  | t: { builtins: _builtinCommands, max: _maxCommands }
+              }}
             </p>
             <div class="seo-editor__commands">
               @for (
@@ -138,22 +148,12 @@
                 @let commandName = 'seoEditor.console.command' | t: { number: index + 1 };
                 <fieldset class="seo-editor__command">
                   <legend class="seo-editor__command-legend">{{ commandName }}</legend>
-                  <button
-                    class="seo-editor__remove"
-                    [attr.aria-label]="'seoEditor.console.remove' | t: { name: commandName }"
-                    (click)="_removeCommand(index)"
-                    appUiButton
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                  >
-                    <app-ui-icon name="trash" />
-                  </button>
                   <div class="seo-editor__languages">
                     <app-form-text
                       [formField]="command.name"
                       [label]="'seoEditor.console.name' | t"
                       [description]="'seoEditor.console.nameDescription' | t"
+                      [descriptionIds]="['seo-editor-commands-description']"
                       contentLang="en"
                     />
                     <app-form-text
@@ -176,6 +176,18 @@
                     [description]="'seoEditor.console.urlDescription' | t"
                     type="url"
                   />
+                  <!-- After the fields: removing is the last thing to do with a command. -->
+                  <button
+                    class="seo-editor__remove"
+                    [attr.aria-label]="'seoEditor.console.remove' | t: { name: commandName }"
+                    (click)="_removeCommand(index)"
+                    appUiButton
+                    variant="ghost"
+                    type="button"
+                  >
+                    <app-ui-icon name="trash" />
+                    {{ 'seoEditor.console.removeShort' | t }}
+                  </button>
                 </fieldset>
               } @empty {
                 <p appUiText="muted">{{ 'seoEditor.console.noCommands' | t }}</p>

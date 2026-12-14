@@ -6,10 +6,14 @@ import {
   CONSOLE_COMMAND_NAME_MAX,
   CONSOLE_COMMAND_NAME_PATTERN,
   CONSOLE_COMMAND_OUTPUT_MAX,
+  CONSOLE_COMMAND_URL_MAX,
   CONSOLE_COMMANDS_MAX,
   CONSOLE_GREETING_MAX,
+  hasHiddenConsoleCharacters,
+  isAllowedConsoleUrl,
   isReservedConsoleName,
   normalizeConsoleText,
+  normalizeLineBreaks,
   SEO_AWAY_DELAY_DEFAULT,
   SEO_AWAY_DELAY_MAX,
   SEO_AWAY_DELAY_MIN,
@@ -20,7 +24,14 @@ import {
 
 export type { ConsoleBuiltinCommand } from '@portfolio/contracts/seo-limits';
 // The same rules as the backend, so the editor can check a command name and show the stored text.
-export { CONSOLE_BUILTIN_COMMANDS, isReservedConsoleName, normalizeConsoleText };
+export {
+  CONSOLE_BUILTIN_COMMANDS,
+  hasHiddenConsoleCharacters,
+  isAllowedConsoleUrl,
+  isReservedConsoleName,
+  normalizeConsoleText,
+  normalizeLineBreaks,
+};
 
 /** An uploaded image with its alt text, e.g. the preview image for shared links. */
 export interface SeoImage {
@@ -48,7 +59,7 @@ export interface ConsoleCommandSettings {
 export interface DeveloperConsoleSettings {
   /** `false` keeps the texts, but the console stays quiet. */
   enabled: boolean;
-  /** Above the boot lines, e.g. ASCII art. */
+  /** Above the boot lines, e.g. ASCII art. Stored as typed, spaces and empty lines included. */
   banner?: string;
   /** Below the boot lines. */
   greeting?: string;
@@ -85,12 +96,15 @@ export const SEO_LIMITS = {
   awayDelayDefault: SEO_AWAY_DELAY_DEFAULT,
 } as const;
 
+/** The limits of the console greeting, so the editor can say so before sending. */
 export const CONSOLE_LIMITS = {
   banner: CONSOLE_BANNER_MAX,
   greeting: CONSOLE_GREETING_MAX,
   commands: CONSOLE_COMMANDS_MAX,
   commandName: CONSOLE_COMMAND_NAME_MAX,
+  /** A `RegExp` kept as a value: a lower-case word, as typed without brackets. */
   commandNamePattern: CONSOLE_COMMAND_NAME_PATTERN,
   commandDescription: CONSOLE_COMMAND_DESCRIPTION_MAX,
   commandOutput: CONSOLE_COMMAND_OUTPUT_MAX,
+  commandUrl: CONSOLE_COMMAND_URL_MAX,
 } as const;

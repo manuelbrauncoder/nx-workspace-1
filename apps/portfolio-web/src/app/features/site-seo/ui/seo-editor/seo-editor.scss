@@ -11,7 +11,13 @@
 }
 
 .seo-editor__status {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+// Above the legends of the fields, so the card reads as the larger unit.
+.seo-editor__card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .seo-editor__form {
@@ -61,23 +67,25 @@
   margin-bottom: 1rem;
 }
 
-// The remove button sits in the top right corner, the legend has to stay the first child.
+// On a phone a line between the commands, the card already has a frame and every pixel of width
+// counts. From `md` each command is a box of its own.
 .seo-editor__command {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   margin: 0;
-  // Inside a card already, so a little tighter on a phone.
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
 
   @include up(md) {
     padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 }
 
+// Floated, so the fieldset does not draw it into its border.
 .seo-editor__command-legend {
   float: left;
   padding: 0;
@@ -85,9 +93,7 @@
 }
 
 .seo-editor__remove {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
+  align-self: flex-start;
 }
 
 .seo-editor__actions {

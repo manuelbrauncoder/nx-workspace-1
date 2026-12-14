@@ -63,7 +63,7 @@ describe('SeoDtoMapper', () => {
     });
   });
 
-  it('tidies the console texts like the backend and leaves out empty ones', () => {
+  it('tidies the console texts like the backend, keeps the banner and leaves out empty ones', () => {
     const settings: SeoSettings = {
       ...mapper().toModel(DTO),
       developerConsole: {
@@ -76,7 +76,7 @@ describe('SeoDtoMapper', () => {
 
     expect(mapper().toInputDto(settings).developerConsole).toEqual({
       enabled: false,
-      banner: '  /\\_/\\',
+      banner: '\n  /\\_/\\  \n',
       greeting: undefined,
       commands: [{ name: 'coffee', description: 'Refill', output: 'Done', url: undefined }],
     });

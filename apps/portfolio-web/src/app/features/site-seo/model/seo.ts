@@ -4,8 +4,9 @@ export {
   CONSOLE_BUILTIN_COMMANDS,
   CONSOLE_LIMITS,
   SEO_LIMITS,
+  hasHiddenConsoleCharacters,
+  isAllowedConsoleUrl,
   isReservedConsoleName,
-  normalizeConsoleText,
 } from '@api/seo/seo';
 export type {
   ConsoleBuiltinCommand,

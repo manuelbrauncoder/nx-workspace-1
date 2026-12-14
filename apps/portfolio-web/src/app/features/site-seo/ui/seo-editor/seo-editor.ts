@@ -1,4 +1,13 @@
-import { Component, computed, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import {
   applyEach,
   disabled,
@@ -41,6 +50,8 @@ import {
   CONSOLE_BUILTIN_COMMANDS,
   CONSOLE_LIMITS,
   DeveloperConsoleSettings,
+  hasHiddenConsoleCharacters,
+  isAllowedConsoleUrl,
   isReservedConsoleName,
   Seo,
   SEO_LIMITS,
@@ -73,8 +84,6 @@ interface SeoFormModel {
   awayTitleDelaySeconds: number;
   developerConsole: DeveloperConsoleFormModel;
 }
-
-const URL_PATTERN = /^https?:\/\/\S+$/;
 
 const isBlank = (text: string) => text.trim() === '';
 const isEmpty = (text: Localized<string>) => isBlank(text.de) && isBlank(text.en);
@@ -170,6 +179,7 @@ export class SeoEditor {
   private readonly _i18n = inject(I18nService);
   private readonly _toast = inject(UiToastService);
   private readonly _developerConsole = inject(DeveloperConsole);
+  private readonly _injector = inject(Injector);
 
   private readonly _breadcrumb: UiBreadcrumbItem[] = [
     { labelKey: 'admin.areas.hub', path: '/admin' },
@@ -205,7 +215,13 @@ export class SeoEditor {
       disabled(path.awayTitleDelaySeconds, ({ valueOf }) => isEmpty(valueOf(path.awayTitle)));
       this._consoleRules(path.developerConsole);
     },
-    { submission: { action: () => this._save() } },
+    {
+      submission: {
+        action: () => this._save(),
+        // The form is long: the cursor goes to the first field that needs a fix.
+        onInvalid: () => this._seoForm().errorSummary()[0]?.fieldTree().focusBoundControl(),
+      },
+    },
   );
 
   constructor() {
@@ -240,7 +256,9 @@ export class SeoEditor {
   /** The console texts are English only, so one field each. */
   private _consoleRules<K extends PathKind>(path: SchemaPathTree<DeveloperConsoleFormModel, K>) {
     this._maxLength(path.banner, CONSOLE_LIMITS.banner);
+    this._visibleRules(path.banner, { block: true });
     this._maxLength(path.greeting, CONSOLE_LIMITS.greeting);
+    this._visibleRules(path.greeting);
     applyEach(path.commands, (command) => {
       this._requiredText(command.name, CONSOLE_LIMITS.commandName);
       validate(command.name, ({ value, valueOf }) => {
@@ -249,13 +267,27 @@ export class SeoEditor {
         return this._commandNameError(name, names);
       });
       this._requiredText(command.description, CONSOLE_LIMITS.commandDescription);
+      this._visibleRules(command.description);
       this._requiredText(command.output, CONSOLE_LIMITS.commandOutput);
+      this._visibleRules(command.output, { block: true });
       validate(command.url, ({ value }) =>
-        value().trim() !== '' && !URL_PATTERN.test(value().trim())
+        value().trim() !== '' && !isAllowedConsoleUrl(value().trim())
           ? { kind: 'url', message: this._i18n.translate('seoEditor.console.validation.url') }
           : undefined,
       );
     });
+  }
+
+  /** Nothing the reader cannot see: tabs, control characters, ANSI codes, bidi controls. */
+  private _visibleRules<K extends PathKind>(
+    path: SchemaPathTree<string, K>,
+    options: { block?: boolean } = {},
+  ) {
+    validate(path, ({ value }) =>
+      hasHiddenConsoleCharacters(value(), options)
+        ? { kind: 'hidden', message: this._i18n.translate('seoEditor.console.validation.hidden') }
+        : undefined,
+    );
   }
 
   /** What the console needs of a name: a free variable, once among the commands. */
@@ -306,14 +338,25 @@ export class SeoEditor {
     });
   }
 
+  /** The cursor waits in the name of the new command. */
   private _addCommand(): void {
+    const index = this._model().developerConsole.commands.length;
     this._updateCommands((commands) => [...commands, emptyCommand()]);
+    afterNextRender(
+      () => this._seoForm.developerConsole.commands[index]?.name().focusBoundControl(),
+      { injector: this._injector },
+    );
   }
 
+  /**
+   * The removed command took the focus with it, so it goes to the add button. Only after the
+   * render: at the limit the button is still disabled until then.
+   */
   private _removeCommand(index: number): void {
     this._updateCommands((commands) => commands.filter((_command, position) => position !== index));
-    // The removed command took the focus with it.
-    this._addCommandButton()?.nativeElement.focus();
+    afterNextRender(() => this._addCommandButton()?.nativeElement.focus(), {
+      injector: this._injector,
+    });
   }
 
   private _updateCommands(

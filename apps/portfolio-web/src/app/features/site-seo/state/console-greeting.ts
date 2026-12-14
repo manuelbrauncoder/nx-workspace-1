@@ -91,8 +91,14 @@ export class ConsoleGreeting {
     this._console.register([...builtins, ...own]);
   }
 
+  /** A failed load answers with a line, the next command tries again. */
   private async _answer(answer: (portfolio: Portfolio) => string): Promise<string> {
-    return answer(await this._loadPortfolio());
+    try {
+      return answer(await this._loadPortfolio());
+    } catch (error) {
+      this._log.debug('Portfolio for the console not loaded', error);
+      return 'Could not load the portfolio. Try again in a moment.';
+    }
   }
 
   /** Loads the content once; after a failure the next command tries again. */
