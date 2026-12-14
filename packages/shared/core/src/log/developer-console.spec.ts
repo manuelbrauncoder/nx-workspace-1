@@ -160,6 +160,18 @@ describe('DeveloperConsole', () => {
     expect(devConsole.isNameFree('tea')).toBe(true);
   });
 
+  it('steps aside when a script sets the name', async () => {
+    const devConsole = setup();
+    register(devConsole, [{ name: 'coffee', description: 'Coffee', run: () => 'Hot' }]);
+
+    (window as unknown as Record<string, unknown>)['coffee'] = 'a library global';
+    await settle();
+
+    expect(type('coffee')).toBe('a library global');
+    expect(print).not.toHaveBeenCalled();
+    expect(devConsole.isNameFree('coffee')).toBe(false);
+  });
+
   it('does nothing on the server', () => {
     // A document without a window, as during server rendering.
     const devConsole = setup(document.implementation.createHTMLDocument());

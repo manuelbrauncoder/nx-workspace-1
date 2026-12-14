@@ -132,6 +132,17 @@ export class DeveloperConsole {
           void this._run(command.name);
           return undefined;
         },
+        // A script that sets the name, e.g. a library defining its global, gets it: the command
+        // steps aside instead of throwing in strict code.
+        set: (value: unknown) => {
+          this._commands.delete(command.name);
+          Object.defineProperty(window, command.name, {
+            value,
+            configurable: true,
+            enumerable: true,
+            writable: true,
+          });
+        },
       });
       this._commands.set(command.name, command);
     }
