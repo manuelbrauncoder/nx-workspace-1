@@ -1,4 +1,9 @@
-import { SEO_AWAY_DELAY_MAX, SEO_AWAY_TITLE_MAX } from '@portfolio/contracts/seo';
+import {
+  CONSOLE_BANNER_MAX,
+  CONSOLE_COMMANDS_MAX,
+  SEO_AWAY_DELAY_MAX,
+  SEO_AWAY_TITLE_MAX,
+} from '@portfolio/contracts/seo';
 import { db } from '@server/core/db/db';
 import { sql } from 'drizzle-orm';
 import { readFile } from 'node:fs/promises';
@@ -17,6 +22,13 @@ const settings = {
   description: l('Beschreibung', 'Description'),
   awayTitleDelaySeconds: 3,
 };
+
+const coffee = { name: 'coffee', description: 'Refill', output: '☕ Done.' };
+const developerConsole = { enabled: true, commands: [coffee] };
+const withConsole = (changes: Record<string, unknown>) => ({
+  ...settings,
+  developerConsole: { ...developerConsole, ...changes },
+});
 
 describe('seo', () => {
   it('is null until an admin saved the settings', async () => {
@@ -63,6 +75,41 @@ describe('seo', () => {
     expect(read.body.seo).toEqual(saved.body.seo);
   });
 
+  it('saves the console greeting and keeps the spaces at the start of a line', async () => {
+    const admin = await adminAgent();
+
+    const saved = await admin
+      .put('/api/v1/seo')
+      .send(
+        withConsole({
+          banner: '\r\n  /\\_/\\  \r\n ( o.o ) \r\n\r\n',
+          greeting: ' Hi there ',
+          commands: [{ ...coffee, url: 'https://example.com/coffee' }],
+        }),
+      )
+      .expect(200);
+
+    expect(saved.body.seo.developerConsole).toEqual({
+      enabled: true,
+      banner: '  /\\_/\\\n ( o.o )',
+      greeting: 'Hi there',
+      commands: [{ ...coffee, url: 'https://example.com/coffee' }],
+    });
+    const read = await request(app).get('/api/v1/seo').expect(200);
+    expect(read.body.seo.developerConsole).toEqual(saved.body.seo.developerConsole);
+  });
+
+  it('keeps a switched off console greeting with its texts', async () => {
+    const admin = await adminAgent();
+
+    const saved = await admin
+      .put('/api/v1/seo')
+      .send(withConsole({ enabled: false }))
+      .expect(200);
+
+    expect(saved.body.seo.developerConsole).toEqual({ ...developerConsole, enabled: false });
+  });
+
   it('removes the preview image and the away title that are not sent', async () => {
     const admin = await adminAgent();
     const imageId = await uploadedMediaId(admin);
@@ -72,6 +119,7 @@ describe('seo', () => {
         ...settings,
         ogImage: { id: imageId, alt: l('Logo', 'Logo') },
         awayTitle: l('Bis gleich', 'See you'),
+        developerConsole,
       })
       .expect(200);
 
@@ -79,6 +127,7 @@ describe('seo', () => {
 
     expect(replaced.body.seo).not.toHaveProperty('ogImage');
     expect(replaced.body.seo).not.toHaveProperty('awayTitle');
+    expect(replaced.body.seo).not.toHaveProperty('developerConsole');
     expect(replaced.body.seo.title).toEqual(settings.title);
   });
 
@@ -95,6 +144,31 @@ describe('seo', () => {
     ['a delay of zero', { ...settings, awayTitleDelaySeconds: 0 }],
     ['a delay over the limit', { ...settings, awayTitleDelaySeconds: SEO_AWAY_DELAY_MAX + 1 }],
     ['a delay that is not whole', { ...settings, awayTitleDelaySeconds: 1.5 }],
+    ['a console greeting without the switch', withConsole({ enabled: undefined })],
+    ['a blank banner', withConsole({ banner: ' \n  \n' })],
+    ['a banner over the limit', withConsole({ banner: 'x'.repeat(CONSOLE_BANNER_MAX + 1) })],
+    ['a blank greeting', withConsole({ greeting: '  ' })],
+    [
+      'too many commands',
+      withConsole({
+        commands: Array.from({ length: CONSOLE_COMMANDS_MAX + 1 }, (_, i) => ({
+          ...coffee,
+          name: `cmd${i}`,
+        })),
+      }),
+    ],
+    ['a command name with a space', withConsole({ commands: [{ ...coffee, name: 'make tea' }] })],
+    ['a command name in capitals', withConsole({ commands: [{ ...coffee, name: 'Coffee' }] })],
+    ['a built-in command name', withConsole({ commands: [{ ...coffee, name: 'whoami' }] })],
+    ['a reserved word as name', withConsole({ commands: [{ ...coffee, name: 'delete' }] })],
+    ['a devtools helper as name', withConsole({ commands: [{ ...coffee, name: 'clear' }] })],
+    ['the same command name twice', withConsole({ commands: [coffee, coffee] })],
+    [
+      'a command without a description',
+      withConsole({ commands: [{ ...coffee, description: '' }] }),
+    ],
+    ['a blank command output', withConsole({ commands: [{ ...coffee, output: '\n ' }] })],
+    ['a command link without http', withConsole({ commands: [{ ...coffee, url: 'ftp://x.org' }] })],
   ])('rejects %s', async (_case, body) => {
     const admin = await adminAgent();
     await admin.put('/api/v1/seo').send(body).expect(400);
@@ -119,6 +193,7 @@ describe('seo', () => {
     const res = await request(app).get('/api/v1/seo').expect(200);
     expect(res.body.seo.ogImage.url).toMatch(/\/media\//);
     expect(res.body.seo.awayTitle.en).toBe('💾 Progress saved');
+    expect(res.body.seo.developerConsole.enabled).toBe(true);
   });
 });
 

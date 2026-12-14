@@ -9,10 +9,11 @@ async function toResponse(row: SeoRow) {
   return {
     title: row.title,
     description: row.description,
-    // a missing image or away title is left out, not sent as null
+    // a missing image, away title or console greeting is left out, not sent as null
     ...(row.ogImage && { ogImage: await resolveImages(row.ogImage) }),
     ...(row.awayTitle && { awayTitle: row.awayTitle }),
     awayTitleDelaySeconds: row.awayTitleDelaySeconds,
+    ...(row.developerConsole && { developerConsole: row.developerConsole }),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -38,6 +39,7 @@ export async function saveSeo(input: SeoInput) {
     ogImage: input.ogImage ?? null,
     awayTitle: input.awayTitle ?? null,
     awayTitleDelaySeconds: input.awayTitleDelaySeconds,
+    developerConsole: input.developerConsole ?? null,
   };
   const [row] = await db
     .insert(seo)

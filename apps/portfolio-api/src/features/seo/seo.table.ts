@@ -1,3 +1,4 @@
+import type { DeveloperConsoleInput } from '@portfolio/contracts/seo';
 import { sql } from 'drizzle-orm';
 import { check, integer, jsonb, pgTable, timestamp } from 'drizzle-orm/pg-core';
 
@@ -21,6 +22,8 @@ export const seo = pgTable(
     awayTitle: jsonb('away_title').$type<Bilingual>(),
     // every save sends it; the default only fills the row moved over from the portfolio content
     awayTitleDelaySeconds: integer('away_title_delay_seconds').notNull().default(3),
+    // the greeting in the browser console; without one the console stays quiet
+    developerConsole: jsonb('developer_console').$type<DeveloperConsoleInput>(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [check('seo_single_row', sql`${table.id} = 1`)],

@@ -18,5 +18,17 @@
     "de": "💾 Fortschritt gespeichert",
     "en": "💾 Progress saved"
   },
-  "awayTitleDelaySeconds": 3
+  "awayTitleDelaySeconds": 3,
+  "developerConsole": {
+    "enabled": true,
+    "banner": " __  __ ___ \n|  \\/  | _ )\n| |\\/| | _ \\\n|_|  |_|___/",
+    "greeting": "You read consoles? We should talk.",
+    "commands": [
+      {
+        "name": "coffee",
+        "description": "Refill the developer",
+        "output": "☕ Brewing… done. Back to work."
+      }
+    ]
+  }
 }

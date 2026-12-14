@@ -1,0 +1,1 @@
+ALTER TABLE "seo" ADD COLUMN "developer_console" jsonb;

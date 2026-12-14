@@ -104,7 +104,16 @@ interface Seo {
   ogImage?: Image; // preview image for shared links, without one the site default applies
   awayTitle?: L; // up to 60 characters per language, the tab title while the visitor is away
   awayTitleDelaySeconds: number; // 1 to 60, default 3
+  developerConsole?: DeveloperConsole; // the greeting in the browser console
   updatedAt: string;
+}
+
+/** The greeting for developers in the browser console. English only, no `L`. */
+interface DeveloperConsole {
+  enabled: boolean; // false keeps the texts, the console stays quiet
+  banner?: string; // up to 2000 characters, e.g. ASCII art
+  greeting?: string; // up to 200 characters, one line below the boot lines
+  commands: { name: string; description: string; output: string; url?: string }[]; // up to 10
 }
 ```
 
@@ -169,19 +178,20 @@ The `description` of a project is rich text: HTML in the formats of the rich tex
 
 ## SEO settings
 
-Title, description and preview image of the start page, and the tab title while the visitor is away, are a feature of their own (`seo`). They are one row in the table `seo`, not a section of `portfolio_sections`. The schemas are in [`seo.ts`](../../../packages/portfolio/contracts/src/seo.ts), the limits in [`seo-limits.ts`](../../../packages/portfolio/contracts/src/seo-limits.ts).
+Title, description and preview image of the start page, the tab title while the visitor is away and the greeting in the browser console are a feature of their own (`seo`). They are one row in the table `seo`, not a section of `portfolio_sections`. The schemas are in [`seo.ts`](../../../packages/portfolio/contracts/src/seo.ts), the limits in [`seo-limits.ts`](../../../packages/portfolio/contracts/src/seo-limits.ts).
 
 | Endpoint   | Access | What it does                                                  |
 | ---------- | ------ | ------------------------------------------------------------- |
 | `GET /seo` | public | The settings in both languages, `{ seo }`, `null` until saved |
 | `PUT /seo` | admin  | Replaces the settings as a whole, answers with `{ seo }`      |
 
-- **`PUT`** replaces everything. An optional field that is not sent is removed: without `ogImage` the site uses its default image, without `awayTitle` the tab keeps the title of the page. `awayTitleDelaySeconds` is required, 1 to 60.
+- **`PUT`** replaces everything. An optional field that is not sent is removed: without `ogImage` the site uses its default image, without `awayTitle` the tab keeps the title of the page, without `developerConsole` the console stays quiet. `awayTitleDelaySeconds` is required, 1 to 60.
 - **`awayTitle`** is both languages or none. The web app shows it while the tab is hidden, after the delay, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden).
 - `ogImage` is an image reference `{ id, alt }` like the images of the content, an unknown id is a 400. `GET` returns it resolved with `url`, `width`, `height` and the alt text in both languages.
+- **`developerConsole`** is English only: the console is a place for developers, not a page of the site. `banner` and `output` are blocks like ASCII art. `normalizeConsoleText()` (in `seo-limits.ts`, the editor uses it too) unifies line breaks and removes spaces at the end of a line and empty lines around the text, spaces at the start of a line stay. `greeting` and `description` are trimmed. A command `name` is a lower-case word (`^[a-z][a-z0-9_]*$`, up to 20 characters) that is unique and not reserved: `isReservedConsoleName()` refuses the built-in commands of the web app (`CONSOLE_BUILTIN_COMMANDS`: `help`, `whoami`, `ls`, `skills`, `contact`, `hire`), words JavaScript reserves and the helpers of the browser devtools (`clear`, `keys` …), which the console would read before a variable of the page. `url` is optional, `http(s)` only
 - The first `PUT` creates the row, so no `POST` exists. `GET` has no `?lang=`: both languages always come.
 
-Limits: `title` 200 characters, `description` 300, `awayTitle` 60, per language.
+Limits: `title` 200 characters, `description` 300, `awayTitle` 60, per language. Console: `banner` 2000, `greeting` 200, 10 commands with `description` 80 and `output` 1000.
 
 ## Media
 
@@ -291,3 +301,5 @@ Migration `0006_project_published` marks every project of the stored `projects` 
 Migration `0007_hero_role_settings_cleanup` follows the redesign of the start page. The stored `hero` gets `roleAccent` and `role` ("Frontend" and "Developer" in both languages, the text the page showed so far) unless it already has them, and loses `description`, `mapPlace` and `mapCoordinates`. The stored `settings` lose `name`, `phone` and `address`, which no page read. Both parts can run again without changes. It only goes forward: an older API image would expect the removed fields, going back needs the database backup from before the release. Release the API first, then the web app: the API answers `GET` with the stored content as it is, so a new web app against the old API gets a hero without `roleAccent` and `role` and cannot show the start page. An older web app against the new API still shows the start page, its editor no longer saves a new hero.
 
 Migration `0009_seo` creates the table `seo`, a single row (`id` is always 1, enforced by a check). Migration `0010_move_seo_section` moves a stored `seo` section over into it (title, description and preview image) and deletes the section from `portfolio_sections`. The away title starts empty and the delay at 3 seconds. Both can run again without changes: the move keeps a row that already exists. The move only goes forward: take a database backup before the release, as for `0007`.
+
+Migration `0011_developer_console` adds the column `developer_console` (`jsonb`, nullable). Existing settings stay without a console greeting until the admin saves one. An older API image ignores the column, an older web app saves the settings without it and so removes the greeting.
