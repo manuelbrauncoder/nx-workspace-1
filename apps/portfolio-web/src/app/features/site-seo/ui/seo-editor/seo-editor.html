@@ -16,78 +16,184 @@
       <p class="seo-editor__status" appUiText="lead">{{ 'seoEditor.missing' | t }}</p>
     }
     <form class="seo-editor__form" [formRoot]="_seoForm">
-      <section class="seo-editor__section" aria-labelledby="seo-editor-search">
-        <h2 id="seo-editor-search" appUiText="heading">{{ 'seoEditor.search.heading' | t }}</h2>
+      <section class="seo-editor__card" aria-labelledby="seo-editor-search" appUiCard>
+        <div appUiCardHeader>
+          <h2 id="seo-editor-search" appUiCardTitle>{{ 'seoEditor.search.heading' | t }}</h2>
+          <p appUiCardDescription>{{ 'seoEditor.search.lead' | t }}</p>
+        </div>
+        <div class="seo-editor__card-content" appUiCardContent>
+          <fieldset class="seo-editor__group">
+            <legend class="seo-editor__legend">{{ 'seoEditor.search.title' | t }}</legend>
+            <p class="seo-editor__description" id="seo-editor-title-description">
+              {{ 'seoEditor.search.titleDescription' | t }}
+            </p>
+            <div class="seo-editor__languages">
+              @for (language of _languages; track language.code) {
+                <app-form-text
+                  [formField]="_seoForm.title[language.code]"
+                  [label]="language.label | t"
+                  [descriptionIds]="['seo-editor-title-description']"
+                  [contentLang]="language.code"
+                />
+              }
+            </div>
+          </fieldset>
 
-        <fieldset class="seo-editor__group">
-          <legend class="seo-editor__legend">{{ 'seoEditor.search.title' | t }}</legend>
-          <p class="seo-editor__description" id="seo-editor-title-description">
-            {{ 'seoEditor.search.titleDescription' | t }}
-          </p>
-          <div class="seo-editor__languages">
-            @for (language of _languages; track language.code) {
-              <app-form-text
-                [formField]="_seoForm.title[language.code]"
-                [label]="language.label | t"
-                [descriptionIds]="['seo-editor-title-description']"
-                [contentLang]="language.code"
-              />
-            }
-          </div>
-        </fieldset>
+          <fieldset class="seo-editor__group">
+            <legend class="seo-editor__legend">{{ 'seoEditor.search.description' | t }}</legend>
+            <p class="seo-editor__description" id="seo-editor-description-description">
+              {{ 'seoEditor.search.descriptionDescription' | t }}
+            </p>
+            <div class="seo-editor__languages">
+              @for (language of _languages; track language.code) {
+                <app-form-textarea
+                  [formField]="_seoForm.description[language.code]"
+                  [label]="language.label | t"
+                  [descriptionIds]="['seo-editor-description-description']"
+                  [contentLang]="language.code"
+                  [rows]="3"
+                />
+              }
+            </div>
+          </fieldset>
 
-        <fieldset class="seo-editor__group">
-          <legend class="seo-editor__legend">{{ 'seoEditor.search.description' | t }}</legend>
-          <p class="seo-editor__description" id="seo-editor-description-description">
-            {{ 'seoEditor.search.descriptionDescription' | t }}
-          </p>
-          <div class="seo-editor__languages">
-            @for (language of _languages; track language.code) {
-              <app-form-textarea
-                [formField]="_seoForm.description[language.code]"
-                [label]="language.label | t"
-                [descriptionIds]="['seo-editor-description-description']"
-                [contentLang]="language.code"
-                [rows]="3"
-              />
-            }
-          </div>
-        </fieldset>
-
-        <app-image-field
-          [field]="_seoForm.ogImage"
-          [label]="'seoEditor.search.ogImage' | t"
-          removable
-        />
+          <app-image-field
+            [field]="_seoForm.ogImage"
+            [label]="'seoEditor.search.ogImage' | t"
+            removable
+          />
+        </div>
       </section>
 
-      <section class="seo-editor__section" aria-labelledby="seo-editor-away">
-        <h2 id="seo-editor-away" appUiText="heading">{{ 'seoEditor.away.heading' | t }}</h2>
+      <section class="seo-editor__card" aria-labelledby="seo-editor-away" appUiCard>
+        <div appUiCardHeader>
+          <h2 id="seo-editor-away" appUiCardTitle>{{ 'seoEditor.away.heading' | t }}</h2>
+          <p appUiCardDescription>{{ 'seoEditor.away.lead' | t }}</p>
+        </div>
+        <div class="seo-editor__card-content" appUiCardContent>
+          <fieldset class="seo-editor__group">
+            <legend class="seo-editor__legend">{{ 'seoEditor.away.title' | t }}</legend>
+            <p class="seo-editor__description" id="seo-editor-away-description">
+              {{ 'seoEditor.away.titleDescription' | t }}
+            </p>
+            <div class="seo-editor__languages">
+              @for (language of _languages; track language.code) {
+                <app-form-text
+                  [formField]="_seoForm.awayTitle[language.code]"
+                  [label]="language.label | t"
+                  [descriptionIds]="['seo-editor-away-description']"
+                  [contentLang]="language.code"
+                />
+              }
+            </div>
+          </fieldset>
 
-        <fieldset class="seo-editor__group">
-          <legend class="seo-editor__legend">{{ 'seoEditor.away.title' | t }}</legend>
-          <p class="seo-editor__description" id="seo-editor-away-description">
-            {{ 'seoEditor.away.titleDescription' | t }}
-          </p>
-          <div class="seo-editor__languages">
-            @for (language of _languages; track language.code) {
-              <app-form-text
-                [formField]="_seoForm.awayTitle[language.code]"
-                [label]="language.label | t"
-                [descriptionIds]="['seo-editor-away-description']"
-                [contentLang]="language.code"
-              />
-            }
-          </div>
-        </fieldset>
+          <app-form-stepper
+            [formField]="_seoForm.awayTitleDelaySeconds"
+            [label]="'seoEditor.away.delay' | t"
+            [description]="'seoEditor.away.delayDescription' | t"
+            [decreaseLabel]="'seoEditor.away.decrease' | t"
+            [increaseLabel]="'seoEditor.away.increase' | t"
+          />
+        </div>
+      </section>
 
-        <app-form-stepper
-          [formField]="_seoForm.awayTitleDelaySeconds"
-          [label]="'seoEditor.away.delay' | t"
-          [description]="'seoEditor.away.delayDescription' | t"
-          [decreaseLabel]="'seoEditor.away.decrease' | t"
-          [increaseLabel]="'seoEditor.away.increase' | t"
-        />
+      <section class="seo-editor__card" aria-labelledby="seo-editor-console" appUiCard>
+        <div appUiCardHeader>
+          <h2 id="seo-editor-console" appUiCardTitle>{{ 'seoEditor.console.heading' | t }}</h2>
+          <p appUiCardDescription>{{ 'seoEditor.console.lead' | t }}</p>
+        </div>
+        <div class="seo-editor__card-content" appUiCardContent>
+          <app-form-switch
+            [formField]="_seoForm.developerConsole.enabled"
+            [label]="'seoEditor.console.enabled' | t"
+            [description]="'seoEditor.console.enabledDescription' | t"
+          />
+          <app-form-textarea
+            [formField]="_seoForm.developerConsole.banner"
+            [label]="'seoEditor.console.banner' | t"
+            [description]="'seoEditor.console.bannerDescription' | t"
+            [rows]="8"
+            contentLang="en"
+            monospace
+          />
+          <app-form-text
+            [formField]="_seoForm.developerConsole.greeting"
+            [label]="'seoEditor.console.greeting' | t"
+            [description]="'seoEditor.console.greetingDescription' | t"
+            contentLang="en"
+          />
+
+          <fieldset class="seo-editor__group">
+            <legend class="seo-editor__legend">{{ 'seoEditor.console.commands' | t }}</legend>
+            <p class="seo-editor__description">
+              {{ 'seoEditor.console.commandsDescription' | t: { builtins: _builtinCommands } }}
+            </p>
+            <div class="seo-editor__commands">
+              @for (
+                command of _seoForm.developerConsole.commands;
+                track command;
+                let index = $index
+              ) {
+                @let commandName = 'seoEditor.console.command' | t: { number: index + 1 };
+                <fieldset class="seo-editor__command">
+                  <legend class="seo-editor__command-legend">{{ commandName }}</legend>
+                  <button
+                    class="seo-editor__remove"
+                    [attr.aria-label]="'seoEditor.console.remove' | t: { name: commandName }"
+                    (click)="_removeCommand(index)"
+                    appUiButton
+                    variant="ghost"
+                    size="icon"
+                    type="button"
+                  >
+                    <app-ui-icon name="trash" />
+                  </button>
+                  <div class="seo-editor__languages">
+                    <app-form-text
+                      [formField]="command.name"
+                      [label]="'seoEditor.console.name' | t"
+                      [description]="'seoEditor.console.nameDescription' | t"
+                      contentLang="en"
+                    />
+                    <app-form-text
+                      [formField]="command.description"
+                      [label]="'seoEditor.console.description' | t"
+                      [description]="'seoEditor.console.descriptionDescription' | t"
+                      contentLang="en"
+                    />
+                  </div>
+                  <app-form-textarea
+                    [formField]="command.output"
+                    [label]="'seoEditor.console.output' | t"
+                    [rows]="4"
+                    contentLang="en"
+                    monospace
+                  />
+                  <app-form-text
+                    [formField]="command.url"
+                    [label]="'seoEditor.console.url' | t"
+                    [description]="'seoEditor.console.urlDescription' | t"
+                    type="url"
+                  />
+                </fieldset>
+              } @empty {
+                <p appUiText="muted">{{ 'seoEditor.console.noCommands' | t }}</p>
+              }
+            </div>
+            <button
+              #addCommand
+              [disabled]="_seoForm.developerConsole.commands.length >= _maxCommands"
+              (click)="_addCommand()"
+              appUiButton
+              variant="outline"
+              type="button"
+            >
+              <app-ui-icon name="plus" />
+              {{ 'seoEditor.console.add' | t }}
+            </button>
+          </fieldset>
+        </div>
       </section>
 
       @if (_store.mutationState().failure; as failure) {

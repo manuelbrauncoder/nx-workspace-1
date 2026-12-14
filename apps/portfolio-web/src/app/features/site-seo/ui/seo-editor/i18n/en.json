@@ -1,7 +1,7 @@
 {
   "title": "SEO",
   "heading": "SEO",
-  "lead": "How the start page appears in search results and shared links, and what the browser tab shows while visitors are elsewhere.",
+  "lead": "How the start page appears in search results and shared links, what the browser tab shows while visitors are elsewhere, and how the browser console greets developers.",
   "loading": "Loading the settings",
   "loadFailed": "The settings could not be loaded",
   "missing": "Not saved yet. Until then the start page uses the default texts.",
@@ -11,6 +11,7 @@
   },
   "search": {
     "heading": "Search results and shared links",
+    "lead": "How the start page appears in search results and when someone shares a link.",
     "title": "Title",
     "titleDescription": "Shown in the browser tab and in search results, followed by the name of the site.",
     "description": "Description",
@@ -19,12 +20,42 @@
   },
   "away": {
     "heading": "Tab title while visitors are elsewhere",
+    "lead": "A small hello in the browser tab while visitors are elsewhere.",
     "title": "Text",
     "titleDescription": "Shown in the browser tab once visitors open another tab, e.g. “💾 Progress saved”. Leave both fields empty to keep the title of the page.",
     "delay": "Delay in seconds",
     "delayDescription": "How long the tab is in the background before the text appears. A quick look elsewhere changes nothing. Can be set once there is a text.",
     "decrease": "One second less",
     "increase": "One second more"
+  },
+  "console": {
+    "heading": "Greeting in the browser console",
+    "lead": "For everyone who opens the developer tools on the site: a banner, boot lines with real measurements and commands to type. The texts are English only, the console is a place for developers.",
+    "enabled": "Greet developers in the console",
+    "enabledDescription": "Switched off, the console stays quiet and the texts stay saved.",
+    "banner": "Banner",
+    "bannerDescription": "Shown above the boot lines, e.g. ASCII art. Spaces at the start of a line are kept.",
+    "greeting": "Greeting",
+    "greetingDescription": "One line below the boot lines, e.g. “You read consoles? We should talk.”",
+    "commands": "Own commands",
+    "commandsDescription": "Visitors type the name without brackets. Built in are {{ builtins }}, they answer from the content of the start page.",
+    "command": "Command {{ number }}",
+    "name": "Name",
+    "nameDescription": "One word in lower case, e.g. coffee.",
+    "description": "Description",
+    "descriptionDescription": "The line help shows for the command.",
+    "output": "Answer",
+    "url": "Link",
+    "urlDescription": "Optional, shown below the answer.",
+    "remove": "Remove {{ name }}",
+    "add": "Add command",
+    "noCommands": "No own commands yet.",
+    "validation": {
+      "namePattern": "Only lower-case letters, digits and _, starting with a letter.",
+      "nameReserved": "This name is already used by the site, JavaScript or the browser.",
+      "nameTwice": "Every command needs a name of its own.",
+      "url": "Please enter an address starting with http:// or https://."
+    }
   },
   "validation": {
     "required": "Please fill in this field.",

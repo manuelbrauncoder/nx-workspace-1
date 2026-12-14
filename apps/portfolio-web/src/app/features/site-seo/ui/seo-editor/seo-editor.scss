@@ -17,11 +17,11 @@
 .seo-editor__form {
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 1.5rem;
 }
 
-// Tighter than between the sections, so a heading reads as part of its fields.
-.seo-editor__section {
+// Each area of the settings is a card of its own, so the long form reads in parts.
+.seo-editor__card-content {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -52,6 +52,42 @@
   @include up(md) {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.seo-editor__commands {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+// The remove button sits in the top right corner, the legend has to stay the first child.
+.seo-editor__command {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 0;
+  // Inside a card already, so a little tighter on a phone.
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  @include up(md) {
+    padding: 1.25rem;
+  }
+}
+
+.seo-editor__command-legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
+.seo-editor__remove {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
 }
 
 .seo-editor__actions {

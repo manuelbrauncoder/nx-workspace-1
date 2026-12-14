@@ -1,7 +1,7 @@
 {
   "title": "SEO",
   "heading": "SEO",
-  "lead": "Wie die Startseite in Suchergebnissen und geteilten Links erscheint, und was der Browser-Tab zeigt, während Besucher woanders sind.",
+  "lead": "Wie die Startseite in Suchergebnissen und geteilten Links erscheint, was der Browser-Tab zeigt, während Besucher woanders sind, und wie die Browser-Konsole Entwickler begrüßt.",
   "loading": "Einstellungen werden geladen",
   "loadFailed": "Die Einstellungen konnten nicht geladen werden",
   "missing": "Noch nicht gespeichert. Bis dahin nutzt die Startseite die Standardtexte.",
@@ -11,6 +11,7 @@
   },
   "search": {
     "heading": "Suchergebnisse und geteilte Links",
+    "lead": "So erscheint die Startseite in Suchergebnissen und wenn jemand einen Link teilt.",
     "title": "Titel",
     "titleDescription": "Steht im Browser-Tab und in Suchergebnissen, gefolgt vom Namen der Website.",
     "description": "Beschreibung",
@@ -19,12 +20,42 @@
   },
   "away": {
     "heading": "Tab-Titel, während Besucher woanders sind",
+    "lead": "Ein kleiner Gruß im Browser-Tab, solange Besucher woanders sind.",
     "title": "Text",
     "titleDescription": "Erscheint im Browser-Tab, sobald Besucher einen anderen Tab öffnen, z. B. „💾 Fortschritt gespeichert“. Beide Felder leer lassen, damit der Tab den Titel der Seite behält.",
     "delay": "Verzögerung in Sekunden",
     "delayDescription": "So lange ist der Tab im Hintergrund, bevor der Text erscheint. Ein kurzer Blick woanders hin ändert nichts. Lässt sich einstellen, sobald ein Text eingetragen ist.",
     "decrease": "Eine Sekunde weniger",
     "increase": "Eine Sekunde mehr"
+  },
+  "console": {
+    "heading": "Begrüßung in der Browser-Konsole",
+    "lead": "Für alle, die auf der Website die Entwicklertools öffnen: ein Banner, Boot-Zeilen mit echten Messwerten und Befehle zum Eintippen. Die Texte sind nur auf Englisch, die Konsole ist ein Ort für Entwickler.",
+    "enabled": "Entwickler in der Konsole begrüßen",
+    "enabledDescription": "Ausgeschaltet bleibt die Konsole still, die Texte bleiben gespeichert.",
+    "banner": "Banner",
+    "bannerDescription": "Steht über den Boot-Zeilen, z. B. ASCII-Art. Leerzeichen am Zeilenanfang bleiben erhalten.",
+    "greeting": "Begrüßung",
+    "greetingDescription": "Eine Zeile unter den Boot-Zeilen, z. B. „You read consoles? We should talk.“",
+    "commands": "Eigene Befehle",
+    "commandsDescription": "Besucher tippen den Namen ohne Klammern ein. Eingebaut sind {{ builtins }}, sie antworten aus den Inhalten der Startseite.",
+    "command": "Befehl {{ number }}",
+    "name": "Name",
+    "nameDescription": "Ein Wort aus Kleinbuchstaben, z. B. coffee.",
+    "description": "Beschreibung",
+    "descriptionDescription": "Die Zeile, die help zum Befehl zeigt.",
+    "output": "Antwort",
+    "url": "Link",
+    "urlDescription": "Optional, steht unter der Antwort.",
+    "remove": "{{ name }} entfernen",
+    "add": "Befehl hinzufügen",
+    "noCommands": "Noch keine eigenen Befehle.",
+    "validation": {
+      "namePattern": "Nur Kleinbuchstaben, Ziffern und _, am Anfang ein Buchstabe.",
+      "nameReserved": "Diesen Namen nutzt schon die Website, JavaScript oder der Browser.",
+      "nameTwice": "Jeder Befehl braucht einen eigenen Namen.",
+      "url": "Bitte gib eine Adresse mit http:// oder https:// ein."
+    }
   },
   "validation": {
     "required": "Bitte fülle dieses Feld aus.",

@@ -15,6 +15,14 @@ const DTO: SeoDto = {
   },
   awayTitle: { de: 'Bis gleich', en: 'See you' },
   awayTitleDelaySeconds: 5,
+  developerConsole: {
+    enabled: true,
+    banner: ' /\\_/\\\n( o.o )',
+    greeting: 'Hi there',
+    commands: [
+      { name: 'coffee', description: 'Refill', output: 'Done', url: 'https://example.com' },
+    ],
+  },
   updatedAt: '2026-12-11T09:00:00.000Z',
 };
 
@@ -26,6 +34,7 @@ describe('SeoDtoMapper', () => {
 
     expect(seo.updatedAt).toEqual(new Date(DTO.updatedAt));
     expect(seo.awayTitle).toEqual(DTO.awayTitle);
+    expect(seo.developerConsole).toEqual(DTO.developerConsole);
     expect(mapper().toDto(seo)).toEqual(DTO);
   });
 
@@ -50,6 +59,26 @@ describe('SeoDtoMapper', () => {
       ogImage: { id: DTO.ogImage?.id, alt: { de: 'Logo', en: 'Logo' } },
       awayTitle: { de: 'Bis gleich', en: 'See you' },
       awayTitleDelaySeconds: 5,
+      developerConsole: DTO.developerConsole,
+    });
+  });
+
+  it('tidies the console texts like the backend and leaves out empty ones', () => {
+    const settings: SeoSettings = {
+      ...mapper().toModel(DTO),
+      developerConsole: {
+        enabled: false,
+        banner: '\r\n  /\\_/\\  \r\n',
+        greeting: '  ',
+        commands: [{ name: ' coffee ', description: ' Refill ', output: 'Done \n\n', url: ' ' }],
+      },
+    };
+
+    expect(mapper().toInputDto(settings).developerConsole).toEqual({
+      enabled: false,
+      banner: '  /\\_/\\',
+      greeting: undefined,
+      commands: [{ name: 'coffee', description: 'Refill', output: 'Done', url: undefined }],
     });
   });
 

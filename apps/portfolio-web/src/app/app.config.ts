@@ -10,12 +10,11 @@ import { failureInterceptor } from '@core/http/failure.interceptor';
 import { languageInterceptor } from '@core/i18n/language.interceptor';
 import { provideI18n } from '@core/i18n/provide-i18n';
 import { AppErrorHandler } from '@core/log/app-error-handler';
-import { provideDeveloperGreeting } from '@core/log/provide-developer-greeting';
 import { provideSeo } from '@core/seo/provide-seo';
 import { DEFAULT_THEME_MODE } from '@core/theme/theme.service';
 import { provideAnalytics } from '@features/analytics/public-api';
 import { provideAuth, sessionExpiredInterceptor } from '@features/auth/public-api';
-import { provideAwayTitle } from '@features/site-seo/public-api';
+import { provideAwayTitle, provideConsoleGreeting } from '@features/site-seo/public-api';
 import { uiI18n } from '@shared/i18n/ui.i18n';
 import packageJson from '../../package.json';
 import { routes } from './app.routes';
@@ -57,6 +56,8 @@ export const appConfig: ApplicationConfig = {
     provideAwayTitle(),
     // The own page view counter, without cookies. In the browser only.
     provideAnalytics(),
-    provideDeveloperGreeting(),
+    // Banner, boot lines and commands for developers in the browser console, from the SEO
+    // settings.
+    provideConsoleGreeting(),
   ],
 };

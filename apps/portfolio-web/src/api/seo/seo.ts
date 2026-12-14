@@ -1,5 +1,15 @@
 import { Localized } from '@core/i18n/localized';
 import {
+  CONSOLE_BANNER_MAX,
+  CONSOLE_BUILTIN_COMMANDS,
+  CONSOLE_COMMAND_DESCRIPTION_MAX,
+  CONSOLE_COMMAND_NAME_MAX,
+  CONSOLE_COMMAND_NAME_PATTERN,
+  CONSOLE_COMMAND_OUTPUT_MAX,
+  CONSOLE_COMMANDS_MAX,
+  CONSOLE_GREETING_MAX,
+  isReservedConsoleName,
+  normalizeConsoleText,
   SEO_AWAY_DELAY_DEFAULT,
   SEO_AWAY_DELAY_MAX,
   SEO_AWAY_DELAY_MIN,
@@ -7,6 +17,10 @@ import {
   SEO_DESCRIPTION_MAX,
   SEO_TITLE_MAX,
 } from '@portfolio/contracts/seo-limits';
+
+export type { ConsoleBuiltinCommand } from '@portfolio/contracts/seo-limits';
+// The same rules as the backend, so the editor can check a command name and show the stored text.
+export { CONSOLE_BUILTIN_COMMANDS, isReservedConsoleName, normalizeConsoleText };
 
 /** An uploaded image with its alt text, e.g. the preview image for shared links. */
 export interface SeoImage {
@@ -19,6 +33,29 @@ export interface SeoImage {
   alt: Localized<string>;
 }
 
+/** An own command of the console: what a visitor types and what the console answers. English only. */
+export interface ConsoleCommandSettings {
+  /** A lower-case word, typed without brackets. */
+  name: string;
+  /** The line `help` shows for it. */
+  description: string;
+  output: string;
+  /** Printed below the answer. */
+  url?: string;
+}
+
+/** The greeting for developers in the browser console of every page. English only. */
+export interface DeveloperConsoleSettings {
+  /** `false` keeps the texts, but the console stays quiet. */
+  enabled: boolean;
+  /** Above the boot lines, e.g. ASCII art. */
+  banner?: string;
+  /** Below the boot lines. */
+  greeting?: string;
+  /** Next to the built-in ones, in the order `help` lists them. */
+  commands: ConsoleCommandSettings[];
+}
+
 /** What an admin sets: how the start page appears in search results and shared links, and the tab title while the visitor is away. */
 export interface SeoSettings {
   title: Localized<string>;
@@ -29,6 +66,8 @@ export interface SeoSettings {
   awayTitle?: Localized<string>;
   /** How long the tab stays hidden before it shows the away title. */
   awayTitleDelaySeconds: number;
+  /** Without one the console stays quiet. */
+  developerConsole?: DeveloperConsoleSettings;
 }
 
 /** The stored SEO settings. */
@@ -44,4 +83,14 @@ export const SEO_LIMITS = {
   awayDelayMin: SEO_AWAY_DELAY_MIN,
   awayDelayMax: SEO_AWAY_DELAY_MAX,
   awayDelayDefault: SEO_AWAY_DELAY_DEFAULT,
+} as const;
+
+export const CONSOLE_LIMITS = {
+  banner: CONSOLE_BANNER_MAX,
+  greeting: CONSOLE_GREETING_MAX,
+  commands: CONSOLE_COMMANDS_MAX,
+  commandName: CONSOLE_COMMAND_NAME_MAX,
+  commandNamePattern: CONSOLE_COMMAND_NAME_PATTERN,
+  commandDescription: CONSOLE_COMMAND_DESCRIPTION_MAX,
+  commandOutput: CONSOLE_COMMAND_OUTPUT_MAX,
 } as const;
