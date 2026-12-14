@@ -21,13 +21,14 @@
   "awayTitleDelaySeconds": 3,
   "developerConsole": {
     "enabled": true,
-    "banner": " __  __ ___ \n|  \\/  | _ )\n| |\\/| | _ \\\n|_|  |_|___/",
+    "banner": " __  __ ___\n|  \\/  | _ )\n| |\\/| | _ \\\n|_|  |_|___/",
     "greeting": "You read consoles? We should talk.",
     "commands": [
       {
         "name": "coffee",
         "description": "Refill the developer",
-        "output": "☕ Brewing… done. Back to work."
+        "output": "☕ Brewing… done. Back to work.",
+        "url": "https://en.wikipedia.org/wiki/Coffee"
       }
     ]
   }

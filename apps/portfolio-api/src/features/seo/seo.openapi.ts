@@ -12,8 +12,9 @@ export function registerSeoDocs(registry: OpenAPIRegistry) {
     summary: 'Get the SEO settings',
     description:
       'Public. Title, description and preview image of the start page and the away title of ' +
-      'the tab, in both languages, and the greeting in the browser console, in English. `seo` ' +
-      'is `null` until an admin saved the settings.',
+      'the tab, in both languages, and the greeting in the browser console, in English. A ' +
+      'console greeting that is switched off is only returned to admins. `seo` is `null` until ' +
+      'an admin saved the settings.',
     responses: { 200: jsonResponse('The settings', seoResponseSchema) },
   });
 

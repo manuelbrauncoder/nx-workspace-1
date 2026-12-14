@@ -1,6 +1,12 @@
 import {
   CONSOLE_BANNER_MAX,
+  CONSOLE_BUILTIN_COMMANDS,
+  CONSOLE_COMMAND_DESCRIPTION_MAX,
+  CONSOLE_COMMAND_NAME_MAX,
+  CONSOLE_COMMAND_OUTPUT_MAX,
+  CONSOLE_COMMAND_URL_MAX,
   CONSOLE_COMMANDS_MAX,
+  CONSOLE_GREETING_MAX,
   SEO_AWAY_DELAY_MAX,
   SEO_AWAY_TITLE_MAX,
 } from '@portfolio/contracts/seo';
@@ -75,7 +81,7 @@ describe('seo', () => {
     expect(read.body.seo).toEqual(saved.body.seo);
   });
 
-  it('saves the console greeting and keeps the spaces at the start of a line', async () => {
+  it('saves the console greeting, the banner exactly as typed', async () => {
     const admin = await adminAgent();
 
     const saved = await admin
@@ -84,14 +90,15 @@ describe('seo', () => {
         withConsole({
           banner: '\r\n  /\\_/\\  \r\n ( o.o ) \r\n\r\n',
           greeting: ' Hi there ',
-          commands: [{ ...coffee, url: 'https://example.com/coffee' }],
+          commands: [{ ...coffee, output: '\n☕ Done.  \n\n', url: 'https://example.com/coffee' }],
         }),
       )
       .expect(200);
 
     expect(saved.body.seo.developerConsole).toEqual({
       enabled: true,
-      banner: '  /\\_/\\\n ( o.o )',
+      // only the line breaks are unified, spaces and empty lines give the art room
+      banner: '\n  /\\_/\\  \n ( o.o ) \n\n',
       greeting: 'Hi there',
       commands: [{ ...coffee, url: 'https://example.com/coffee' }],
     });
@@ -99,15 +106,31 @@ describe('seo', () => {
     expect(read.body.seo.developerConsole).toEqual(saved.body.seo.developerConsole);
   });
 
-  it('keeps a switched off console greeting with its texts', async () => {
+  it('keeps a switched off console greeting with its texts, for admins only', async () => {
     const admin = await adminAgent();
+    const switchedOff = { ...developerConsole, enabled: false };
 
     const saved = await admin
       .put('/api/v1/seo')
       .send(withConsole({ enabled: false }))
       .expect(200);
+    expect(saved.body.seo.developerConsole).toEqual(switchedOff);
 
-    expect(saved.body.seo.developerConsole).toEqual({ ...developerConsole, enabled: false });
+    const forAdmin = await admin.get('/api/v1/seo').expect(200);
+    expect(forAdmin.body.seo.developerConsole).toEqual(switchedOff);
+    const user = await signedUpAgent('ada@example.com');
+    for (const visitor of [request(app), user]) {
+      const res = await visitor.get('/api/v1/seo').expect(200);
+      expect(res.body.seo).not.toHaveProperty('developerConsole');
+      expect(res.body.seo.title).toEqual(settings.title);
+    }
+  });
+
+  it('answers per session, no shared cache keeps it', async () => {
+    const res = await request(app).get('/api/v1/seo').expect(200);
+
+    expect(res.headers['cache-control']).toBe('private, no-cache');
+    expect(res.headers['vary']).toMatch(/Cookie/);
   });
 
   it('removes the preview image and the away title that are not sent', async () => {
@@ -148,6 +171,11 @@ describe('seo', () => {
     ['a blank banner', withConsole({ banner: ' \n  \n' })],
     ['a banner over the limit', withConsole({ banner: 'x'.repeat(CONSOLE_BANNER_MAX + 1) })],
     ['a blank greeting', withConsole({ greeting: '  ' })],
+    ['a greeting over the limit', withConsole({ greeting: 'x'.repeat(CONSOLE_GREETING_MAX + 1) })],
+    ['a greeting of two lines', withConsole({ greeting: 'Hi\nthere' })],
+    ['a greeting with a bidi override', withConsole({ greeting: 'Hi \u202Ethere' })],
+    ['a banner with a tab', withConsole({ banner: 'a\tb' })],
+    ['a banner with an ANSI code', withConsole({ banner: '\u001b[31mred' })],
     [
       'too many commands',
       withConsole({
@@ -158,6 +186,16 @@ describe('seo', () => {
       }),
     ],
     ['a command name with a space', withConsole({ commands: [{ ...coffee, name: 'make tea' }] })],
+    [
+      'a command name over the limit',
+      withConsole({ commands: [{ ...coffee, name: 'x'.repeat(CONSOLE_COMMAND_NAME_MAX + 1) }] }),
+    ],
+    [
+      'a command name starting with a digit',
+      withConsole({ commands: [{ ...coffee, name: '1up' }] }),
+    ],
+    ['a command name starting with _', withConsole({ commands: [{ ...coffee, name: '_tea' }] })],
+    ['a global libraries check', withConsole({ commands: [{ ...coffee, name: 'process' }] })],
     ['a command name in capitals', withConsole({ commands: [{ ...coffee, name: 'Coffee' }] })],
     ['a built-in command name', withConsole({ commands: [{ ...coffee, name: 'whoami' }] })],
     ['a reserved word as name', withConsole({ commands: [{ ...coffee, name: 'delete' }] })],
@@ -167,11 +205,51 @@ describe('seo', () => {
       'a command without a description',
       withConsole({ commands: [{ ...coffee, description: '' }] }),
     ],
+    [
+      'a command description over the limit',
+      withConsole({
+        commands: [{ ...coffee, description: 'x'.repeat(CONSOLE_COMMAND_DESCRIPTION_MAX + 1) }],
+      }),
+    ],
+    [
+      'a command description of two lines',
+      withConsole({ commands: [{ ...coffee, description: 'Re\nfill' }] }),
+    ],
+    [
+      'a command output over the limit',
+      withConsole({
+        commands: [{ ...coffee, output: 'x'.repeat(CONSOLE_COMMAND_OUTPUT_MAX + 1) }],
+      }),
+    ],
+    [
+      'a command output with an ANSI code',
+      withConsole({ commands: [{ ...coffee, output: '\u001b[2Jcleared' }] }),
+    ],
     ['a blank command output', withConsole({ commands: [{ ...coffee, output: '\n ' }] })],
     ['a command link without http', withConsole({ commands: [{ ...coffee, url: 'ftp://x.org' }] })],
+    [
+      'a command link with a user name',
+      withConsole({ commands: [{ ...coffee, url: 'https://github.com@evil.example/' }] }),
+    ],
+    [
+      'a command link over the limit',
+      withConsole({
+        commands: [
+          { ...coffee, url: `https://example.com/${'x'.repeat(CONSOLE_COMMAND_URL_MAX)}` },
+        ],
+      }),
+    ],
   ])('rejects %s', async (_case, body) => {
     const admin = await adminAgent();
     await admin.put('/api/v1/seo').send(body).expect(400);
+  });
+
+  it.each(CONSOLE_BUILTIN_COMMANDS)('rejects the built-in command %s as own name', async (name) => {
+    const admin = await adminAgent();
+    await admin
+      .put('/api/v1/seo')
+      .send(withConsole({ commands: [{ ...coffee, name }] }))
+      .expect(400);
   });
 
   it('rejects a preview image that was not uploaded', async () => {

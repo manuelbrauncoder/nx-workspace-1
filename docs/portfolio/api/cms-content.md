@@ -111,7 +111,7 @@ interface Seo {
 /** The greeting for developers in the browser console. English only, no `L`. */
 interface DeveloperConsole {
   enabled: boolean; // false keeps the texts, the console stays quiet
-  banner?: string; // up to 2000 characters, e.g. ASCII art
+  banner?: string; // up to 2000 characters, e.g. ASCII art, stored as typed
   greeting?: string; // up to 200 characters, one line below the boot lines
   commands: { name: string; description: string; output: string; url?: string }[]; // up to 10
 }
@@ -180,18 +180,19 @@ The `description` of a project is rich text: HTML in the formats of the rich tex
 
 Title, description and preview image of the start page, the tab title while the visitor is away and the greeting in the browser console are a feature of their own (`seo`). They are one row in the table `seo`, not a section of `portfolio_sections`. The schemas are in [`seo.ts`](../../../packages/portfolio/contracts/src/seo.ts), the limits in [`seo-limits.ts`](../../../packages/portfolio/contracts/src/seo-limits.ts).
 
-| Endpoint   | Access | What it does                                                  |
-| ---------- | ------ | ------------------------------------------------------------- |
-| `GET /seo` | public | The settings in both languages, `{ seo }`, `null` until saved |
-| `PUT /seo` | admin  | Replaces the settings as a whole, answers with `{ seo }`      |
+| Endpoint   | Access | What it does                                                                                                   |
+| ---------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| `GET /seo` | public | The settings in both languages, `{ seo }`, `null` until saved; a switched off console greeting for admins only |
+| `PUT /seo` | admin  | Replaces the settings as a whole, answers with `{ seo }`                                                       |
 
 - **`PUT`** replaces everything. An optional field that is not sent is removed: without `ogImage` the site uses its default image, without `awayTitle` the tab keeps the title of the page, without `developerConsole` the console stays quiet. `awayTitleDelaySeconds` is required, 1 to 60.
 - **`awayTitle`** is both languages or none. The web app shows it while the tab is hidden, after the delay, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden).
 - `ogImage` is an image reference `{ id, alt }` like the images of the content, an unknown id is a 400. `GET` returns it resolved with `url`, `width`, `height` and the alt text in both languages.
-- **`developerConsole`** is English only: the console is a place for developers, not a page of the site. `banner` and `output` are blocks like ASCII art. `normalizeConsoleText()` (in `seo-limits.ts`, the editor uses it too) unifies line breaks and removes spaces at the end of a line and empty lines around the text, spaces at the start of a line stay. `greeting` and `description` are trimmed. A command `name` is a lower-case word (`^[a-z][a-z0-9_]*$`, up to 20 characters) that is unique and not reserved: `isReservedConsoleName()` refuses the built-in commands of the web app (`CONSOLE_BUILTIN_COMMANDS`: `help`, `whoami`, `ls`, `skills`, `contact`, `hire`), words JavaScript reserves and the helpers of the browser devtools (`clear`, `keys` …), which the console would read before a variable of the page. `url` is optional, `http(s)` only
+- **`developerConsole`** is English only: the console is a place for developers, not a page of the site. `banner` is stored exactly as typed, only the line breaks are unified (`normalizeLineBreaks()`): spaces and empty lines, also at the start and the end, give the art room. Spaces alone are no banner. A command's `output` is tidied by `normalizeConsoleText()`, which also removes spaces at the end of a line and empty lines around the text, spaces at the start of a line stay. Both live in `seo-limits.ts`, the editor uses them too. `greeting` and `description` are trimmed. A command `name` is a lower-case word (`^[a-z][a-z0-9_]*$`, up to 20 characters) that is unique and not reserved: `isReservedConsoleName()` refuses the built-in commands of the web app (`CONSOLE_BUILTIN_COMMANDS`: `help`, `whoami`, `ls`, `skills`, `contact`, `hire`), words JavaScript reserves and the helpers of the browser devtools (`clear`, `keys` …), which the console would read before a variable of the page, and globals bundles and libraries look for (`process`, `module`, `require`, `define`, `ng` …). No text may hold characters a reader cannot see: `hasHiddenConsoleCharacters()` refuses control characters, tabs, ANSI escapes and bidi controls, and line breaks in `greeting` and `description`, which are one line each. `url` is optional, `http(s)` without user name or password (`isAllowedConsoleUrl()`), so `https://github.com@evil.example` cannot pass for GitHub
+- **A switched off greeting is a draft**: `GET /seo` leaves out `developerConsole` while `enabled` is `false`, unless an admin asks. The answer depends on the session, so it is `Cache-Control: private, no-cache` with `Vary: Cookie`, like `GET /portfolio`
 - The first `PUT` creates the row, so no `POST` exists. `GET` has no `?lang=`: both languages always come.
 
-Limits: `title` 200 characters, `description` 300, `awayTitle` 60, per language. Console: `banner` 2000, `greeting` 200, 10 commands with `description` 80 and `output` 1000.
+Limits: `title` 200 characters, `description` 300, `awayTitle` 60, per language. Console: `banner` 2000, `greeting` 200, 10 commands with `description` 80, `output` 1000 and `url` 500.
 
 ## Media
 

@@ -5,7 +5,15 @@ import { seo } from './seo.table.js';
 
 type SeoRow = typeof seo.$inferSelect;
 
-async function toResponse(row: SeoRow) {
+/**
+ * `includeDisabledConsole`: a console greeting that is switched off is a draft, only the admin
+ * who edits it gets it.
+ */
+async function toResponse(row: SeoRow, { includeDisabledConsole = true } = {}) {
+  const developerConsole =
+    row.developerConsole && (row.developerConsole.enabled || includeDisabledConsole)
+      ? row.developerConsole
+      : undefined;
   return {
     title: row.title,
     description: row.description,
@@ -13,15 +21,18 @@ async function toResponse(row: SeoRow) {
     ...(row.ogImage && { ogImage: await resolveImages(row.ogImage) }),
     ...(row.awayTitle && { awayTitle: row.awayTitle }),
     awayTitleDelaySeconds: row.awayTitleDelaySeconds,
-    ...(row.developerConsole && { developerConsole: row.developerConsole }),
+    ...(developerConsole && { developerConsole }),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
 
-/** The SEO settings with the preview image resolved, `null` until an admin saved them. */
-export async function getSeo() {
+/**
+ * The SEO settings with the preview image resolved, `null` until an admin saved them. A console
+ * greeting that is switched off only comes with `includeDisabledConsole`, for admins.
+ */
+export async function getSeo({ includeDisabledConsole = false } = {}) {
   const [row] = await db.select().from(seo);
-  return row ? toResponse(row) : null;
+  return row ? toResponse(row, { includeDisabledConsole }) : null;
 }
 
 export async function seoExists() {
