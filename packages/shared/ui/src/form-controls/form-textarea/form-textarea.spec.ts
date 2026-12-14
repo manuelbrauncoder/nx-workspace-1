@@ -47,6 +47,18 @@ describe('FormTextarea', () => {
     expect(touched).toHaveBeenCalledOnce();
   });
 
+  it('sets the text in monospace without wrapping on request', async () => {
+    const { fixture, textarea } = await render();
+    expect(textarea.classList).not.toContain('form-textarea__control--monospace');
+    expect(textarea.hasAttribute('wrap')).toBe(false);
+
+    fixture.componentRef.setInput('monospace', '');
+    await fixture.whenStable();
+
+    expect(textarea.classList).toContain('form-textarea__control--monospace');
+    expect(textarea.getAttribute('wrap')).toBe('off');
+  });
+
   it('marks the language of the text on the textarea, not on the label', async () => {
     const { element, textarea } = await render({ contentLang: 'de' });
 

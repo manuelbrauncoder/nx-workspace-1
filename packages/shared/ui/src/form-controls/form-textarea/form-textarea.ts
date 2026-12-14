@@ -1,5 +1,6 @@
 import { _IdGenerator } from '@angular/cdk/a11y';
 import {
+  booleanAttribute,
   Component,
   computed,
   ElementRef,
@@ -41,6 +42,11 @@ export class FormTextarea implements FormValueControl<string> {
    * read in `contentLang` as well, so write it in that language or leave it out.
    */
   readonly contentLang = input<AppLanguage>();
+  /**
+   * Monospace without wrapping, for text where every character has its place, e.g. ASCII art.
+   * Long lines scroll sideways.
+   */
+  readonly monospace = input(false, { transform: booleanAttribute });
 
   // Bound by the `FormField` directive.
   readonly errors = input<FormControlErrors>([]);
