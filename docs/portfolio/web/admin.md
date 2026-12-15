@@ -52,13 +52,31 @@ The lists stay short, and cards read well on a phone without scrolling sideways.
 
 [src/app/features/site-seo/](../../../apps/portfolio-web/src/app/features/site-seo)
 
-`/admin/seo` sets how the site appears in search results and in shared links, and the tab title while a visitor is away. `SiteSeoStore` loads the settings once through `GET /seo`. It is app-wide (`@Service()`), because the away title of every page reads the same settings and saves them as a whole with `PUT /seo`. The form holds both languages at once. A failed save shows `app-failure-alert` above the save button.
+`/admin/seo` sets how the site appears in search results and in shared links, the tab title while a visitor is away and the greeting in the browser console. `SiteSeoStore` loads the settings once through `GET /seo`. It is app-wide (`@Service()`), because the away title of every page reads the same settings and saves them as a whole with `PUT /seo`. The form holds both languages at once. A failed save shows `app-failure-alert` above the save button.
 
 - **Search results and shared links**: title (up to 200 characters) and description (up to 300) per language, and the preview image (`app-image-field`, optional). Without an image the site's default image is used
 - **Away title**: the text the tab shows while the visitor is on another tab or has minimized the window, up to 60 characters per language. It is optional, but both languages or none. Then the delay: 1 to 60 seconds, 3 by default. The stepper is disabled while the away title is empty
+- **Greeting in the browser console**: a switch, the banner (a monospace textarea with `wrap="off"`, so ASCII art keeps its lines, saved exactly as typed including spaces and empty lines around it), one line of greeting and up to 10 own commands with name, description for `help`, answer (monospace, but wrapping, it holds sentences) and an optional link. On a phone the commands are separated by a line, from `md` each is a box. The remove button comes after the fields of a command and asks nothing, nothing is lost before saving. A new command puts the cursor into its name, removing one moves it to the add button, a save with errors to the first wrong field. The texts are English only, so one field each and `lang="en"`. A command name has to be a lower-case word, unique, not reserved (built-in commands, JavaScript, devtools, see [SEO settings](../api/cms-content.md#seo-settings)) and not already used by the browser (`DeveloperConsole.isNameFree()`). Tabs and invisible control characters are refused, links with user name or password too. Switched off and empty, nothing is stored. What the visitor sees is described in [Greeting in the browser console](#greeting-in-the-browser-console)
 - A save shows at once in the tab it was made in, other open tabs get it on their next page load: each tab loads the settings once per visit, see [SEO](../../frontend/seo.md#title-while-the-tab-is-hidden)
 - The start page takes its title, description and preview image from the same settings, see [Start page](portfolio.md)
 - The image of the settings is protected like an image of the content: removing it from the library is refused with 409 while it is set, see [Media library](#media-library)
+
+### Greeting in the browser console
+
+`provideConsoleGreeting()` (`@features/site-seo/public-api`, in `app.config.ts` in place of `provideDeveloperGreeting()`) takes the time of the bootstrap and then loads `ConsoleGreeting` lazily, so it stays out of the first bundle. It waits for the settings of `SiteSeoStore` and greets once, only while `developerConsole.enabled` is on:
+
+```
+ __  __ ___                                           ← banner from the CMS
+[    0.000] Manuel Braun v1.4.2 booting on Angular …  ← boot lines, real numbers
+[    0.087] html received from the server
+[    0.214] dom ready
+[    0.413] app bootstrapped, environment: production
+[    0.413] developer with open devtools detected
+You read consoles? We should talk.                    ← greeting from the CMS
+Type help and press Enter.
+```
+
+The commands are typed without brackets: `DeveloperConsole` (`@core/log/developer-console`) puts a getter on `window` for each name, the console shows `undefined` after the answer. `help` lists all commands. The built-in ones answer from the portfolio content in English (`model/console-answers.ts`): `whoami` (name, role, facts), `ls` (the published projects like `ls -l`, with stack and links), `skills`, `contact` (email, profiles, the contact form) and `hire`. The content loads through `PortfolioApi` on the first command that needs it, a visitor without devtools never loads it. The own commands answer with their text and link. Each built-in name is a key of `CONSOLE_BUILTIN_COMMANDS` in the contracts, so the API refuses it as an own name. A save in the editor shows on the next page load.
 
 ## Media library
 

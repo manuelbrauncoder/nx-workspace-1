@@ -11,6 +11,12 @@ const DTO: SeoDto = {
   description: { de: 'Beschreibung', en: 'Description' },
   awayTitle: { de: 'Bis gleich', en: 'See you' },
   awayTitleDelaySeconds: 3,
+  developerConsole: {
+    enabled: true,
+    banner: '\n  /\\_/\\  \n',
+    greeting: 'Hi there',
+    commands: [{ name: 'coffee', description: 'Refill', output: '☕ Done.' }],
+  },
   updatedAt: '2026-12-11T09:00:00.000Z',
 };
 
@@ -39,6 +45,7 @@ describe('SeoApi', () => {
     expect(await seo).toMatchObject({
       title: DTO.title,
       awayTitle: DTO.awayTitle,
+      developerConsole: DTO.developerConsole,
       updatedAt: new Date(DTO.updatedAt),
     });
   });
@@ -64,6 +71,22 @@ describe('SeoApi', () => {
       awayTitleDelaySeconds: 3,
     });
     expect((await saved).awayTitle).toBeUndefined();
+  });
+
+  it('sends the console greeting with the banner as typed', async () => {
+    const saved = firstValueFrom(
+      api.update({
+        title: DTO.title,
+        description: DTO.description,
+        awayTitleDelaySeconds: 3,
+        developerConsole: DTO.developerConsole,
+      }),
+    );
+    const request = backend.expectOne('https://api.example.com/seo');
+    request.flush({ seo: DTO });
+
+    expect(request.request.body.developerConsole).toEqual(DTO.developerConsole);
+    expect((await saved).developerConsole).toEqual(DTO.developerConsole);
   });
 
   it('fails when PUT answers without settings', async () => {

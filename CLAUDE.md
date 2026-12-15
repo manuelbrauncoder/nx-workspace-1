@@ -237,6 +237,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - Beide erben von `Log` und schreiben dasselbe Format. Das Level (`debug | info | warn | error | off`) kommt aus `logLevel` in `apps/angular-base/config/app-config.json`
 - Unbehandelte Fehler der App landen über `AppErrorHandler` in `AppLog`
 - `notice()` nur für Zeilen, die sagen, was läuft (Port, Environment beim Serverstart). Sie erscheinen bei jedem Level außer `off`
+- `print()` schreibt Text ohne Präfix für Entwickler in der Browser-Konsole (Banner, Antworten von Befehlen), ebenfalls bei jedem Level außer `off`. Banner, Boot-Zeilen und Befehle ohne Klammern baut `DeveloperConsole` (`packages/shared/core/src/log/developer-console.ts`), `portfolio-web` füllt sie aus den SEO-Einstellungen (`provideConsoleGreeting()`)
 - Log-Meldungen immer auf Englisch, auch wenn die UI-Texte deutsch sind
 
 ### Store-Muster

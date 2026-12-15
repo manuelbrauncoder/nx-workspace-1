@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsApi } from '@api/events/events.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { AuthStore } from '@features/auth/public-api';
 import { firstValueFrom, Observable } from 'rxjs';
 import { EventDraft, EventImage, VyteEvent } from '../model/event';
 
@@ -19,20 +20,27 @@ export function sortEvents(events: VyteEvent[]): VyteEvent[] {
 @Service({ autoProvided: false })
 export class EventsStore {
   private readonly _eventsApi = inject(EventsApi);
+  private readonly _auth = inject(AuthStore);
 
   // Only the list page wants the list. The frame of an event provides this store as well and
   // must not load every event for it.
   private readonly _listWanted = signal(false);
+  // The store outlives a sign-out, so the resources are keyed by the signed-in user. Another
+  // account must never see the data of the one before.
   private readonly _events = rxResource({
-    params: () => this._listWanted() || undefined,
+    params: () => (this._listWanted() ? this._auth.me()?.id : undefined),
     stream: () => this._eventsApi.getAll(),
     defaultValue: [] as VyteEvent[],
   });
 
   private readonly _selectedId = signal<string | undefined>(undefined);
   private readonly _event = rxResource({
-    params: () => this._selectedId(),
-    stream: ({ params: id }) => this._eventsApi.getById(id),
+    params: () => {
+      const id = this._selectedId();
+      const userId = this._auth.me()?.id;
+      return id && userId ? { id } : undefined;
+    },
+    stream: ({ params }) => this._eventsApi.getById(params.id),
   });
 
   private readonly _mutationState = signal<AsyncState>(idle());

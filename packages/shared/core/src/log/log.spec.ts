@@ -90,6 +90,30 @@ describe('Log', () => {
     );
   });
 
+  it('prints text without prefix, a % in it stays text', () => {
+    new TestLog('error').print('100%c done');
+
+    expect(console.info).toHaveBeenCalledExactlyOnceWith('%s', '100%c done');
+  });
+
+  it('prints nothing at level off', () => {
+    new TestLog('off').print('Hallo');
+
+    expect(console.info).not.toHaveBeenCalled();
+  });
+
+  it('colors printed text with CSS in the browser and ANSI codes in a terminal', () => {
+    new TestLog('debug', 'css').print('Hallo', 'magenta');
+    new TestLog('debug', 'ansi').print('Hallo', 'magenta');
+    new TestLog('debug', 'none').print('Hallo', 'magenta');
+
+    expect(vi.mocked(console.info).mock.calls).toEqual([
+      ['%c%s', 'color: #c026d3', 'Hallo'],
+      ['%s', '\x1b[35mHallo\x1b[0m'],
+      ['%s', 'Hallo'],
+    ]);
+  });
+
   it.each([
     ['debug', ['debug', 'info', 'warn', 'error']],
     ['info', ['info', 'warn', 'error']],

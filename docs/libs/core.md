@@ -18,7 +18,7 @@ App-wide infrastructure every Angular app builds on. Knows neither apps nor `ui`
 | `http/`       | Interceptors for credentials and failures, the HTTP status of a server response                     | [Error handling](../frontend/error-handling.md)                     |
 | `i18n/`       | `I18nService`, pipes `t`, `localDate` and `localized`, scopes and shared texts                      | [Internationalization](../frontend/i18n.md)                         |
 | `layout/`     | `shellLayout()`: how the app shell frames a page                                                    | [Frontend architecture](../frontend/architecture.md#app-shell)      |
-| `log/`        | `AppLog`, `AppErrorHandler`, the developer greeting                                                 | [Logging](../frontend/logging.md)                                   |
+| `log/`        | `AppLog`, `AppErrorHandler`, the developer greeting, `DeveloperConsole`                             | [Logging](../frontend/logging.md)                                   |
 | `seo/`        | `SeoService` with `setAwayTitle()`, `provideSeo()`, `routeSeo()`, `injectPageSeo()`, `PageSeoImage` | [SEO](../frontend/seo.md)                                           |
 | `state/`      | `AsyncState`, `asyncState()`                                                                        | [State management](../frontend/state-management.md)                 |
 | `theme/`      | `ThemeService` for light and dark mode                                                              | [Styling](../frontend/styling.md)                                   |
