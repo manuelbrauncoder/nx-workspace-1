@@ -5,7 +5,7 @@ import { ConsoleCommandSettings } from './seo';
 // like the rest of the console.
 
 /** The anchor of the contact section on the start page. */
-export const contactUrl = (siteUrl: string) => `${siteUrl.replace(/\/$/, '')}/#contact`;
+export const contactUrl = (siteUrl: string) => `${siteUrl.replace(/\/$/, '')}/?ref=console#contact`;
 
 /** Name and role, followed by the facts of the about section. */
 export function whoamiAnswer({ hero, about }: Portfolio): string {

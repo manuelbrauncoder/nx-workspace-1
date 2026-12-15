@@ -129,7 +129,9 @@ describe('ConsoleGreeting', () => {
     expect(getPortfolio).not.toHaveBeenCalled();
 
     expect(await commands().get('whoami')?.run()).toBe('Ada Lovelace\nFrontend Dev');
-    expect(await commands().get('contact')?.run()).toBe('form      https://ada.dev/#contact');
+    expect(await commands().get('contact')?.run()).toBe(
+      'form      https://ada.dev/?ref=console#contact',
+    );
 
     expect(getPortfolio).toHaveBeenCalledTimes(1);
   });
@@ -149,7 +151,7 @@ describe('ConsoleGreeting', () => {
   it('answers hire without loading anything', async () => {
     await start(of(seoWith(CONSOLE)));
 
-    expect(await commands().get('hire')?.run()).toContain('https://ada.dev/#contact');
+    expect(await commands().get('hire')?.run()).toContain('https://ada.dev/?ref=console#contact');
     expect(getPortfolio).not.toHaveBeenCalled();
   });
 
