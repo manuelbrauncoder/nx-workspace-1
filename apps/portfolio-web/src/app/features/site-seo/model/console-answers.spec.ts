@@ -94,8 +94,8 @@ const PORTFOLIO: Portfolio = {
 
 describe('console answers', () => {
   it('builds the link to the contact section with or without a slash at the end', () => {
-    expect(contactUrl('https://ada.dev')).toBe('https://ada.dev/#contact');
-    expect(contactUrl('https://ada.dev/')).toBe('https://ada.dev/#contact');
+    expect(contactUrl('https://ada.dev')).toBe('https://ada.dev/?ref=console#contact');
+    expect(contactUrl('https://ada.dev/')).toBe('https://ada.dev/?ref=console#contact');
   });
 
   it('answers whoami with name, role and the facts in English', () => {
@@ -138,15 +138,17 @@ describe('console answers', () => {
         'email     ada@example.com',
         'github    https://github.com/ada',
         'linkedin  https://linkedin.com/in/ada',
-        'form      https://ada.dev/#contact',
+        'form      https://ada.dev/?ref=console#contact',
       ].join('\n'),
     );
-    expect(contactAnswer(EMPTY, 'https://ada.dev')).toBe('form      https://ada.dev/#contact');
+    expect(contactAnswer(EMPTY, 'https://ada.dev')).toBe(
+      'form      https://ada.dev/?ref=console#contact',
+    );
   });
 
   it('grants hire and points to the contact form', () => {
     expect(hireAnswer('https://ada.dev')).toContain('Permission granted');
-    expect(hireAnswer('https://ada.dev')).toMatch(/https:\/\/ada\.dev\/#contact$/);
+    expect(hireAnswer('https://ada.dev')).toMatch(/https:\/\/ada\.dev\/\?ref=console#contact$/);
   });
 
   it('prints an own command with its link below', () => {
