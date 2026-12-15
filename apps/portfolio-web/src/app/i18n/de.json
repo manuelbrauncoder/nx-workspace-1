@@ -54,21 +54,6 @@
     "defaultDescription": "Manuel Braun, Frontend Developer aus dem Spessart. Ich baue Angular-Apps, die sich leicht bedienen lassen und gut aussehen.",
     "imageAlt": "Manuel Braun, Software Developer, mit Logo und manuel-braun.net"
   },
-  "notes": {
-    "backToList": "Zurück zur Übersicht",
-    "deleted": "Notiz gelöscht",
-    "edit": "Bearbeiten",
-    "editNamed": "Bearbeiten: {{ title }}",
-    "loading": "Notiz wird geladen",
-    "loadFailed": "Die Notiz konnte nicht geladen werden",
-    "delete": {
-      "label": "Löschen",
-      "labelNamed": "Löschen: {{ title }}",
-      "heading": "Notiz löschen?",
-      "description": "„{{ title }}“ wird dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
-      "confirm": "Löschen"
-    }
-  },
   "portfolioEditor": {
     "loading": "Inhalte werden geladen",
     "loadFailed": "Die Inhalte der Startseite konnten nicht geladen werden",

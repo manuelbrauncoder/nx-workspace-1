@@ -24,7 +24,7 @@
   "revoked": "{{ name }} ist überall abgemeldet",
   "delete": "Konto löschen",
   "deleteHeading": "Konto von {{ name }} löschen?",
-  "deleteDescription": "Das Konto wird mit allen Notizen und Bildern dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
+  "deleteDescription": "Das Konto wird dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
   "deleteConfirm": "Löschen",
   "deleted": "Konto von {{ name }} gelöscht"
 }

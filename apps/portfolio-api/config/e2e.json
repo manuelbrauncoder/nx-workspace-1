@@ -41,7 +41,6 @@
   "uploads": {
     "dir": "./uploads/e2e",
     "maxFileSizeMb": 10,
-    "maxImagesPerNote": 10,
     "maxImageWidth": 2000
   },
   "analytics": {

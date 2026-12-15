@@ -33,7 +33,7 @@ export class UsersApi extends ApiBase {
       .pipe(map((response) => this._mapper.toModel(response.user)));
   }
 
-  /** Deletes the account together with its sessions, notes and images. */
+  /** Deletes the account together with its sessions. */
   delete(id: string): Observable<void> {
     return this._http.delete<void>(this._urlFor(id));
   }

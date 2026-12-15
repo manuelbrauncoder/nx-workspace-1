@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { routeSeo } from '@core/seo/route-seo';
 import { countPageViews } from '@features/analytics/public-api';
-import { adminGuard, authGuard } from '@features/auth/public-api';
+import { adminGuard } from '@features/auth/public-api';
 import { AppShell } from './layout/app-shell/app-shell';
 
 export const routes: Routes = [
@@ -22,12 +22,6 @@ export const routes: Routes = [
         path: 'showcase',
         loadChildren: () =>
           import('./features/showcase/showcase.routes').then((m) => m.showcaseRoutes),
-      },
-      {
-        path: 'notes',
-        // The backend only hands out the notes of the signed-in user.
-        canActivate: [authGuard],
-        loadChildren: () => import('./features/notes/notes.routes').then((m) => m.notesRoutes),
       },
       {
         // The admin area: users, messages, analytics, the editors of the start page, the legal pages

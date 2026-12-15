@@ -28,7 +28,7 @@ A reload counts as a new visit: nothing is stored on the device, so the site can
 - **A signed-in admin**: the API checks the session (`isAdmin()`) and answers `204` without counting
 - **A device that is left out**: "Do not count this device" on `/admin/analytics` sets `analytics.ignoreDevice` in `localStorage`, for the own phone without signing in. The tracker then sends nothing
 - **Bots**: the tracker only runs in the browser after the app started, which most crawlers never do. The API drops user agents with `bot`, `crawl`, `spider`, `headless` and the like, and requests without one
-- **Private pages**: counting is opt-in per route with `countPageViews()` in [app.routes.ts](../../apps/portfolio-web/src/app/app.routes.ts), today the start page and the legal pages. Admin, notes, sign-in and the 404 page are not counted
+- **Private pages**: counting is opt-in per route with `countPageViews()` in [app.routes.ts](../../apps/portfolio-web/src/app/app.routes.ts), today the start page and the legal pages. Admin, sign-in and the 404 page are not counted
 - **Unknown paths**: the API only accepts the paths in `PAGE_VIEW_PATHS` (`analytics-limits.ts` of the contracts). A new public page goes into `countPageViews()` and into that list; the tracker logs a warning for a counted page that is missing there
 
 ## What is stored

@@ -52,10 +52,6 @@ export const config = extendConfig(
       from: z.string().min(1),
       to: z.email(),
     }),
-    // merged into the shared `uploads` settings
-    uploads: z.object({
-      maxImagesPerNote: z.number().int().positive(),
-    }),
   },
   {
     // required while mail.enabled is true; an empty value counts as unset

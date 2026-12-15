@@ -25,7 +25,7 @@ const angularApp = new AngularNodeAppEngine();
 
 /**
  * `robots.txt` and `sitemap.xml`. A feature with public pages adds its entries here. The start
- * page with the portfolio is the only public one, notes are private.
+ * page with the portfolio is the only public one.
  */
 app.use(seoRoutes(serverConfig, () => [{ path: '/' }]));
 

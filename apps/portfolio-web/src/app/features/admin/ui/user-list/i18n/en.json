@@ -24,7 +24,7 @@
   "revoked": "{{ name }} is signed out everywhere",
   "delete": "Delete account",
   "deleteHeading": "Delete the account of {{ name }}?",
-  "deleteDescription": "The account is deleted for good, together with all its notes and images. This cannot be undone.",
+  "deleteDescription": "The account is deleted for good. This cannot be undone.",
   "deleteConfirm": "Delete",
   "deleted": "Account of {{ name }} deleted"
 }

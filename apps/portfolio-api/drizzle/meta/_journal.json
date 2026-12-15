@@ -85,6 +85,13 @@
       "when": 1797270435165,
       "tag": "0011_developer_console",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797361342916,
+      "tag": "0012_drop_notes",
+      "breakpoints": true
     }
   ]
 }
