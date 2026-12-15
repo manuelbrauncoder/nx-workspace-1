@@ -82,7 +82,7 @@ export class Components {
   ];
 
   private readonly _navItems: UiNavMenuItem[] = [
-    { path: '/notes', labelKey: 'showcaseComponents.navMenu.notes' },
+    { path: '/', labelKey: 'showcaseComponents.navMenu.home' },
     {
       labelKey: 'showcaseComponents.navMenu.showcase',
       children: [

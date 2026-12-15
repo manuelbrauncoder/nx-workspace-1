@@ -28,7 +28,7 @@ The features hang below the same parent, none imports another, except that the e
 ### Users
 
 - A card per account, oldest first: name (the email for an account without a name), email, role, date of registration
-- Actions in a menu: grant or remove admin rights, sign out everywhere, delete the account. Signing out and deleting ask first, deleting says that notes and images go as well
+- Actions in a menu: grant or remove admin rights, sign out everywhere, delete the account. Signing out and deleting ask first
 - A role change takes effect on the next request of that user, the toast says so
 - The own account has no menu. The backend refuses to change or delete it (409), which also keeps at least one admin. Should a 409 come anyway, the page explains it
 

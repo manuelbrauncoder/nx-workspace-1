@@ -41,7 +41,6 @@
   "uploads": {
     "dir": "./uploads/test",
     "maxFileSizeMb": 1,
-    "maxImagesPerNote": 3,
     "maxImageWidth": 200
   },
   "analytics": {

@@ -51,7 +51,6 @@ All under `/api/v1`, only `/health` and `/docs` are at the root.
 | `/contact/…`   | app           | `POST` from the contact form, the inbox for admins                                                  |
 | `/legal/…`     | app           | The legal pages as sanitized HTML in both languages                                                 |
 | `/analytics/…` | app           | `POST` a page view from the site, the totals for admins, see [Analytics](../portfolio/analytics.md) |
-| `/notes/…`     | app           | Taken over from the base                                                                            |
 
 Details: [CMS content](../portfolio/api/cms-content.md).
 

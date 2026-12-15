@@ -57,7 +57,7 @@
     "description": "app-ui-nav-menu builds the navigation from an array. An item with children becomes a dropdown in the horizontal bar and a collapsible section in the vertical list.",
     "horizontal": "Horizontal example",
     "vertical": "Vertical example",
-    "notes": "Notes",
+    "home": "Home",
     "showcase": "Showcase",
     "forms": "Forms",
     "components": "Components"

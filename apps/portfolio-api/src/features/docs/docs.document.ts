@@ -7,7 +7,6 @@ import { registerAnalyticsDocs } from '../analytics/analytics.openapi.js';
 import { registerContactDocs } from '../contact/contact.openapi.js';
 import { registerLegalDocs } from '../legal/legal.openapi.js';
 import { registerMediaDocs } from '../media/media.openapi.js';
-import { registerNotesDocs } from '../notes/notes.openapi.js';
 import { registerPortfolioDocs } from '../portfolio/portfolio.openapi.js';
 import { registerSeoDocs } from '../seo/seo.openapi.js';
 
@@ -25,9 +24,6 @@ Authentication uses an HTTP-only session cookie, set by sign-up and sign-in. Bro
 must send requests with credentials (\`credentials: "include"\` in fetch, \`withCredentials: true\`
 in Angular).
 
-A note with images is created in two steps: create the note as JSON, then upload the files
-to \`/notes/{id}/images\` as multipart form data.
-
 All errors have the shape \`{ "error": { "message": "...", "details": [...] } }\`.
 `;
 
@@ -40,7 +36,6 @@ export function buildDocs(): OpenApiDocument {
     prefix: apiPrefix,
     register: [
       registerAuthDocs,
-      registerNotesDocs,
       registerAdminDocs,
       registerPortfolioDocs,
       registerMediaDocs,

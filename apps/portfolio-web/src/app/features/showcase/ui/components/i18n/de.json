@@ -57,7 +57,7 @@
     "description": "app-ui-nav-menu baut die Navigation aus einem Array. Ein Eintrag mit children wird horizontal zum Dropdown, vertikal zum aufklappbaren Abschnitt.",
     "horizontal": "Beispiel horizontal",
     "vertical": "Beispiel vertikal",
-    "notes": "Notizen",
+    "home": "Start",
     "showcase": "Showcase",
     "forms": "Formulare",
     "components": "Komponenten"

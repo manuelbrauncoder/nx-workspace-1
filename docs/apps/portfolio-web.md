@@ -22,18 +22,18 @@ The ports differ from the base apps (4000, 3000), so both products run side by s
 
 ## Pages
 
-| Route                                                | Feature             | Content                                                              |
-| ---------------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
-| `/` with `#about`, `#projects`, …                    | `portfolio`         | The start page, full-bleed, sections reached by fragment links       |
-| `/imprint`, `/privacy`, `/accessibility`, `/cookies` | `legal`             | Legal pages as HTML from the API, with links within the site         |
-| `/admin`, `/admin/users`, `/admin/messages`          | `admin`             | Hub, users and the inbox of the contact form, behind the admin guard |
-| `/admin/portfolio/…`                                 | `portfolio-editor`  | One form per section of the start page                               |
-| `/admin/seo`                                         | `site-seo`          | Title, description, preview image, away title and console greeting   |
-| `/admin/media`                                       | `media`             | The image library: upload, see where an image is used, delete        |
-| `/admin/legal/…`                                     | `legal-editor`      | The legal pages in both languages                                    |
-| `/admin/analytics`                                   | `analytics`         | Page views without cookies, the tracker runs on every public page    |
-| `/sign-in`, `/sign-up`                               | `auth`              | Sign-in. Sign-up only while `allowSignUp` is set                     |
-| `/notes`, `/showcase`                                | `notes`, `showcase` | Taken over from the base, not linked in the navigation               |
+| Route                                                | Feature            | Content                                                              |
+| ---------------------------------------------------- | ------------------ | -------------------------------------------------------------------- |
+| `/` with `#about`, `#projects`, …                    | `portfolio`        | The start page, full-bleed, sections reached by fragment links       |
+| `/imprint`, `/privacy`, `/accessibility`, `/cookies` | `legal`            | Legal pages as HTML from the API, with links within the site         |
+| `/admin`, `/admin/users`, `/admin/messages`          | `admin`            | Hub, users and the inbox of the contact form, behind the admin guard |
+| `/admin/portfolio/…`                                 | `portfolio-editor` | One form per section of the start page                               |
+| `/admin/seo`                                         | `site-seo`         | Title, description, preview image, away title and console greeting   |
+| `/admin/media`                                       | `media`            | The image library: upload, see where an image is used, delete        |
+| `/admin/legal/…`                                     | `legal-editor`     | The legal pages in both languages                                    |
+| `/admin/analytics`                                   | `analytics`        | Page views without cookies, the tracker runs on every public page    |
+| `/sign-in`, `/sign-up`                               | `auth`             | Sign-in. Sign-up only while `allowSignUp` is set                     |
+| `/showcase`                                          | `showcase`         | Taken over from the base, not linked in the navigation               |
 
 Details: [Start page](../portfolio/web/portfolio.md), [Admin area](../portfolio/web/admin.md), [Legal pages](../portfolio/web/legal-pages.md), [Analytics](../portfolio/analytics.md).
 
@@ -47,4 +47,4 @@ Details: [Start page](../portfolio/web/portfolio.md), [Admin area](../portfolio/
 - **Browser console**: `provideConsoleGreeting()` instead of `provideDeveloperGreeting()`. Banner, greeting and own commands come from the SEO settings, the built-in commands (`whoami`, `ls`, `skills`, `contact`, `hire`) answer from the portfolio content, see [Greeting in the browser console](../portfolio/web/admin.md#greeting-in-the-browser-console)
 - **Legal pages**: rich text with `profile="page"`, so internal links go through the router
 - **Config**: [config/app-config.json](../../apps/portfolio-web/config/app-config.json) with `apiBaseUrl` ending in `/api/v1`. `allowSignUp` must match `auth.signUpEnabled` of the API, `false` in production
-- **DTOs**: media, contact, legal pages, users, auth and notes come from `@portfolio/contracts` and `@contracts`. The sections of the start page keep the hand-written `portfolio.dto.ts`, since their schemas are built by a helper that loses the types
+- **DTOs**: media, contact, legal pages, users and auth come from `@portfolio/contracts` and `@contracts`. The sections of the start page keep the hand-written `portfolio.dto.ts`, since their schemas are built by a helper that loses the types

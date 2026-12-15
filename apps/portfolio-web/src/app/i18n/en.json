@@ -54,21 +54,6 @@
     "defaultDescription": "Manuel Braun, frontend developer from the Spessart. I build Angular apps that are easy to use and good to look at.",
     "imageAlt": "Manuel Braun, Software Developer, with his logo and manuel-braun.net"
   },
-  "notes": {
-    "backToList": "Back to overview",
-    "deleted": "Note deleted",
-    "edit": "Edit",
-    "editNamed": "Edit: {{ title }}",
-    "loading": "Loading note",
-    "loadFailed": "The note could not be loaded",
-    "delete": {
-      "label": "Delete",
-      "labelNamed": "Delete: {{ title }}",
-      "heading": "Delete note?",
-      "description": "“{{ title }}” will be deleted permanently. This cannot be undone.",
-      "confirm": "Delete"
-    }
-  },
   "portfolioEditor": {
     "loading": "Loading content",
     "loadFailed": "The content of the start page could not be loaded",
