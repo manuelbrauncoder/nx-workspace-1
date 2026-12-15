@@ -1,3 +1,9 @@
+## 1.1.0 (2026-12-15)
+
+### 🩹 Fixes
+
+- **vyte-web:** stores no longer show data of the previous account ([160e424](https://github.com/manuelbrauncoder/nx-workspace-1/commit/160e424))
+
 # 1.0.0 (2026-12-13)
 
 ### 🚀 Features
