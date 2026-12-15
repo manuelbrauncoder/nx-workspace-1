@@ -1,7 +1,8 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NotesApi } from '@api/notes/notes.api';
 import { Failure } from '@core/failure/failure';
+import { AuthStore } from '@features/auth/public-api';
 import { Observable, of, throwError } from 'rxjs';
 import { Note, NoteDraft, NoteImage } from '../model/note';
 import { NotesStore } from './notes.store';
@@ -71,7 +72,11 @@ describe('NotesStore', () => {
   beforeEach(() => {
     api = new FakeNotesApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: NotesApi, useValue: api }, NotesStore],
+      providers: [
+        { provide: NotesApi, useValue: api },
+        { provide: AuthStore, useValue: { me: signal({ id: 'u1' }) } },
+        NotesStore,
+      ],
     });
   });
 
