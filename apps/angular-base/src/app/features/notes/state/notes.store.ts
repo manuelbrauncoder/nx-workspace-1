@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { NotesApi } from '@api/notes/notes.api';
 import { toFailure } from '@core/failure/to-failure';
 import { AsyncState, asyncState, failed, idle, loading, success } from '@core/state/async-state';
+import { AuthStore } from '@features/auth/public-api';
 import { firstValueFrom } from 'rxjs';
 import { Note, NoteDraft, NoteImage } from '../model/note';
 
@@ -10,16 +11,23 @@ import { Note, NoteDraft, NoteImage } from '../model/note';
 @Service({ autoProvided: false })
 export class NotesStore {
   private readonly _notesApi = inject(NotesApi);
+  private readonly _auth = inject(AuthStore);
 
+  // The store outlives a sign-out, so the resources are keyed by the signed-in user. Another
+  // account must never see the notes of the one before.
   private readonly _notes = rxResource({
+    params: () => this._auth.me()?.id,
     stream: () => this._notesApi.getAll(),
     defaultValue: [] as Note[],
   });
 
   private readonly _selectedId = signal<string | undefined>(undefined);
   private readonly _note = rxResource({
-    params: () => this._selectedId(),
-    stream: ({ params: id }) => this._notesApi.getById(id),
+    params: () => {
+      const id = this._selectedId();
+      return id && this._auth.me() ? { id } : undefined;
+    },
+    stream: ({ params }) => this._notesApi.getById(params.id),
   });
 
   private readonly _mutationState = signal<AsyncState>(idle());

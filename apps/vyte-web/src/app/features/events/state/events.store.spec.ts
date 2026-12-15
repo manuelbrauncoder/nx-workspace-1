@@ -1,7 +1,8 @@
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EventsApi } from '@api/events/events.api';
 import { Failure } from '@core/failure/failure';
+import { AuthStore } from '@features/auth/public-api';
 import { Observable, of, throwError } from 'rxjs';
 import { EventDraft, EventImage, VyteEvent } from '../model/event';
 import { EventsStore, sortEvents } from './events.store';
@@ -124,11 +125,36 @@ describe('EventsStore', () => {
   beforeEach(async () => {
     api = new FakeEventsApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: EventsApi, useValue: api }, EventsStore],
+      providers: [
+        { provide: EventsApi, useValue: api },
+        { provide: AuthStore, useValue: { me: signal({ id: 'u1' }) } },
+        EventsStore,
+      ],
     });
     store = TestBed.inject(EventsStore);
     store.loadEvents();
     await settle();
+  });
+
+  it('drops the events of the previous account when another one signs in', async () => {
+    const me = signal<{ id: string } | undefined>({ id: 'u1' });
+    TestBed.resetTestingModule();
+    api = new FakeEventsApi();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EventsApi, useValue: api },
+        { provide: AuthStore, useValue: { me } },
+        EventsStore,
+      ],
+    });
+    store = TestBed.inject(EventsStore);
+    store.loadEvents();
+    await settle();
+    expect(store.events().length).toBeGreaterThan(0);
+
+    me.set(undefined);
+    await settle();
+    expect(store.events()).toEqual([]);
   });
 
   it('loads the events and splits them into upcoming and past', () => {
@@ -365,7 +391,11 @@ describe('EventsStore', () => {
       const fake = new FakeEventsApi();
       const getAll = vi.spyOn(fake, 'getAll');
       TestBed.configureTestingModule({
-        providers: [{ provide: EventsApi, useValue: fake }, EventsStore],
+        providers: [
+          { provide: EventsApi, useValue: fake },
+          { provide: AuthStore, useValue: { me: signal({ id: 'u1' }) } },
+          EventsStore,
+        ],
       });
       const lazy = TestBed.inject(EventsStore);
       lazy.select('e1');

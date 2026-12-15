@@ -1,3 +1,15 @@
 :host {
   display: block;
 }
+
+// Spaces and line breaks stay, long lines still wrap.
+.form-textarea__control--monospace {
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+// Every line stays whole, long lines scroll sideways.
+.form-textarea__control--nowrap {
+  overflow-x: auto;
+  white-space: pre;
+}

@@ -67,6 +67,27 @@ export abstract class Log {
     this._write('info', message, data, true);
   }
 
+  /**
+   * Writes text as it is, without prefix, e.g. a banner for developers in the browser console.
+   * Like `notice()`, shown at every level except `off`.
+   */
+  print(text: string, color?: LogColor): void {
+    if (this.level === 'off') {
+      return;
+    }
+    // The text is an argument, never the format: a `%` in it, e.g. from the CMS, stays as it is.
+    if (!color || this.colorMode === 'none') {
+      console.info('%s', text);
+      return;
+    }
+    const { ansi, css } = COLORS[color];
+    if (this.colorMode === 'css') {
+      console.info('%c%s', `color: ${css}`, text);
+    } else {
+      console.info('%s', `\x1b[${ansi}m${text}\x1b[0m`);
+    }
+  }
+
   private _write(level: WritableLevel, message: string, data: unknown[], always = false): void {
     const belowLevel = LOG_LEVELS.indexOf(level) < LOG_LEVELS.indexOf(this.level);
     if (this.level === 'off' || (belowLevel && !always)) {

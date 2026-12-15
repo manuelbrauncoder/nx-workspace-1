@@ -18,6 +18,7 @@ import type { Router } from 'express';
 import sharp from 'sharp';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import packageJson from '../../../package.json';
 import { adminAgent, app, signedUpAgent } from '../../test/helpers.js';
 import { analyticsRouter } from '../analytics/analytics.routes.js';
@@ -144,9 +145,11 @@ describe('docs', () => {
     expect(seoSchema.strict().safeParse(read.body.seo).error).toBeUndefined();
     expect(read.body.seo.ogImage).toBeDefined();
     expect(read.body.seo.awayTitle).toBeDefined();
+    expect(read.body.seo.developerConsole).toBeDefined();
 
     const admin = await adminAgent();
-    const { title, description, ogImage, awayTitle, awayTitleDelaySeconds } = read.body.seo;
+    const { title, description, ogImage, awayTitle, awayTitleDelaySeconds, developerConsole } =
+      read.body.seo;
     const saved = await admin
       .put('/api/v1/seo')
       .send({
@@ -155,9 +158,17 @@ describe('docs', () => {
         ogImage: { id: ogImage.id, alt: ogImage.alt },
         awayTitle,
         awayTitleDelaySeconds,
+        developerConsole,
       })
       .expect(200);
     expect(seoSchema.strict().safeParse(saved.body.seo).error).toBeUndefined();
+    // `.strict()` reaches only the top level, so the console is checked on its own, link included
+    const consoleSchema = seoSchema.shape.developerConsole.unwrap();
+    const strictConsole = consoleSchema
+      .extend({ commands: z.array(consoleSchema.shape.commands.element.strict()) })
+      .strict();
+    expect(strictConsole.safeParse(saved.body.seo.developerConsole).error).toBeUndefined();
+    expect(saved.body.seo.developerConsole.commands[0].url).toBeDefined();
   });
 
   it('documents the analytics summary the API really returns', async () => {
