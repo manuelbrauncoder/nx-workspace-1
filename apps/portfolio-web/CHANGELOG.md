@@ -1,3 +1,9 @@
+## 2.16.1 (2026-12-15)
+
+### 🩹 Fixes
+
+- **portfolio-web:** console contact link opens in a new tab ([a1de05f](https://github.com/manuelbrauncoder/nx-workspace-1/commit/a1de05f))
+
 ## 2.16.0 (2026-12-14)
 
 ### 🚀 Features
