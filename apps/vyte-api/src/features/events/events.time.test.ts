@@ -1,12 +1,57 @@
 import { describe, expect, it } from 'vitest';
-import { endOfLocalDay, eventEnd, isPast } from './events.time.js';
+import { atLocalTime, endOfLocalDay, eventEnd, isPast } from './events.time.js';
 
 const berlin = 'Europe/Berlin';
 const newYork = 'America/New_York';
 
 const at = (iso: string) => new Date(iso);
 
+describe('atLocalTime', () => {
+  it('is the wall clock time on the local day of the instant, in winter and in summer', () => {
+    expect(atLocalTime(at('2027-01-15T10:00:00Z'), '18:30', berlin)).toEqual(
+      at('2027-01-15T17:30:00Z'),
+    );
+    expect(atLocalTime(at('2027-06-15T10:00:00Z'), '18:30', berlin)).toEqual(
+      at('2027-06-15T16:30:00Z'),
+    );
+  });
+
+  it('belongs to the local day, not the UTC day', () => {
+    // 00:30 in Berlin on the 16th; 22:00 in New York on the 14th
+    expect(atLocalTime(at('2027-06-15T22:30:00Z'), '00:00', berlin)).toEqual(
+      at('2027-06-15T22:00:00Z'),
+    );
+    expect(atLocalTime(at('2027-06-15T02:00:00Z'), '23:00', newYork)).toEqual(
+      at('2027-06-15T03:00:00Z'),
+    );
+  });
+
+  it('uses the offset of the time itself on the days the clocks change', () => {
+    // 28 March 2027: 01:00 is still CET, 12:00 already CEST
+    const spring = at('2027-03-28T10:00:00Z');
+    expect(atLocalTime(spring, '01:00', berlin)).toEqual(at('2027-03-28T00:00:00Z'));
+    expect(atLocalTime(spring, '12:00', berlin)).toEqual(at('2027-03-28T10:00:00Z'));
+    // 02:30 does not exist and becomes 03:30 CEST
+    expect(atLocalTime(spring, '02:30', berlin)).toEqual(at('2027-03-28T01:30:00Z'));
+    // the same west of UTC: 14 March 2027, 02:30 becomes 03:30 EDT
+    expect(atLocalTime(at('2027-03-14T16:00:00Z'), '02:30', newYork)).toEqual(
+      at('2027-03-14T07:30:00Z'),
+    );
+    // 31 October 2027: 01:00 is still CEST, 12:00 already CET
+    const autumn = at('2027-10-31T10:00:00Z');
+    expect(atLocalTime(autumn, '01:00', berlin)).toEqual(at('2027-10-30T23:00:00Z'));
+    expect(atLocalTime(autumn, '12:00', berlin)).toEqual(at('2027-10-31T11:00:00Z'));
+  });
+});
+
 describe('endOfLocalDay', () => {
+  it('is the change of the clocks where they skip midnight', () => {
+    // Chile goes from 24:00 on 4 September 2027 (UTC-4) straight to 01:00
+    expect(endOfLocalDay(at('2027-09-04T16:00:00Z'), 'America/Santiago')).toEqual(
+      at('2027-09-05T04:00:00Z'),
+    );
+  });
+
   it('is the next local midnight in winter and in summer', () => {
     // CET is UTC+1, CEST is UTC+2
     expect(endOfLocalDay(at('2027-01-15T10:00:00Z'), berlin)).toEqual(at('2027-01-15T23:00:00Z'));

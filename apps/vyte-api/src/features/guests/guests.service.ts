@@ -12,6 +12,7 @@ import { config } from '../../config/index.js';
 import { newToken } from '../../shared/token.js';
 import { isDemoEvent } from '../demo/demo.service.js';
 import { type Executor, membership, requireUpcoming } from '../events/events.service.js';
+import { guestGroups } from '../guest-groups/guest-groups.table.js';
 import { requireUploadsNotClosed } from '../photos/photos.service.js';
 import { exportFileName, type ExportLanguage, guestsCsv } from './guests.export.js';
 import { guests } from './guests.table.js';
@@ -23,6 +24,7 @@ const guestColumns = {
   maxCompanions: guests.maxCompanions,
   token: guests.token,
   photoToken: guests.photoToken,
+  groupId: guests.groupId,
   response: guests.response,
   companions: guests.companions,
   childCompanions: guests.childCompanions,
@@ -41,13 +43,14 @@ const ofEvent = (eventId: string, guestId: string) =>
  * Starts every write: the user is a member, the event is not over, and the event row stays
  * locked until the transaction ends, so limits are counted against a stable list.
  */
-async function editableEvent(tx: Executor, userId: string, eventId: string) {
+export async function editableEvent(tx: Executor, userId: string, eventId: string) {
   const { event } = await membership(userId, eventId, tx, true);
   requireUpcoming(event);
   return event;
 }
 
-async function requireRoom(tx: Executor, eventId: string, adding: number) {
+/** Needs the event row locked, see `editableEvent()`. */
+export async function requireRoom(tx: Executor, eventId: string, adding: number) {
   const [existing] = await tx
     .select({ value: count() })
     .from(guests)
@@ -149,6 +152,15 @@ export function companionsOf(input: HostResponseInput) {
     : { companions: input.companions, childCompanions: input.childCompanions };
 }
 
+/** The companions of an answer against the allowance of the guest. */
+export function requireAllowed(companions: number, maxCompanions: number) {
+  if (companions > maxCompanions) {
+    throw badRequest('Validation failed', [
+      { path: 'companions', message: `At most ${maxCompanions} companions` },
+    ]);
+  }
+}
+
 /** An answer the guest gave in person. The guest can still change it through the link. */
 export function recordResponse(
   userId: string,
@@ -160,11 +172,7 @@ export function recordResponse(
     await editableEvent(tx, userId, eventId);
     const guest = await guestForUpdate(tx, eventId, guestId);
     const { companions, childCompanions } = companionsOf(input);
-    if (companions > guest.maxCompanions) {
-      throw badRequest('Validation failed', [
-        { path: 'companions', message: `At most ${guest.maxCompanions} companions` },
-      ]);
-    }
+    requireAllowed(companions, guest.maxCompanions);
 
     const now = new Date();
     const [updated] = await tx
@@ -240,10 +248,12 @@ export async function exportGuests(userId: string, eventId: string, language: Ex
       childCompanions: guests.childCompanions,
       message: guests.message,
       note: guests.note,
+      group: guestGroups.name,
       answeredBy: guests.answeredBy,
       respondedAt: guests.respondedAt,
     })
     .from(guests)
+    .leftJoin(guestGroups, eq(guestGroups.id, guests.groupId))
     .where(eq(guests.eventId, eventId))
     .orderBy(asc(sql`lower(${guests.name})`), asc(guests.createdAt));
   return {

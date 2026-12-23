@@ -20,6 +20,7 @@ const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest 
   maxCompanions: 0,
   token: `token-${id}`,
   photoToken: `photo-${id}`,
+  groupId: null,
   response: 'pending',
   companions: 0,
   childCompanions: 0,

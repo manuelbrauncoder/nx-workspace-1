@@ -32,6 +32,19 @@ describe('rate limits', () => {
     await request(app).get(`${api}/rsvp/${token}`).expect(404);
   });
 
+  it('limits the answers through a group link, not the reading of its invitation', async () => {
+    const link = `${api}/group-invitations/${token}`;
+    await request(app).post(link).send({}).expect(400);
+    await request(app).post(link).send({}).expect(400);
+    const limited = await request(app).post(link).send({}).expect(429);
+
+    expect(limited.body.error.message).toBe('Too many answers, please try again later');
+    await request(app).get(link).expect(404);
+    await request(app).get(`${link}/preview`).expect(404);
+    await request(app).get(`${link}/preview`).expect(404);
+    await request(app).get(`${link}/preview`).expect(429);
+  });
+
   it('limits the preview images of invitations and save-the-dates each on its own', async () => {
     for (let i = 0; i < 2; i++) {
       await request(app).get(`${api}/rsvp/${token}/preview`).expect(404);

@@ -9,6 +9,7 @@ import { RsvpStore } from './rsvp.store';
 const INVITATION: UpcomingInvitation = {
   past: false,
   open: true,
+  answersUntil: new Date('2027-03-13T18:00:00.000Z'),
   event: {
     title: 'Sommerfest',
     description: '',

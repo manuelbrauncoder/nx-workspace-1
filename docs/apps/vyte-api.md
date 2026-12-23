@@ -46,8 +46,10 @@ All under `/api/v1`, only `/health` and `/docs` are at the root.
 | `/demo`                                      | `vyte-api`    | Demo accounts: start one without sign-up (public), read the demo of the session, see [Demo accounts](#demo-accounts) |
 | `/events/…`                                  | `vyte-api`    | Events and their images, see [Events](#events)                                                                       |
 | `/events/:id/guests/…`                       | `vyte-api`    | The guest list for the hosts, see [Guests](#guests)                                                                  |
+| `/events/:id/guest-groups…`                  | `vyte-api`    | Groups of guests with one shared link each, for the hosts, see [Guest groups](#guest-groups)                         |
 | `/events/:id/members`, `/owner`, `/invites…` | `vyte-api`    | The team: members, hand-over and editor invites, see [Team](#team)                                                   |
 | `/rsvp/:token…`                              | `vyte-api`    | The personal link of a guest: read and answer, public, see [Guest links](#guest-links)                               |
+| `/group-invitations/:token…`                 | `vyte-api`    | The shared link of a guest group: read and answer, public, see [Guest groups](#guest-groups)                         |
 | `/invites/:token…`                           | `vyte-api`    | The link of an editor invite: read, accept, or sign up through it, see [Team](#team)                                 |
 | `/events/:id/save-the-date…`                 | `vyte-api`    | Save the date of an event, turned on, off and renewed by the hosts, see [Save the date](#save-the-date)              |
 | `/save-the-date/:token…`                     | `vyte-api`    | The public save-the-date link: page, calendar file and cover, see [Save the date](#save-the-date)                    |
@@ -113,12 +115,12 @@ Rules in short:
 - **Locks**: a write locks the event row, so limits are counted against a stable list. Answers and allowance changes lock the guest row, so two answers at once end as one of them.
 - **Tokens**: 32 random bytes, base64url, unique. A guest has two: `token` for the answer link and `photoToken` for the photo link, which only uploads photos and never shows or changes the answer. The link is never in a query string, see [Authentication](../backend/authentication.md#what-the-request-log-keeps).
 - **Caching**: the whole router sends `Cache-Control: no-store`, the lists carry live tokens. The export carries no token, but names and notes, so it gets the same header.
-- **CSV export**: `GET /events/{id}/guests/export` answers the guest list as a file, one row per guest sorted by name: name, allowance, answer, companions, adults and children among them, people, message, note, answered by and the time of the answer (`YYYY-MM-DD HH:mm` in the event's `timeZone`). Other values of `lang` answer 400. UTF-8 with BOM, `;` between cells, CRLF between rows, every cell quoted. Headings and answers are German, English with `lang=en`. The file name is `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters. Code in [guests.export.ts](../../apps/vyte-api/src/features/guests/guests.export.ts), `exportGuests()` in [guests.service.ts](../../apps/vyte-api/src/features/guests/guests.service.ts). The query schema is in [vyte-contracts](../libs/vyte-contracts.md#contents).
+- **CSV export**: `GET /events/{id}/guests/export` answers the guest list as a file, one row per guest sorted by name: name, allowance, answer, companions, adults and children among them, people, message, note, group, answered by and the time of the answer (`YYYY-MM-DD HH:mm` in the event's `timeZone`). Other values of `lang` answer 400. UTF-8 with BOM, `;` between cells, CRLF between rows, every cell quoted. Headings and answers are German, English with `lang=en`. The file name is `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters. Code in [guests.export.ts](../../apps/vyte-api/src/features/guests/guests.export.ts), `exportGuests()` in [guests.service.ts](../../apps/vyte-api/src/features/guests/guests.service.ts). The query schema is in [vyte-contracts](../libs/vyte-contracts.md#contents).
 - **Formula guard**: a cell that starts with `=`, `+`, `-` or `@` (also after leading blanks, or with a tab or CR first) gets a `'` in front. So does such a character after a `,` or `;` inside a cell, for a spreadsheet that splits on `,`. Line breaks inside a cell become spaces, so every guest stays on one line.
 
 ## Guest links
 
-Code in [src/features/rsvp](../../apps/vyte-api/src/features/rsvp): `rsvp.routes.ts` (mounted at `/rsvp`), `rsvp.service.ts`, `rsvp.openapi.ts`. The guest's page is the web app's, the API serves what it reads and writes. Public, no session.
+Code in [src/features/rsvp](../../apps/vyte-api/src/features/rsvp): `rsvp.routes.ts` (mounted at `/rsvp`), `rsvp.service.ts`, `rsvp.invitation.ts` (what a personal link and a group link show of the event), `rsvp.openapi.ts`. The guest's page is the web app's, the API serves what it reads and writes. Public, no session.
 
 | Method and path                      | Content                                                                                                                                                                                                                 |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -130,12 +132,38 @@ Code in [src/features/rsvp](../../apps/vyte-api/src/features/rsvp): `rsvp.routes
 
 Rules in short:
 
-- **Two shapes of `invitation`**: `past: false` carries `open` (whether answers are open), the event without guest list (host names only, never an email, no tokens) and the guest's own answer. `past: true` carries the title only, and the images stop too (404).
+- **Two shapes of `invitation`**: `past: false` carries `open` (whether answers are open), `answersUntil` (until when), the event without guest list (host names only, never an email, no tokens) and the guest's own answer. `past: true` carries the title only, and the images stop too (404).
 - **Open until**: the `rsvpDeadline`, or the start of the event without one. Not after that and not once the event is past, `PUT` answers 409 `Answers are closed`. Companions are checked against the allowance (400). A decline counts no companions. The message is stored trimmed, an empty one means none.
 - **Same 404 for every bad link**: unknown, renewed, removed, malformed. The body is the same.
 - **Rate limit**: `PUT` is limited, per client IP, with `rateLimit.rsvpWindowMinutes` and `rateLimit.rsvpMaxRequests` (429 when exceeded). The other `GET`s have no limit, because the web app renders the page on the server and every guest arrives from the same IP. `GET /rsvp/{token}/preview` (and the one of the save the date) is the exception: messengers fetch it from their own IPs, so it has its own generous limit, `rateLimit.previewWindowMinutes` (15) and `rateLimit.previewMaxRequests` (300). Its render is cached in memory per image (`previewImage()` in `@server/core/images`, at most 100 entries, dropped by `removeImages()`), parallel requests share one render A token of 32 random bytes cannot be guessed.
 - **Caching**: the invitation answers, `PUT` and the calendar file send `Cache-Control: no-store`. Images send `private, no-cache`, so a renewed link or the end of the event takes effect at once.
+- **Start of a group**: for a guest of a group with a start time, `startsAt` and `endsAt` of the event and the calendar file are the ones of the group. `answersUntil`, `open` and `past` still follow the event.
 - **Calendar**: the same 404 as a bad link once the event is past. The file is described in [Calendar files](#calendar-files).
+
+## Guest groups
+
+Code in [src/features/guest-groups](../../apps/vyte-api/src/features/guest-groups): `guest-groups.table.ts` (table `guest_groups`, cascade with the event), `guest-groups.routes.ts` (host router at `/events/:id/guest-groups`, public router at `/group-invitations`), `guest-groups.service.ts`, `guest-groups.openapi.ts`. The schemas are in [vyte-contracts](../libs/vyte-contracts.md#contents).
+
+| Method and path                                                            | Who           | Content                                                                                              |
+| -------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /events/{id}/guest-groups`                                            | member        | `{ groups }` with tokens, oldest first; also for a past event                                        |
+| `POST /events/{id}/guest-groups`                                           | owner, editor | `{ name, maxCompanions, startTime }`, 201, `{ group }` with its link                                 |
+| `PATCH /events/{id}/guest-groups/{groupId}`                                | owner, editor | any of these fields, `{ group }`                                                                     |
+| `DELETE /events/{id}/guest-groups/{groupId}`                               | owner, editor | 204; its guests stay, `groupId` becomes `null`                                                       |
+| `POST /events/{id}/guest-groups/{groupId}/token`                           | owner, editor | new link, `{ group }`; the old one answers 404. Also turns a link on again                           |
+| `DELETE /events/{id}/guest-groups/{groupId}/token`                         | owner, editor | turns the link off, `{ group }`; also after the event                                                |
+| `GET /group-invitations/{token}`                                           | public        | `{ invitation }`: the event, `maxCompanions`, `open`, `answersUntil`; after the event the title only |
+| `POST /group-invitations/{token}`                                          | public        | `{ name, response, companions, childCompanions, message }`, 201, `{ guest: { token } }`              |
+| `GET /group-invitations/{token}/calendar`, `/images/{imageId}`, `/preview` | public        | as under `/rsvp/{token}`                                                                             |
+
+Rules in short:
+
+- **Every answer is a new guest** with `groupId`, the allowance of the group, a `token` and a `photoToken`, `answeredBy: 'guest'`. Names are not matched, so the link does not reveal who is on the list. Changing the answer goes through the personal link.
+- **Limits**: 20 groups per event. Answers count against the 500 guests of an event and `demo.maxGuests`, 409 when full. The event row is locked first, then the link is read again, so a link renewed or turned off at the same moment no longer adds a guest.
+- **Start time**: `HH:mm` on the first local day of the event, `atLocalTime()` in [events.time.ts](../../apps/vyte-api/src/features/events/events.time.ts) turns it into an instant on every read, so it follows a moved event and the change of the clocks. At or after the end of the event it answers 400; when a later change of the event moves the end before it, the guests see no end and the calendar file has no `DTEND`. All-day events ignore it.
+- **Allowance**: a change counts for the next answers. The allowance of a guest is changed on the guest.
+- **Same 404 for every bad link**: unknown, malformed, renewed, turned off, of a deleted group.
+- **Rate limit**: `POST` has its own limiter with the settings of the answers (`rateLimit.rsvpWindowMinutes`, `rateLimit.rsvpMaxRequests`), `/preview` one with `rateLimit.previewWindowMinutes` and `rateLimit.previewMaxRequests`. The other reads have none, as for guest links.
 
 ## Team
 
@@ -269,7 +297,7 @@ Rules in short:
 
 ## Calendar files
 
-Code in [src/features/events/events.calendar.ts](../../apps/vyte-api/src/features/events/events.calendar.ts): `calendarFile()` builds the file, `fullLocation()` joins place name and address. The guest link ([Guest links](#guest-links)) and the save the date ([Save the date](#save-the-date)) use it. The file is served as `event.ics` with `text/calendar; charset=utf-8` and `no-store`.
+Code in [src/features/events/events.calendar.ts](../../apps/vyte-api/src/features/events/events.calendar.ts): `calendarFile()` builds the file, `fullLocation()` joins place name and address. The guest link ([Guest links](#guest-links)), the group link ([Guest groups](#guest-groups)) and the save the date ([Save the date](#save-the-date)) use it. The file is served as `event.ics` with `text/calendar; charset=utf-8` and `no-store`.
 
 - **Format**: RFC 5545 with CRLF line ends. Lines longer than 75 octets are folded. Backslash, comma, semicolon and line breaks in text are escaped, control characters are dropped.
 - **Identity**: `UID` is `<eventId>@vyte`, `DTSTAMP` is the time of the download.

@@ -48,6 +48,8 @@ export interface UpcomingInvitation {
   past: false;
   /** Whether the guest can still answer. `false` after the deadline. */
   open: boolean;
+  /** Until when answers are open. A group may show another start than the event itself. */
+  answersUntil: Date;
   event: InvitationEvent;
   guest: InvitationGuest;
 }

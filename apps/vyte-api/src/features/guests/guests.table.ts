@@ -9,6 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { events } from '../events/events.table.js';
+import { guestGroups } from '../guest-groups/guest-groups.table.js';
 
 export const guestResponse = pgEnum('guest_response', ['pending', 'accepted', 'declined']);
 export const answeredBy = pgEnum('answered_by', ['guest', 'host']);
@@ -20,6 +21,8 @@ export const guests = pgTable(
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
+    // set for an answer through the shared link of a group
+    groupId: uuid('group_id').references(() => guestGroups.id, { onDelete: 'set null' }),
     name: text().notNull(),
     // only for the hosts
     note: text(),
@@ -41,5 +44,8 @@ export const guests = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('guests_event_id_idx').on(table.eventId)],
+  (table) => [
+    index('guests_event_id_idx').on(table.eventId),
+    index('guests_group_id_idx').on(table.groupId),
+  ],
 );

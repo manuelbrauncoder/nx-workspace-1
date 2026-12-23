@@ -13,6 +13,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
     return {
       past: false,
       open: dto.open,
+      answersUntil: new Date(dto.answersUntil),
       event: {
         title: event.title,
         description: event.description,
@@ -46,6 +47,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
     return {
       past: false,
       open: invitation.open,
+      answersUntil: invitation.answersUntil.toISOString(),
       event: {
         title: event.title,
         description: event.description,

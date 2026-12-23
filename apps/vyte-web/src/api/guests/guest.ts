@@ -17,6 +17,8 @@ export interface Guest {
   token: string;
   /** Of the upload page `/photos/<token>`, the QR code of the place card. */
   photoToken: string;
+  /** The group whose shared link the guest answered through. */
+  groupId: string | null;
   response: GuestResponse;
   /** How many people the guest brings, 0 unless they accepted. */
   companions: number;

@@ -11,6 +11,7 @@ const TEXTS = {
       'Personen',
       'Nachricht',
       'Notiz',
+      'Gruppe',
       'Eingetragen von',
       'Geantwortet am',
     ],
@@ -29,6 +30,7 @@ const TEXTS = {
       'People',
       'Message',
       'Note',
+      'Group',
       'Answered by',
       'Answered at',
     ],
@@ -48,6 +50,8 @@ export interface ExportGuest {
   childCompanions: number;
   message: string | null;
   note: string | null;
+  /** Name of the group the guest answered through. */
+  group: string | null;
   answeredBy: 'guest' | 'host' | null;
   respondedAt: Date | null;
 }
@@ -64,8 +68,9 @@ function cell(value: string | number | null): string {
     // one line per guest, also for a spreadsheet that splits on another separator
     text = text.replace(/[\r\n]+/g, ' ');
     if (/^[\s]*[=+\-@]|^[\t\r]/.test(text)) text = `'${text}`;
-    // a spreadsheet that splits on `,` (English locales) would start a cell after a separator
-    text = text.replace(/([,;]\s*)([=+\-@])/g, "$1'$2");
+    // a spreadsheet that splits on `,` (English locales) would start a cell after a separator,
+    // and take a quote there as the start of a quoted cell
+    text = text.replace(/([,;][\s"]*)([=+\-@])/g, "$1'$2");
   }
   return `"${text.replace(/"/g, '""')}"`;
 }
@@ -104,6 +109,7 @@ export function guestsCsv(
         cell(accepted ? 1 + companions : 0),
         cell(guest.message),
         cell(guest.note),
+        cell(guest.group),
         cell(guest.answeredBy && texts.answeredBy[guest.answeredBy]),
         cell(guest.respondedAt && localTime(guest.respondedAt, timeZone)),
       ];

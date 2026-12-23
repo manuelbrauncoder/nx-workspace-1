@@ -86,6 +86,7 @@ describe('guests', () => {
           maxCompanions: 0,
           token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
           photoToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+          groupId: null,
           response: 'pending',
           companions: 0,
           childCompanions: 0,
@@ -1000,7 +1001,7 @@ describe('guests', () => {
       const event = await createEvent(agent);
       await addGuest(agent, event.id, { name: 'x, =1+1', note: 'a\nb' });
       const res = await agent.get(exportUrl(event.id)).expect(200);
-      expect(lines(res.text)[1]).toBe('"x, \'=1+1";"0";"Offen";"0";"0";"0";"0";"";"a b";"";""');
+      expect(lines(res.text)[1]).toBe('"x, \'=1+1";"0";"Offen";"0";"0";"0";"0";"";"a b";"";"";""');
     });
 
     it('sorts by name case-insensitively and writes the guests with their answers', async () => {
@@ -1049,7 +1050,7 @@ describe('guests', () => {
       ]);
 
       const a = answered('Alice');
-      expect(a.slice(0, 10)).toEqual([
+      expect(a.slice(0, 11)).toEqual([
         '"Alice"',
         '"3"',
         '"Zugesagt"',
@@ -1059,15 +1060,16 @@ describe('guests', () => {
         '"3"',
         '"Can not wait"',
         '""',
+        '""',
         '"Gast"',
       ]);
-      expect(a[10]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
+      expect(a[11]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
 
       const b = answered('Bob');
       expect(b.slice(0, 7)).toEqual(['"Bob"', '"1"', '"Zugesagt"', '"1"', '"1"', '"0"', '"2"']);
 
       const c = answered('charlie');
-      expect(c.slice(0, 10)).toEqual([
+      expect(c.slice(0, 11)).toEqual([
         '"charlie"',
         '"0"',
         '"Abgesagt"',
@@ -1077,11 +1079,12 @@ describe('guests', () => {
         '"0"',
         '""',
         '"Cousin"',
+        '""',
         '"Host"',
       ]);
-      expect(c[10]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
+      expect(c[11]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
 
-      expect(rows[4]).toBe('"Dora";"0";"Offen";"0";"0";"0";"0";"";"";"";""');
+      expect(rows[4]).toBe('"Dora";"0";"Offen";"0";"0";"0";"0";"";"";"";"";""');
     });
 
     it('writes the respondedAt in the event time zone', async () => {
@@ -1120,7 +1123,7 @@ describe('guests', () => {
       expect(res.headers['content-disposition']).toContain('filename=Summer-party-guests.csv');
       expect(lines(res.text)[0]).toBe(
         BOM +
-          '"Name";"Companions allowed";"Answer";"Companions";"Of these adults";"Of these children";"People";"Message";"Note";"Answered by";"Answered at"',
+          '"Name";"Companions allowed";"Answer";"Companions";"Of these adults";"Of these children";"People";"Message";"Note";"Group";"Answered by";"Answered at"',
       );
       expect(lines(res.text)[1]).toContain('"Pending"');
     });

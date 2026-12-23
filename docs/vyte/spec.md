@@ -11,6 +11,7 @@ vyte plans an event and keeps its guest list. The host creates an event, adds th
 - Create, edit and delete events with title, description, up to six images, location, start and end, also all-day
 - Keep a guest list per event, with an allowance of companions per guest (none, plus one, more). Add guests one by one or as a pasted list
 - One personal link per guest; guests need no account
+- One shared link per group of guests ("Family", "Friends"), with its own allowance and start time: whoever opens it enters their name and answers
 - Hosts see who accepted, declined or has not answered yet, and how many people come. They can record an answer a guest gave in person and export the list as CSV
 - Work on an event together: the owner invites editors through a link and can hand the event over
 - Closed sign-up: an admin creates an account by name and shares a link, the person sets email and password there
@@ -22,7 +23,7 @@ vyte plans an event and keeps its guest list. The host creates an event, adds th
 ### Not in v1
 
 - Sending emails or messages: links are copied or shared through the share sheet of the device
-- Open sign-up, public event pages or a shared sign-up link for an event
+- Open sign-up or public event pages
 - Names of companions, households with one answer per person, own questions per event (diet, allergies): the message of the guest covers it
 - Embedded maps
 - Payments, tickets, seating plans, check-in at the door
@@ -49,6 +50,7 @@ A demo account is an owner with limits: one event, and no editor invites, no acc
 | See the event and the guest list                           |   ✓   |   ✓    |                event only, no list                 |
 | Edit the event and its images                              |   ✓   |   ✓    |                         –                          |
 | Add, edit, remove guests; renew a guest link               |   ✓   |   ✓    |                         –                          |
+| Create, edit, delete guest groups and their links          |   ✓   |   ✓    |                         –                          |
 | See all answers and counts; export CSV                     |   ✓   |   ✓    |                  own answer only                   |
 | Answer: accept or decline, companions, message             |   –   |   –    |                ✓ until the deadline                |
 | Record an answer for a guest                               |   ✓   |   ✓    |                         –                          |
@@ -70,6 +72,7 @@ Limits become constants in `vyte-contracts` (like `notes-limits`).
 | Limit                   | Value                                       |
 | ----------------------- | ------------------------------------------- |
 | Guests per event        | 500                                         |
+| Guest groups per event  | 20                                          |
 | Names per pasted list   | 100                                         |
 | Editors per event       | 10 (also the open editor invites at a time) |
 | Images per event        | 6                                           |
@@ -151,6 +154,7 @@ The owner can revoke an open invite (delete it); a used one stays as the record 
 | ------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `id`                     | uuid                                    |                                                                                                                                                                    |
 | `eventId`                | uuid                                    | deleted with the event                                                                                                                                             |
+| `groupId`                | uuid or null                            | the group whose shared link the guest answered through; `null` for a guest the hosts added and once the group is deleted                                           |
 | `name`                   | text                                    | required, 1–100 characters, as the host writes it ("Familie Weber")                                                                                                |
 | `note`                   | text                                    | optional, at most 500 characters, only for hosts                                                                                                                   |
 | `maxCompanions`          | integer                                 | 0–10. 0 = comes alone, 1 = plus one, more for couples and families                                                                                                 |
@@ -166,6 +170,22 @@ The owner can revoke an open invite (delete it); a used one stays as the record 
 | `createdAt`, `updatedAt` | timestamp                               |                                                                                                                                                                    |
 
 A couple or family is one guest with an allowance ("Familie Weber", +3): one link, one answer for all. Lowering `maxCompanions` below the companions already given lowers `companions` to the new maximum, and `childCompanions` only if it no longer fits; the list marks the guest so the hosts can tell them.
+
+### GuestGroup
+
+| Field                    | Type         | Rules                                                                                                                                                                            |
+| ------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | uuid         |                                                                                                                                                                                  |
+| `eventId`                | uuid         | deleted with the event                                                                                                                                                           |
+| `name`                   | text         | required, 1–100 characters, only for hosts                                                                                                                                       |
+| `maxCompanions`          | integer      | 0–10, default 0. Copied to a guest when they answer through the link                                                                                                             |
+| `startTime`              | text or null | local time `HH:mm` on the first day of the event, in its `timeZone`; before or after `startsAt`, but before the end. `null` = the start of the event. Ignored for all-day events |
+| `token`                  | text or null | 32 random bytes, base64url, unique. `null` = the link is off. Renewing it replaces it                                                                                            |
+| `createdAt`, `updatedAt` | timestamp    |                                                                                                                                                                                  |
+
+An answer through the group link creates a normal guest with `groupId` and links of its own. A new `maxCompanions` counts for the next answers only, a new `startTime` reaches every guest of the group, because it is read from the group. It is a local time, not a timestamp, so it moves with the event to another day.
+
+The start time only changes what guests see and their calendar file. The deadline, when the event is past and the upload window follow the times of the event. If the event is moved so that it ends before the group starts, the guests of the group see no end.
 
 ### EventPhoto
 
@@ -241,6 +261,16 @@ A demo account lets someone try vyte for a presentation without sign-up. Its rul
 6. Editing name, note or allowance never changes the answer. Removing a guest asks first and ends their link
 7. "Als CSV exportieren" downloads the list (section 5)
 
+### Guest groups
+
+The API is there, the pages of the web app follow.
+
+1. Hosts create a group with a name, an allowance and an optional start time, and share its one link, e.g. in a group chat
+2. Whoever opens the link sees the invitation with the start time of the group, never the name of the group or who is in it. They enter their name, answer, and say how many adults and children they bring
+3. The answer, also a decline, creates a guest in the group. From then on their personal link (`/rsvp/:token`) shows and changes it
+4. Every answer creates a new guest, also with a name that is on the list already: matching names would tell who is invited. Hosts remove duplicates
+5. Hosts can renew the link, turn it off and on again. Old links answer 404, the personal links of the guests keep working. Deleting a group keeps its guests and their answers
+
 ### Guest page (`/rsvp/:token`)
 
 1. The guest opens their link, no account, no cookie banner needed (no tracking)
@@ -293,7 +323,7 @@ For hosts, `/events/:id/photos` shows all photos as a grid with the name of the 
 ### Past events
 
 - `/events` shows "Kommend" and "Vergangen"
-- A past event opens read-only: no editing, no guest changes, no invites. Hosts can export the list and the owner can delete the event. An editor can still leave. Photos stay manageable, uploads run until the window closes. The save the date can be turned off, but not turned on or renewed
+- A past event opens read-only: no editing, no guest changes, no invites. Hosts can export the list and the owner can delete the event. An editor can still leave. Photos stay manageable, uploads run until the window closes. The save the date and the links of guest groups can be turned off, but not turned on or renewed
 - Nothing is deleted automatically
 
 ### Legal pages
@@ -324,11 +354,11 @@ The event page shows the counts, the guest page the list.
 - Filter by answer (all, coming, declined, no answer), search by name
 - One row per guest, 25 to a page: name, answer as a dot and its word (with companions, and how many are children), allowance ("bis +1", "Ohne Begleitung"), "Von euch eingetragen" when a host answered, message of the guest, note of the hosts, time of the answer
 - Sorted by name; "newest answers first" as a second order. Page, filter and sort live in the address (`?page=2&filter=accepted&sort=answered`), the search does not
-- CSV export: one row per guest, sorted by name, with name, allowance, answer, companions, adults and children among them, people in total, message, note, answered by, time of the answer (`YYYY-MM-DD HH:mm` in the event's time zone). UTF-8 with BOM, `;` as separator and CRLF between rows, so Excel opens it directly. Headings and answers in German, in English with `lang=en` (`?lang=de|en`, German by default). File name `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters
+- CSV export: one row per guest, sorted by name, with name, allowance, answer, companions, adults and children among them, people in total, message, note, group, answered by, time of the answer (`YYYY-MM-DD HH:mm` in the event's time zone). UTF-8 with BOM, `;` as separator and CRLF between rows, so Excel opens it directly. Headings and answers in German, in English with `lang=en` (`?lang=de|en`, German by default). File name `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters
 
 ## 6. API draft
 
-Routes under `/api/v1` like `dartomat-api`, `/health` and `/docs` at the root. Answers wrapped in an object, errors in the usual format `{ error: { message, details? } }`. An event the user is not a member of answers with 404, a lacking role (editor wants to delete) with 403, a write to a past event with 409. Exceptions that only take something away stay open after the event: deleting the event, an editor leaving, turning the save-the-date link or the photo stand off, deleting a photo. Renewing a photo link is allowed while uploads are open.
+Routes under `/api/v1` like `dartomat-api`, `/health` and `/docs` at the root. Answers wrapped in an object, errors in the usual format `{ error: { message, details? } }`. An event the user is not a member of answers with 404, a lacking role (editor wants to delete) with 403, a write to a past event with 409. Exceptions that only take something away stay open after the event: deleting the event, an editor leaving, turning the save-the-date link, the photo stand or the link of a guest group off, deleting a photo. Renewing a photo link is allowed while uploads are open.
 
 ### Accounts (`server-auth`)
 
@@ -379,6 +409,17 @@ A demo account cannot create an editor invite or accept one (403). The rules are
 | `DELETE /events/{id}/guests/{guestId}`       | 204                                                                         |
 | `POST /events/{id}/guests/{guestId}/token`   | new token, `{ guest }`                                                      |
 
+### Guest groups (session required, owner or editor)
+
+| Method and path                                    | Content                                                                                  |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET /events/{id}/guest-groups`                    | `{ groups }` with tokens, oldest first                                                   |
+| `POST /events/{id}/guest-groups`                   | `{ name, maxCompanions, startTime }`, `{ group }` with its link; at most 20 (409 beyond) |
+| `PATCH /events/{id}/guest-groups/{groupId}`        | any of these fields, `{ group }`                                                         |
+| `DELETE /events/{id}/guest-groups/{groupId}`       | 204; the guests stay, without a group                                                    |
+| `POST /events/{id}/guest-groups/{groupId}/token`   | new link, also turns it on again, `{ group }`; the old one answers 404                   |
+| `DELETE /events/{id}/guest-groups/{groupId}/token` | turns the link off, also after the event, `{ group }`                                    |
+
 ### Members and invites
 
 | Method and path                          | Who                        | Content                                                                                                                                                |
@@ -403,6 +444,16 @@ A demo account cannot create an editor invite or accept one (403). The rules are
 | `GET /rsvp/{token}/preview`          | the cover as JPEG of 1200 × 630 for the preview of the shared link (messengers do not all show WebP), rendered once per image and cached in memory. 404 without one or once the event is past. The one rate-limited read (`previewMaxRequests` per `previewWindowMinutes`), messengers fetch it from their own IPs. Messengers keep their copy of a preview, turning a link off does not reach it |
 
 `GET /rsvp/{token}/calendar` answers with the `.ics` file of the event, with the full address. 404 once the event is past.
+
+`startsAt` and `endsAt` of the invitation and the calendar file are the ones of the guest's group, if it has its own start time. `answersUntil` says until when answers are open.
+
+### Group links (public, `POST` rate limited per IP)
+
+| Method and path                                                            | Content                                                                                                                                                          |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /group-invitations/{token}`                                           | `{ invitation }`: the event as on the guest page, `maxCompanions`, `open`, `answersUntil`, `past`. No name of the group, no guests                               |
+| `POST /group-invitations/{token}`                                          | `{ name, response, companions, childCompanions, message }`, 201 with `{ guest: { token } }`, the personal link. 409 when answers are closed or the event is full |
+| `GET /group-invitations/{token}/calendar`, `/images/{imageId}`, `/preview` | as under `/rsvp/{token}`                                                                                                                                         |
 
 ### Save the date and photo stand (session required, owner or editor)
 
@@ -517,8 +568,9 @@ Direction **Konfetti**: bright, cheerful and clear, a little playful but not lou
 
 ## 8. Security and privacy
 
-- Tokens (guests, photo links, save the date, photo stand, editor invites, account links): 32 random bytes from `crypto.randomBytes`, base64url, compared through a unique index. They are stored as they are, because hosts copy guest links again later
+- Tokens (guests, guest groups, photo links, save the date, photo stand, editor invites, account links): 32 random bytes from `crypto.randomBytes`, base64url, compared through a unique index. They are stored as they are, because hosts copy guest links again later
 - A guest token only reads its event (without guest list) and answers for its own guest; after the event it reveals only the title
+- A group link reads the event like a guest link and only adds guests. It never shows the name of the group or a guest, and an answer does not tell whether a name is on the list already
 - Token pages (`/rsvp/…`, `/photos/…`, `/stand/…`, `/save-the-date/…`, `/invite/…`, `/welcome/…`) send `Referrer-Policy: no-referrer`, so the token does not leak to other sites. The API already sends it through `helmet`
 - Rate limits per IP with `createRateLimit()` from `server-core` on every public token route that writes (answers, uploads, deleting an own photo, the device call of the stand, accepting an invite or account link). Uploads share their own limit, `rateLimit.uploadWindowMinutes` and `rateLimit.uploadMaxRequests`; account creation through a token also counts against the rate limit of sign-up. Reading a token (`GET`) has no per-IP limit: the web app renders those pages on the server, so every guest would arrive from the server's IP. A token of 32 random bytes cannot be guessed, and every unknown token answers the same 404
 - Answers that carry a live token send `Cache-Control: no-store`: event answers (with the save-the-date and photo stand link), guest lists, invites, guest link answers, the calendar files, the upload pages and the ZIP. The event images are `private, immutable`, the guest and save-the-date images and the photos `private, no-cache`, so a renewed link or the end of the event takes effect at once
@@ -526,7 +578,7 @@ Direction **Konfetti**: bright, cheerful and clear, a little playful but not lou
 - Names, notes and messages of guests are personal data: a section in the privacy policy, deleted with the event. Hosts are responsible for the data of their guests. The message hint asks for food wishes, so guests may write about allergies: the privacy policy mentions it
 - The OpenStreetMap link is a plain link, nothing is loaded from OpenStreetMap until the guest clicks it
 - Ownership: every query of a member route filters through `event_members` and the user id
-- CSV: cells starting with `=`, `+`, `-` or `@` (also after leading blanks, or with a tab or CR first) get a leading `'`, and so do these characters after a `,` or `;` inside a cell, so a spreadsheet does not run them as formulas. Line breaks inside a cell become spaces. Every cell is quoted, `"` is doubled
+- CSV: cells starting with `=`, `+`, `-` or `@` (also after leading blanks, or with a tab or CR first) get a leading `'`, and so do these characters after a `,` or `;` inside a cell, also with a quote or blanks between, so a spreadsheet does not run them as formulas. Line breaks inside a cell become spaces. Every cell is quoted, `"` is doubled
 - A photo link only uploads and shows the photos of its guest. The place card lies open on the table, so it must not reveal the answer, the message or other guests
 - The save-the-date link may travel through group chats: it shows `locationName` only, no address, no guest names
 - Photo stand: the device cookie is a random id, set once by `POST /stand/{token}/device`, http-only, `SameSite=Lax`, path `/api/v1/stand`, 30 days, `Secure` where the session cookie is. It is needed for the upload limit and to show own photos, so it is strictly necessary and needs no consent banner. Clearing it gets a new allowance, which `photos.maxPerEvent` and the rate limit cap
@@ -564,6 +616,7 @@ Reference projects: `express-api-base` for the API with auth and images, `angula
 | Question             | Decision                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Invitation of guests | one personal link per guest, no account                                                                                                                             |
+| Groups of guests     | one shared link per group, every answer becomes a guest with a personal link                                                                                        |
 | Collaboration        | invite link of the owner, role editor; owner keeps deleting and the team                                                                                            |
 | Sending links        | copy or share, no email                                                                                                                                             |
 | Companions           | two numbers, adults and children, with one allowance for both. No names, no ages                                                                                    |

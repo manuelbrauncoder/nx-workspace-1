@@ -16,6 +16,8 @@ import { RsvpImageDialog } from '../rsvp-image-dialog/rsvp-image-dialog';
 import { Rsvp } from './rsvp';
 import { rsvpI18n } from './rsvp.i18n';
 
+const DEADLINE = new Date('2027-03-01T22:59:00.000Z');
+
 const EVENT: InvitationEvent = {
   title: 'Sommerfest',
   description: '<p>Wir grillen im Garten</p>',
@@ -25,7 +27,7 @@ const EVENT: InvitationEvent = {
   startsAt: new Date('2027-03-13T18:00:00.000Z'),
   endsAt: new Date('2027-03-14T01:00:00.000Z'),
   timeZone: 'Europe/Berlin',
-  rsvpDeadline: new Date('2027-03-01T22:59:00.000Z'),
+  rsvpDeadline: DEADLINE,
   images: [],
   hosts: ['Anna'],
 };
@@ -44,9 +46,11 @@ const invitation = (
   event: Partial<InvitationEvent> = {},
   guest: Partial<InvitationGuest> = {},
   open = true,
+  answersUntil = DEADLINE,
 ): UpcomingInvitation => ({
   past: false,
   open,
+  answersUntil,
   event: { ...EVENT, ...event },
   guest: { ...GUEST, ...guest },
 });
@@ -591,11 +595,14 @@ describe('Rsvp', () => {
       expect(element.textContent).toContain('Diesen Link brauchst du wieder');
     });
 
-    it('changes until the start when there is no deadline', async () => {
-      const { element } = await render(accepted({ rsvpDeadline: null }));
+    it('changes until the time the API names, not until the start it shows', async () => {
+      const { element } = await render({
+        ...accepted({ rsvpDeadline: null }),
+        answersUntil: new Date('2027-03-10T18:00:00.000Z'),
+      });
 
       expect(element.querySelector('.rsvp__change')?.textContent).toContain(
-        'Ändern geht bis Sa., 13. März 2027.',
+        'Ändern geht bis Mi., 10. März 2027.',
       );
     });
 
