@@ -1,3 +1,15 @@
+## 0.0.7 (2026-12-23)
+
+### 🚀 Features
+
+- **vyte-api:** let hosts put guests into groups and limit a group ([29b055c](https://github.com/manuelbrauncoder/nx-workspace-1/commit/29b055c))
+- **vyte-api:** add guest groups with a shared invitation link ([#104](https://github.com/manuelbrauncoder/nx-workspace-1/issues/104))
+- **vyte-api,vyte-web:** tell adults and children among companions apart ([#106](https://github.com/manuelbrauncoder/nx-workspace-1/issues/106))
+
+### 🩹 Fixes
+
+- **deps:** bump helmet to 9.0.0 in the API apps ([444a719](https://github.com/manuelbrauncoder/nx-workspace-1/commit/444a719))
+
 ## 0.0.6 (2026-12-05)
 
 No changes in this app itself, only in the shared libs it uses.

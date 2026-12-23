@@ -1,3 +1,16 @@
+## 1.2.0 (2026-12-23)
+
+### 🚀 Features
+
+- **vyte-web:** let hosts manage guest groups ([#105](https://github.com/manuelbrauncoder/nx-workspace-1/issues/105))
+- **vyte-web:** let guests answer through the link of a group ([f31038a](https://github.com/manuelbrauncoder/nx-workspace-1/commit/f31038a))
+- **vyte-api:** add guest groups with a shared invitation link ([#104](https://github.com/manuelbrauncoder/nx-workspace-1/issues/104))
+- **vyte-api,vyte-web:** tell adults and children among companions apart ([#106](https://github.com/manuelbrauncoder/nx-workspace-1/issues/106))
+
+### 🩹 Fixes
+
+- **vyte-web:** load the event again when a guest page opens ([6f77152](https://github.com/manuelbrauncoder/nx-workspace-1/commit/6f77152))
+
 ## 1.1.0 (2026-12-15)
 
 ### 🩹 Fixes
