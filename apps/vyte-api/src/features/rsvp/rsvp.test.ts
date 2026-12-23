@@ -105,6 +105,7 @@ describe('rsvp', () => {
         invitation: {
           past: false,
           open: true,
+          answersUntil: expect.any(String),
           event: {
             title: 'Summer party',
             description: '<p>Bring food</p>',

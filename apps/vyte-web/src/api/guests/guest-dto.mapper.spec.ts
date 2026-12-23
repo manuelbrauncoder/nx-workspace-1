@@ -8,6 +8,7 @@ const DTO: GuestDto = {
   maxCompanions: 2,
   token: 'rsvp',
   photoToken: 'photo',
+  groupId: 'group-1',
   response: 'accepted',
   companions: 1,
   childCompanions: 1,

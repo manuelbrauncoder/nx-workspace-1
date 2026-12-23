@@ -12,6 +12,10 @@ import { demoRouter } from './features/demo/demo.routes.js';
 import { buildDocs } from './features/docs/docs.document.js';
 import { eventsRouter } from './features/events/events.routes.js';
 import { removeEventsOfUser } from './features/events/events.user-deletion.js';
+import {
+  groupInvitationsRouter,
+  guestGroupsRouter,
+} from './features/guest-groups/guest-groups.routes.js';
 import { guestsRouter } from './features/guests/guests.routes.js';
 import { invitesRouter } from './features/invites/invites.routes.js';
 import { legalRouter } from './features/legal/legal.routes.js';
@@ -43,12 +47,14 @@ export function createApp() {
       '/admin': adminRouter,
       '/demo': demoRouter,
       '/events/:id/guests': guestsRouter,
+      '/events/:id/guest-groups': guestGroupsRouter,
       '/events/:id/save-the-date': saveTheDateSettingsRouter,
       '/events/:id/photos': photosRouter,
       '/events/:id/photo-stand': photoStandSettingsRouter,
       '/events/:id': teamRouter,
       '/events': eventsRouter,
       '/rsvp': rsvpRouter,
+      '/group-invitations': groupInvitationsRouter,
       '/invites': invitesRouter,
       '/save-the-date': saveTheDateRouter,
       '/photos': photoLinkRouter,

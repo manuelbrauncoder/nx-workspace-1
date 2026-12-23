@@ -15,6 +15,7 @@ const GUEST: Guest = {
   maxCompanions: 2,
   token: 'token-1',
   photoToken: 'photo-1',
+  groupId: null,
   response: 'pending',
   companions: 0,
   childCompanions: 0,

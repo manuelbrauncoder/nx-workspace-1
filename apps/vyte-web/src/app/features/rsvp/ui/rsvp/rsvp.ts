@@ -131,11 +131,7 @@ export class Rsvp {
   });
   private readonly _calendarUrl = computed(() => this._store.calendarUrl());
 
-  /** Answers are open until the deadline, or until the start without one. */
-  private readonly _until = computed(() => {
-    const event = this._upcoming()?.event;
-    return event && (event.rsvpDeadline ?? event.startsAt);
-  });
+  private readonly _until = computed(() => this._upcoming()?.answersUntil);
 
   /** Computed, so the labels follow the language. */
   private readonly _responses = computed<FormRadioOption<Response>[]>(() => [

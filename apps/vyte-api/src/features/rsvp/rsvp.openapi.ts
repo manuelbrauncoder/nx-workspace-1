@@ -19,7 +19,8 @@ export function registerRsvpDocs(registry: OpenAPIRegistry) {
     summary: 'Read an invitation',
     description:
       'Public, through the personal link of a guest. The event without guest list, the ' +
-      "guest's own answer and whether answers are open. Once the event is over only its " +
+      "guest's own answer, whether answers are open and until when. Start and end are the ones " +
+      "of the guest's group, if it has its own start time. Once the event is over only its " +
       `title. ${notFoundNote}`,
     request: { params: rsvpParamsSchema },
     responses: {

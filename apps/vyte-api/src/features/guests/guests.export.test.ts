@@ -13,6 +13,7 @@ function guest(extra: Partial<ExportGuest> = {}): ExportGuest {
     childCompanions: 0,
     message: null,
     note: null,
+    group: null,
     answeredBy: null,
     respondedAt: null,
     ...extra,
@@ -37,7 +38,7 @@ describe('guestsCsv', () => {
 
     it('quotes every cell, also numbers and empty ones', () => {
       const [row] = rows(guestsCsv([guest()], berlin));
-      expect(row).toBe('"Grace";"0";"Offen";"0";"0";"0";"0";"";"";"";""');
+      expect(row).toBe('"Grace";"0";"Offen";"0";"0";"0";"0";"";"";"";"";""');
     });
 
     it('doubles quotes inside a cell', () => {
@@ -81,9 +82,21 @@ describe('guestsCsv', () => {
       expect(row).toContain(`;"${expected}";`);
     });
 
+    it('guards a trigger behind a quote after a separator', () => {
+      const text = 'x,"=1+1,y';
+      const [row] = rows(guestsCsv([guest({ message: text, note: text, group: text })], berlin));
+      const safe = `"x,""'=1+1,y"`;
+      expect(row).toContain(`;${safe};${safe};${safe};`);
+    });
+
     it('does not guard a trigger inside a word or after other text', () => {
       const [row] = rows(guestsCsv([guest({ note: 'a-b, c+d x=y' })], berlin));
       expect(row).toContain(';"a-b, c+d x=y";');
+    });
+
+    it('guards the name of the group', () => {
+      const [row] = rows(guestsCsv([guest({ group: '=cmd' })], berlin));
+      expect(row).toContain(`;"'=cmd";`);
     });
 
     it('guards the note and the message too', () => {
@@ -101,7 +114,7 @@ describe('guestsCsv', () => {
       const [row] = rows(
         guestsCsv([guest({ response: 'accepted', maxCompanions: 3, companions: 2 })], berlin),
       );
-      expect(row).toBe('"Grace";"3";"Zugesagt";"2";"2";"0";"3";"";"";"";""');
+      expect(row).toBe('"Grace";"3";"Zugesagt";"2";"2";"0";"3";"";"";"";"";""');
       expect(row).not.toContain("'");
     });
   });
@@ -118,7 +131,7 @@ describe('guestsCsv', () => {
       );
       const [head, ...data] = csv.slice(1).split('\r\n');
       expect(head).toBe(
-        '"Name";"Begleitung erlaubt";"Antwort";"Begleitung";"Davon Erwachsene";"Davon Kinder";"Personen";"Nachricht";"Notiz";"Eingetragen von";"Geantwortet am"',
+        '"Name";"Begleitung erlaubt";"Antwort";"Begleitung";"Davon Erwachsene";"Davon Kinder";"Personen";"Nachricht";"Notiz";"Gruppe";"Eingetragen von";"Geantwortet am"',
       );
       expect(data[0]).toContain('"Zugesagt"');
       expect(data[0]).toContain('"Gast"');
@@ -138,7 +151,7 @@ describe('guestsCsv', () => {
       );
       const [head, ...data] = csv.slice(1).split('\r\n');
       expect(head).toBe(
-        '"Name";"Companions allowed";"Answer";"Companions";"Of these adults";"Of these children";"People";"Message";"Note";"Answered by";"Answered at"',
+        '"Name";"Companions allowed";"Answer";"Companions";"Of these adults";"Of these children";"People";"Message";"Note";"Group";"Answered by";"Answered at"',
       );
       expect(data[0]).toContain('"Accepted"');
       expect(data[0]).toContain('"Guest"');
@@ -179,9 +192,9 @@ describe('guestsCsv', () => {
   });
 
   describe('empty values', () => {
-    it('writes message, note, answeredBy and respondedAt as ""', () => {
+    it('writes message, note, group, answeredBy and respondedAt as ""', () => {
       const [row] = rows(guestsCsv([guest()], berlin));
-      expect(row!.endsWith(';"";"";"";""')).toBe(true);
+      expect(row!.endsWith(';"";"";"";"";""')).toBe(true);
     });
 
     it('writes the texts when present', () => {
@@ -192,6 +205,7 @@ describe('guestsCsv', () => {
               response: 'accepted',
               message: 'See you',
               note: 'Friend',
+              group: 'Family',
               answeredBy: 'guest',
               respondedAt: new Date('2027-07-14T17:05:00Z'),
             }),
@@ -200,7 +214,7 @@ describe('guestsCsv', () => {
         ),
       );
       expect(row).toBe(
-        '"Grace";"0";"Zugesagt";"0";"0";"0";"1";"See you";"Friend";"Gast";"2027-07-14 19:05"',
+        '"Grace";"0";"Zugesagt";"0";"0";"0";"1";"See you";"Friend";"Family";"Gast";"2027-07-14 19:05"',
       );
     });
 

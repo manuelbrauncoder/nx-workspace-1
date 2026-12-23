@@ -4,6 +4,7 @@ import { InvitationDto } from './invitation.dto';
 const DTO: InvitationDto = {
   past: false,
   open: true,
+  answersUntil: '2027-06-01T21:59:59.000Z',
   event: {
     title: 'Sommerfest',
     description: '<p>Kommt vorbei</p>',
@@ -38,6 +39,7 @@ describe('InvitationDtoMapper', () => {
     expect(invitation).toMatchObject({
       past: false,
       open: true,
+      answersUntil: new Date('2027-06-01T21:59:59.000Z'),
       event: {
         startsAt: new Date('2027-06-12T16:00:00.000Z'),
         endsAt: new Date('2027-06-12T22:00:00.000Z'),

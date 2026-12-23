@@ -10,6 +10,7 @@ const RSVP = 'https://api.example.com/rsvp/t%2F1';
 const DTO: InvitationDto = {
   past: false,
   open: true,
+  answersUntil: '2027-06-01T21:59:59.000Z',
   event: {
     title: 'Sommerfest',
     description: '',

@@ -39,7 +39,7 @@ export function registerGuestsDocs(registry: OpenAPIRegistry) {
     summary: 'Export the guest list as CSV',
     description:
       'Members only, also for a past event. One row per guest by name: name, allowance, ' +
-      'answer, companions, adults and children among them, people, message, note, answered by, time of the answer (in the ' +
+      'answer, companions, adults and children among them, people, message, note, group, answered by, time of the answer (in the ' +
       "event's time zone). UTF-8 with BOM, `;` between cells, for Excel. Text that would run " +
       "as a formula gets a leading `'`. Headings and answers in German or, with `lang=en`, " +
       'English. Sent with `Cache-Control: no-store`.',
@@ -58,7 +58,7 @@ export function registerGuestsDocs(registry: OpenAPIRegistry) {
     method: 'post',
     path: '/events/{id}/guests',
     summary: 'Add a guest',
-    description: `${write} At most ${EVENT_GUESTS_MAX} guests per event (409 beyond).`,
+    description: `${write} \`groupId\` puts the guest into a group of the event. At most ${EVENT_GUESTS_MAX} guests per event (409 beyond).`,
     request: { params: eventParamsSchema, body: jsonContent(createGuestSchema) },
     responses: {
       201: jsonResponse('The new guest with their link', guestResponseSchema),
@@ -73,7 +73,7 @@ export function registerGuestsDocs(registry: OpenAPIRegistry) {
     summary: 'Add guests from a list',
     description:
       `${write} One guest per name, up to ${GUESTS_BULK_MAX} at once, all with the same ` +
-      `allowance. All or nothing; at most ${EVENT_GUESTS_MAX} guests per event (409 beyond).`,
+      `allowance and group. All or nothing; at most ${EVENT_GUESTS_MAX} guests per event (409 beyond).`,
     request: { params: eventParamsSchema, body: jsonContent(createGuestsBulkSchema) },
     responses: {
       201: jsonResponse('The new guests', guestsResponseSchema),
@@ -87,7 +87,7 @@ export function registerGuestsDocs(registry: OpenAPIRegistry) {
     path: '/events/{id}/guests/{guestId}',
     summary: 'Change a guest',
     description:
-      `${write} Name, note and allowance; never the answer. Lowering the allowance below the ` +
+      `${write} Name, note, allowance and group (\`null\` = none); never the answer. Lowering the allowance below the ` +
       'companions given lowers them too (children only as far as needed) and sets `companionsReduced`.',
     request: { params: guestParamsSchema, body: jsonContent(updateGuestSchema) },
     responses: {

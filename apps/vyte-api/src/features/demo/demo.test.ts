@@ -249,6 +249,29 @@ describe('limits of a demo event', () => {
     await addGuest(agent, event.id, 'One more').expect(409);
   });
 
+  it('counts the answers through a group link against demo.maxGuests too', async () => {
+    const { agent } = await demoAgent();
+    const event = await createEvent(agent);
+    const { group } = (
+      await agent
+        .post(`${apiPrefix}/events/${event.id}/guest-groups`)
+        .send({ name: 'Family' })
+        .expect(201)
+    ).body;
+    for (let i = 1; i < config.demo.maxGuests; i++) {
+      await addGuest(agent, event.id, `Guest ${i}`).expect(201);
+    }
+    const answer = () =>
+      request(app)
+        .post(`${apiPrefix}/group-invitations/${group.token}`)
+        .send({ name: 'Grace', response: 'accepted' });
+    await answer().expect(201);
+    await answer().expect(409);
+    const link = `${apiPrefix}/group-invitations/${group.token}`;
+    const invitation = await request(app).get(link).expect(200);
+    expect(invitation.body.invitation.full).toBe(true);
+  });
+
   it('leaves the guests of a regular event at the limits of every event', async () => {
     const ada = await signedUpAgent('ada@example.com');
     const event = await createEvent(ada);

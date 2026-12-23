@@ -8,6 +8,7 @@ import { adminRouter } from '@server/auth/admin.routes';
 import { authRouter } from '@server/auth/auth.routes';
 import { db } from '@server/core/db/db';
 import { eventImageSchema, eventSchema, saveTheDateSchema } from '@vyte/contracts/events';
+import { groupInvitationSchema, guestGroupSchema } from '@vyte/contracts/guest-groups';
 import { guestSchema, invitationSchema } from '@vyte/contracts/guests';
 import { legalPagesSchema } from '@vyte/contracts/legal';
 import { photoSchema, uploadSchema } from '@vyte/contracts/photos';
@@ -23,6 +24,7 @@ import { adminAgent, app, signedUpAgent } from '../../test/helpers.js';
 import { demoRouter } from '../demo/demo.routes.js';
 import { eventsRouter } from '../events/events.routes.js';
 import { events } from '../events/events.table.js';
+import { groupInvitationsRouter, guestGroupsRouter } from '../guest-groups/guest-groups.routes.js';
 import { guestsRouter } from '../guests/guests.routes.js';
 import { invitesRouter } from '../invites/invites.routes.js';
 import { legalRouter } from '../legal/legal.routes.js';
@@ -61,6 +63,16 @@ function strictInvitation(value: unknown) {
   ).safeParse(value);
 }
 
+/** `groupInvitationSchema` is a union, so each variant and the event are made strict here. */
+function strictGroupInvitation(value: unknown) {
+  const [open, past] = groupInvitationSchema.options;
+  return (
+    (value as { past?: boolean })?.past
+      ? past.strict()
+      : open.extend({ event: open.shape.event.strict() }).strict()
+  ).safeParse(value);
+}
+
 /** `saveTheDateSchema` is a union, so each variant is made strict here. */
 function strictSaveTheDate(value: unknown) {
   const [open, past] = saveTheDateSchema.options;
@@ -95,6 +107,8 @@ describe('docs', () => {
       ...routesOf(`${apiPrefix}/admin`, adminRouter),
       ...routesOf(`${apiPrefix}/demo`, demoRouter),
       ...routesOf(`${apiPrefix}/events/{id}/guests`, guestsRouter),
+      ...routesOf(`${apiPrefix}/events/{id}/guest-groups`, guestGroupsRouter),
+      ...routesOf(`${apiPrefix}/group-invitations`, groupInvitationsRouter),
       ...routesOf(`${apiPrefix}/events`, eventsRouter),
       ...routesOf(`${apiPrefix}/rsvp`, rsvpRouter),
       ...routesOf(`${apiPrefix}/events/{id}`, teamRouter),
@@ -216,6 +230,35 @@ describe('docs', () => {
     const after = await request(app).get(`${apiPrefix}/rsvp/${token}`).expect(200);
     expect(after.body.invitation).toEqual({ past: true, event: { title: 'Party' } });
     expect(strictInvitation(after.body.invitation).error).toBeUndefined();
+  });
+
+  it('documents the group shapes the API really returns', async () => {
+    const agent = await signedUpAgent('ada@example.com');
+    const created = await agent
+      .post(`${apiPrefix}/events`)
+      .send({ title: 'Party', startsAt: '2999-06-10T16:00:00.000Z', timeZone: 'Europe/Berlin' })
+      .expect(201);
+    const groups = `${apiPrefix}/events/${created.body.event.id}/guest-groups`;
+    const { group } = (
+      await agent.post(groups).send({ name: 'Family', maxCompanions: 2 }).expect(201)
+    ).body;
+    expect(guestGroupSchema.strict().safeParse(group).error).toBeUndefined();
+
+    const link = `${apiPrefix}/group-invitations/${group.token}`;
+    const invitation = await request(app).get(link).expect(200);
+    expect(invitation.body.invitation.past).toBe(false);
+    expect(strictGroupInvitation(invitation.body.invitation).error).toBeUndefined();
+
+    const answered = await request(app)
+      .post(link)
+      .send({ name: 'Grace', response: 'accepted' })
+      .expect(201);
+    expect(answered.body).toEqual({ guest: { token: expect.any(String) } });
+    const list = await agent.get(`${apiPrefix}/events/${created.body.event.id}/guests`).expect(200);
+    expect(guestSchema.strict().safeParse(list.body.guests[0]).error).toBeUndefined();
+
+    const off = await agent.delete(`${groups}/${group.id}/token`).expect(200);
+    expect(guestGroupSchema.strict().safeParse(off.body.group).error).toBeUndefined();
   });
 
   it('documents the account link shapes the API really returns', async () => {

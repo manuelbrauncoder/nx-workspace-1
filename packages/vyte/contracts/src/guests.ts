@@ -10,7 +10,7 @@ import { tokenSchema } from './token';
 
 export { tokenSchema };
 
-const name = z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH);
+export const guestNameSchema = z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH);
 // An empty string counts as "no note".
 const note = z
   .string()
@@ -18,7 +18,10 @@ const note = z
   .max(GUEST_NOTE_MAX_LENGTH)
   .nullish()
   .transform((value) => value || null);
-const maxCompanions = z.number().int().min(0).max(GUEST_COMPANIONS_MAX);
+export const maxCompanionsSchema = z.number().int().min(0).max(GUEST_COMPANIONS_MAX);
+
+/** A group of the same event, `null` = no group. */
+const groupId = z.uuid().nullable();
 
 export const guestResponseValueSchema = z.enum(['pending', 'accepted', 'declined']);
 export const answeredBySchema = z.enum(['guest', 'host']);
@@ -42,19 +45,21 @@ const childrenError = {
 };
 
 export const createGuestSchema = z.object({
-  name,
+  name: guestNameSchema,
   note: note.default(null),
-  maxCompanions: maxCompanions.default(0),
+  maxCompanions: maxCompanionsSchema.default(0),
+  groupId: groupId.default(null),
 });
 
-/** A pasted list: one guest per name, all with the same allowance. */
+/** A pasted list: one guest per name, all with the same allowance and group. */
 export const createGuestsBulkSchema = z.object({
-  names: z.array(name).min(1).max(GUESTS_BULK_MAX),
-  maxCompanions: maxCompanions.default(0),
+  names: z.array(guestNameSchema).min(1).max(GUESTS_BULK_MAX),
+  maxCompanions: maxCompanionsSchema.default(0),
+  groupId: groupId.default(null),
 });
 
 export const updateGuestSchema = z
-  .object({ name, note, maxCompanions })
+  .object({ name: guestNameSchema, note, maxCompanions: maxCompanionsSchema, groupId })
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
 
@@ -80,6 +85,8 @@ export const guestSchema = z.object({
   token: tokenSchema,
   /** The photo link of the place card; only uploads, never the answer. */
   photoToken: tokenSchema,
+  /** The group of the guest: chosen by the hosts, or the one whose shared link they used. */
+  groupId: z.uuid().nullable(),
   response: guestResponseValueSchema,
   /** All companions, adults and children. */
   companions: z.number().int(),
@@ -114,8 +121,17 @@ export const rsvpSchema = z
 export const rsvpParamsSchema = z.object({ token: tokenSchema });
 export const rsvpImageParamsSchema = z.object({ token: tokenSchema, imageId: z.uuid() });
 
-/** What a guest sees of the event: no guest list, no notes, no emails. */
-const invitationEventSchema = z.object({
+/**
+ * Until when answers are open: the deadline, or the start of the event without one. Not the same
+ * as `event.startsAt` for a group with a start time of its own.
+ */
+export const answersUntilSchema = z.iso.datetime();
+
+/**
+ * What a guest sees of the event: no guest list, no notes, no emails. Start and end are the ones
+ * of the guest's group, if it has its own start time.
+ */
+export const invitationEventSchema = z.object({
   title: z.string(),
   description: z.string(),
   locationName: z.string().nullable(),
@@ -155,6 +171,7 @@ export const invitationSchema = z.discriminatedUnion('past', [
     past: z.literal(false),
     /** Answers are open until the deadline, or until the start without one. */
     open: z.boolean(),
+    answersUntil: answersUntilSchema,
     event: invitationEventSchema,
     guest: invitationGuestSchema,
   }),

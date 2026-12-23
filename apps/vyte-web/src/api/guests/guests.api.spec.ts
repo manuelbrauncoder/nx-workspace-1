@@ -14,6 +14,7 @@ const DTO: GuestDto = {
   maxCompanions: 1,
   token: 'rsvp',
   photoToken: 'photo',
+  groupId: null,
   response: 'pending',
   companions: 0,
   childCompanions: 0,
