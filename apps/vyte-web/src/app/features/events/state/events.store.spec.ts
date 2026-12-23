@@ -164,6 +164,15 @@ describe('EventsStore', () => {
     expect(store.isEmpty()).toBe(false);
   });
 
+  it('loads the list again when the page opens again', async () => {
+    api.events = api.events.filter((existing) => existing.id !== 'e1');
+
+    store.loadEvents();
+    await settle();
+
+    expect(ids()).toEqual(['e2', 'e0']);
+  });
+
   it('reports a failed load with an empty list', async () => {
     api.failWith = new Failure('network', 'Offline');
     store.reload();

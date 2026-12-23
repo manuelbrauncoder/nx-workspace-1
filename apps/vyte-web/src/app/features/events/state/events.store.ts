@@ -1,4 +1,4 @@
-import { computed, inject, Service, signal, WritableSignal } from '@angular/core';
+import { computed, inject, Service, signal, untracked, WritableSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsApi } from '@api/events/events.api';
 import { toFailure } from '@core/failure/to-failure';
@@ -79,8 +79,15 @@ export class EventsStore {
     this._photoStandMutationState.set(idle());
   }
 
-  /** Starts loading the list of events, once. */
+  /**
+   * Loads the list of events. The list page calls it when it opens. The store outlives the page,
+   * so it loads again on coming back: the frame of an event has a store of its own, where the
+   * event may have been deleted or changed in the meantime.
+   */
   loadEvents(): void {
+    if (untracked(this._listWanted)) {
+      this.reload();
+    }
     this._listWanted.set(true);
   }
 
