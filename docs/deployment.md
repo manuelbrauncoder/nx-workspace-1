@@ -96,6 +96,7 @@ The checks are pinned to the GitHub Actions app (`integration_id` 15368), so no 
 
 - **GitHub Actions:** one grouped pull request (`ci(deps): …`). Every action in the workflow is pinned to a commit SHA with its version as a comment, `uses: actions/checkout@<sha> # v7.0.1`, so a moved tag cannot change what runs. Dependabot updates the SHA and the comment together. A new action is added the same way, never with a bare tag
 - **npm:** minor and patch updates of the root `package.json` as one grouped pull request (`chore(deps): …` or `chore(deps-dev): …`), majors one by one. Majors of Angular and Nx are left out, they go through `pnpm nx migrate`. `@spartan-ng/*` is left out completely, brain and CLI move together with the generated helm components through `tools/scripts/update-spartan.mjs` ([helm](libs/helm.md#updating-spartan)). The skill `update-deps` (`.claude/skills/update-deps/`) walks through both
+- **jsdom:** pinned to 31.2.0, and 31.3.0 is left out, because Vitest 5.1.2 cannot read its Blobs ([vitest#12288](https://github.com/vitest-dev/vitest/issues/12288)). Remove the pin and the `ignore` entry once Vitest has released the fix
 - commitlint accepts these commits: the scopes `deps` and `deps-dev` are known, and commits signed off by Dependabot are not checked further because their body carries the release notes with long lines
 
 Two limits:
