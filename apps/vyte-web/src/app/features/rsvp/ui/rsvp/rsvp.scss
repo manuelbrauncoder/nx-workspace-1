@@ -48,11 +48,11 @@
   overflow-wrap: anywhere;
 }
 
-.rsvp__change {
+.rsvp__change,
+.rsvp__keep {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  text-align: center;
 
   // Second to the main action, but not smaller than the text around it.
   button {
@@ -68,4 +68,8 @@
   padding-inline: 0.25rem;
   font-weight: 500;
   text-wrap: pretty;
+}
+
+.rsvp__change {
+  text-align: center;
 }

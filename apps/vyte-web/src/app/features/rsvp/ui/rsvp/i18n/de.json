@@ -66,14 +66,17 @@
     "with": "Du bringst {{ count }} Personen mit.",
     "change": "Antwort ändern",
     "changeUntil": "Ändern geht bis {{ date }}.",
-    "keepLink": "Diesen Link brauchst du wieder, wenn du deine Antwort ändern willst. Am besten gleich speichern.",
+    "keepLink": "Diesen Link brauchst du wieder, wenn du deine Antwort ändern willst. Er ist nur für dich, am besten gleich speichern.",
     "leadHost": "{{ hosts }} hat deine Antwort bekommen.",
     "withChildren": "Du bringst {{ children }} mit.",
     "withBoth": "Du bringst {{ adults }} und {{ children }} mit.",
     "adultsOne": "1 Erwachsenen",
     "adults": "{{ count }} Erwachsene",
     "childrenOne": "1 Kind",
-    "children": "{{ count }} Kinder"
+    "children": "{{ count }} Kinder",
+    "copyLink": "Persönlichen Link kopieren",
+    "copied": "Link kopiert",
+    "copyFailed": "Der Link konnte nicht kopiert werden"
   },
   "closed": {
     "heading": "Antworten ist nicht mehr möglich",

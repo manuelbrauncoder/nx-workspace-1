@@ -99,16 +99,22 @@
               }
             </section>
 
+            @if (invitation.open) {
+              <div class="rsvp__keep">
+                <p class="rsvp__note">{{ 'rsvp.thanks.keepLink' | t }}</p>
+                <button (click)="_copyLink()" appUiButton variant="outline" type="button">
+                  <app-ui-icon name="copy" />
+                  {{ 'rsvp.thanks.copyLink' | t }}
+                </button>
+              </div>
+            }
+
             <section class="rsvp__section" aria-labelledby="rsvp-when-heading">
               <h2 class="rsvp__section-heading" id="rsvp-when-heading" appUiText="h3">
                 {{ 'rsvp.when.heading' | t }}
               </h2>
               <app-invitation-when [calendarUrl]="_store.calendarUrl()" [event]="event" />
             </section>
-
-            @if (invitation.open) {
-              <p class="rsvp__note">{{ 'rsvp.thanks.keepLink' | t }}</p>
-            }
           } @else {
             <div class="rsvp__intro">
               <p class="rsvp__greeting">{{ 'rsvp.invite.greeting' | t: { name: guest.name } }}</p>

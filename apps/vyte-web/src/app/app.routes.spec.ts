@@ -10,6 +10,7 @@ describe('routes', () => {
     // A GuestShell under `''` would also take `/` and hide the start page.
     expect(guestRoutes.map((route) => route.path)).toEqual([
       'rsvp/:token',
+      'join/:token',
       'photos/:token',
       'stand/:token',
       'save-the-date/:token',

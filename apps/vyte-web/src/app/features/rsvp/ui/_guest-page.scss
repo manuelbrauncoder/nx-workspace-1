@@ -38,7 +38,11 @@
   font-weight: 700;
 }
 
+// Sized to the column, not to the window: a word like "Sommerfest" fits on one line everywhere,
+// longer ones are hyphenated.
 .rsvp__title {
+  font-size: clamp(2rem, 11vw, 3.5rem);
+  hyphens: auto;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }

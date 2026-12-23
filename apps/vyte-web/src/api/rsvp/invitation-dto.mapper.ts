@@ -1,10 +1,13 @@
 import { Service } from '@angular/core';
 import { DtoMapper } from '../dto-mapper';
 import { Invitation, RsvpAnswer } from './invitation';
+import { InvitationEventDtoMapper } from './invitation-event-dto.mapper';
 import { InvitationDto, RsvpAnswerDto } from './invitation.dto';
 
 @Service()
 export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
+  private readonly _event = new InvitationEventDtoMapper();
+
   toModel(dto: InvitationDto): Invitation {
     if (dto.past) {
       return { past: true, event: { title: dto.event.title } };
@@ -14,19 +17,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
       past: false,
       open: dto.open,
       answersUntil: new Date(dto.answersUntil),
-      event: {
-        title: event.title,
-        description: event.description,
-        locationName: event.locationName,
-        address: event.address,
-        allDay: event.allDay,
-        startsAt: new Date(event.startsAt),
-        endsAt: event.endsAt ? new Date(event.endsAt) : null,
-        timeZone: event.timeZone,
-        rsvpDeadline: event.rsvpDeadline ? new Date(event.rsvpDeadline) : null,
-        images: event.images.map((image) => ({ ...image })),
-        hosts: [...event.hosts],
-      },
+      event: this._event.toModel(event),
       guest: {
         name: guest.name,
         maxCompanions: guest.maxCompanions,
@@ -48,19 +39,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
       past: false,
       open: invitation.open,
       answersUntil: invitation.answersUntil.toISOString(),
-      event: {
-        title: event.title,
-        description: event.description,
-        locationName: event.locationName,
-        address: event.address,
-        allDay: event.allDay,
-        startsAt: event.startsAt.toISOString(),
-        endsAt: event.endsAt?.toISOString() ?? null,
-        timeZone: event.timeZone,
-        rsvpDeadline: event.rsvpDeadline?.toISOString() ?? null,
-        images: event.images.map((image) => ({ ...image })),
-        hosts: [...event.hosts],
-      },
+      event: this._event.toDto(event),
       guest: {
         name: guest.name,
         maxCompanions: guest.maxCompanions,
@@ -73,13 +52,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
     };
   }
 
-  /** A decline brings nobody. An empty message is sent as `null`, so it removes an earlier one. */
   toAnswerDto(answer: RsvpAnswer): RsvpAnswerDto {
-    return {
-      response: answer.response,
-      companions: answer.response === 'accepted' ? answer.companions : 0,
-      childCompanions: answer.response === 'accepted' ? answer.childCompanions : 0,
-      message: answer.message.trim() || null,
-    };
+    return this._event.toAnswerDto(answer);
   }
 }

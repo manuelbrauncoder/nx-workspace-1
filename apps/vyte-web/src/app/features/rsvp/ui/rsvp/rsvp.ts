@@ -11,6 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormRoot } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { AppConfigService } from '@core/config/app-config';
 import { injectResponseStatus } from '@core/http/response-status';
 import { I18nService } from '@core/i18n/i18n.service';
 import { LocalDatePipe } from '@core/i18n/local-date.pipe';
@@ -21,8 +23,10 @@ import { FailureAlert } from '@shared/failure-alert/failure-alert';
 import { UiButton } from '@shared/ui/button/button';
 import { UiIcon } from '@shared/ui/icon/icon';
 import { UiText } from '@shared/ui/text/text';
+import { UiToastService } from '@shared/ui/toast/toast.service';
 import { UpcomingInvitation } from '../../model/invitation';
 import { hostNames } from '../../model/invitation-time';
+import { ANSWERED_THROUGH_GROUP, personalLinkUrl } from '../../model/personal-link';
 import { RsvpStore } from '../../state/rsvp.store';
 import { AnswerFields } from '../answer-fields/answer-fields';
 import { AnswerModel, answerRules, emptyAnswer, toRsvpAnswer } from '../answer-fields/answer-rules';
@@ -59,6 +63,8 @@ export class Rsvp {
 
   private readonly _store = inject(RsvpStore);
   private readonly _i18n = inject(I18nService);
+  private readonly _config = inject(AppConfigService);
+  private readonly _toast = inject(UiToastService);
   private readonly _injector = inject(Injector);
 
   private readonly _heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -145,6 +151,20 @@ export class Rsvp {
         this._setResponseStatus(404);
       }
     });
+    // Who comes from the form of a group link lost the focus with that page. The heading of the
+    // thanks takes it as soon as it is there, as after an answer on this page.
+    // The page sits in the outlet of its shell, which often renders after the navigation ended.
+    const router = inject(Router);
+    const navigation = router.currentNavigation() ?? router.lastSuccessfulNavigation();
+    if (navigation?.extras.info === ANSWERED_THROUGH_GROUP) {
+      const arrived = effect(() => {
+        const heading = this._heading();
+        if (heading) {
+          arrived.destroy();
+          heading.nativeElement.focus();
+        }
+      });
+    }
     injectPageSeo(() => {
       const invitation = this._store.invitation();
       if (!invitation || invitation.past) {
@@ -189,6 +209,15 @@ export class Rsvp {
       // The page changed from the form to the thanks. Its focused heading tells what happened,
       // a toast would only say the same twice.
       this._focusHeading();
+    }
+  }
+
+  private async _copyLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(personalLinkUrl(this._config.siteUrl, this.token()));
+      this._toast.success(this._i18n.translate('rsvp.thanks.copied'));
+    } catch {
+      this._toast.error(this._i18n.translate('rsvp.thanks.copyFailed'));
     }
   }
 

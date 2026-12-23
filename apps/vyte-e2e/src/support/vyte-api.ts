@@ -1,5 +1,6 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { CreateEventDto, EventDto } from '@vyte/contracts/events';
+import type { CreateGuestGroupDto, GuestGroupDto } from '@vyte/contracts/guest-groups';
 import type { CreateGuestDto, GuestDto } from '@vyte/contracts/guests';
 import { randomUUID } from 'node:crypto';
 import { API_ORIGIN } from './env';
@@ -71,11 +72,29 @@ export class VyteHost {
     return created;
   }
 
-  async guest(eventId: string, guestId: string): Promise<GuestDto> {
+  /** A group of guests with its shared link, which is on from the start. */
+  async createGroup(
+    eventId: string,
+    group: CreateGuestGroupDto,
+  ): Promise<GuestGroupDto & { token: string }> {
+    const { group: created } = await json<{ group: GuestGroupDto }>(
+      await this._request.post(`${API}/events/${eventId}/guest-groups`, { data: group }),
+      'Creating the group',
+    );
+    if (!created.token) throw new Error('The group has no link');
+    return { ...created, token: created.token };
+  }
+
+  async guests(eventId: string): Promise<GuestDto[]> {
     const { guests } = await json<{ guests: GuestDto[] }>(
       await this._request.get(`${API}/events/${eventId}/guests`),
       'Reading the guests',
     );
+    return guests;
+  }
+
+  async guest(eventId: string, guestId: string): Promise<GuestDto> {
+    const guests = await this.guests(eventId);
     const guest = guests.find(({ id }) => id === guestId);
     if (!guest) throw new Error(`Guest ${guestId} is not on the list`);
     return guest;

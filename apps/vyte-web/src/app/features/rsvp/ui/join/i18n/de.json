@@ -1,0 +1,20 @@
+{
+  "title": "Einladung",
+  "greeting": "Du bist eingeladen!",
+  "notFound": {
+    "lead": "Der Link ist nicht mehr gültig, vielleicht wurde er erneuert oder ausgeschaltet. Frag bei den Gastgebern nach dem aktuellen Link."
+  },
+  "form": {
+    "answeredBefore": "Schon geantwortet? Dann ändere deine Antwort über deinen persönlichen Link, sonst stehst du doppelt auf der Liste.",
+    "name": "Dein Name",
+    "nameRequired": "Bitte gib deinen Namen ein.",
+    "nameTooLong": "Höchstens {{ max }} Zeichen.",
+    "conflict": "Über diesen Link kann inzwischen niemand mehr antworten.",
+    "linkGone": "Der Link ist inzwischen nicht mehr gültig. Frag bei den Gastgebern nach dem aktuellen Link."
+  },
+  "full": {
+    "heading": "Es sind keine Plätze mehr frei",
+    "lead": "Über diesen Link kann niemand mehr antworten. Melde dich direkt bei den Gastgebern."
+  },
+  "changeHint": "Du hast schon geantwortet? Deine Antwort findest du über deinen persönlichen Link."
+}

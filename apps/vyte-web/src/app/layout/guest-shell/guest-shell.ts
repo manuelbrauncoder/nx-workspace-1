@@ -6,7 +6,7 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { APP_FOOTER_ITEMS } from '../app-nav-items';
 
 /**
- * Frame of the pages a guest opens through a link (`/rsvp/…`, later save the date and uploads):
+ * Frame of the pages a guest opens through a link (`/rsvp/…`, `/join/…`, save the date and uploads):
  * the yellow ground of the Konfetti design, the logo, the page and the legal links. No
  * navigation and no sign-in, a guest has no account.
  */
