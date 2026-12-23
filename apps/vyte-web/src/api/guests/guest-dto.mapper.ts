@@ -15,6 +15,7 @@ export class GuestDtoMapper extends DtoMapper<GuestDto, Guest> {
       photoToken: dto.photoToken,
       response: dto.response,
       companions: dto.companions,
+      childCompanions: dto.childCompanions,
       companionsReduced: dto.companionsReduced,
       message: dto.message,
       answeredBy: dto.answeredBy,
@@ -34,6 +35,7 @@ export class GuestDtoMapper extends DtoMapper<GuestDto, Guest> {
       photoToken: guest.photoToken,
       response: guest.response,
       companions: guest.companions,
+      childCompanions: guest.childCompanions,
       companionsReduced: guest.companionsReduced,
       message: guest.message,
       answeredBy: guest.answeredBy,
@@ -65,6 +67,7 @@ export class GuestDtoMapper extends DtoMapper<GuestDto, Guest> {
     return {
       response: answer.response,
       companions: answer.response === 'accepted' ? answer.companions : 0,
+      childCompanions: answer.response === 'accepted' ? answer.childCompanions : 0,
     };
   }
 }

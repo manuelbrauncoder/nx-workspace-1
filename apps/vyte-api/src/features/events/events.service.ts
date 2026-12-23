@@ -83,7 +83,14 @@ async function imagesByEvent(eventIds: string[], executor: Executor = db) {
   return byEvent;
 }
 
-const noGuests = { invited: 0, coming: 0, declined: 0, pending: 0, atMost: 0 };
+const noGuests = {
+  invited: 0,
+  coming: 0,
+  comingChildren: 0,
+  declined: 0,
+  pending: 0,
+  atMost: 0,
+};
 
 /** The guest list in numbers per event (docs/vyte/spec.md section 5). */
 async function countsByEvent(eventIds: string[]) {
@@ -95,6 +102,7 @@ async function countsByEvent(eventIds: string[]) {
       eventId: guests.eventId,
       invited: sql<number>`count(*)::int`,
       coming: sql<number>`coalesce(sum(1 + ${guests.companions}) filter (where ${guests.response} = 'accepted'), 0)::int`,
+      comingChildren: sql<number>`coalesce(sum(${guests.childCompanions}) filter (where ${guests.response} = 'accepted'), 0)::int`,
       declined: sql<number>`count(*) filter (where ${guests.response} = 'declined')::int`,
       pending: sql<number>`count(*) filter (where ${guests.response} = 'pending')::int`,
       atMost: sql<number>`coalesce(sum(1 + ${guests.maxCompanions}), 0)::int`,

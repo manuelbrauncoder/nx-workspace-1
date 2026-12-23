@@ -16,7 +16,8 @@
     "pending": "Open",
     "atMost": "At most",
     "accepted": "Accepted",
-    "byAnswer": "Guests by answer"
+    "byAnswer": "Guests by answer",
+    "comingChildren": "Children among them"
   },
   "images": {
     "heading": "Images",

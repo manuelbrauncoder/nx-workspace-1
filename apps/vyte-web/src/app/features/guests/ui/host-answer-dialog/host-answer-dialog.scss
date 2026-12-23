@@ -3,3 +3,25 @@
   flex-direction: column;
   gap: 1.25rem;
 }
+
+// Adults and children: one question with one allowance, the two counters side by side where they
+// fit, each counter at least as wide as its buttons.
+.host-answer-dialog__companions {
+  min-width: 0;
+}
+
+.host-answer-dialog__companions-label {
+  padding: 0;
+  font-weight: 500;
+}
+
+.host-answer-dialog__companions-hint {
+  color: var(--muted-foreground);
+}
+
+.host-answer-dialog__companions-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+  gap: 1rem 0.75rem;
+  margin-top: 0.75rem;
+}

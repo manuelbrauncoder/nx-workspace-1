@@ -20,6 +20,12 @@
               <dt>{{ 'eventDetail.guests.coming' | t }}</dt>
               <dd>{{ event.counts.coming }}</dd>
             </div>
+            @if (event.counts.comingChildren > 0) {
+              <div class="event-detail__count">
+                <dt>{{ 'eventDetail.guests.comingChildren' | t }}</dt>
+                <dd>{{ event.counts.comingChildren }}</dd>
+              </div>
+            }
             <div class="event-detail__count">
               <dt>{{ 'eventDetail.guests.invited' | t }}</dt>
               <dd>{{ event.counts.invited }}</dd>

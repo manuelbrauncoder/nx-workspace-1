@@ -25,7 +25,7 @@ const event = (id: string, title: string, past = false): VyteEvent =>
     role: 'owner',
     past,
     images: [],
-    counts: { invited: 3, coming: 4, declined: 1, pending: 1, atMost: 6 },
+    counts: { invited: 3, coming: 4, comingChildren: 0, declined: 1, pending: 1, atMost: 6 },
   }) as unknown as VyteEvent;
 
 describe('EventsList', () => {

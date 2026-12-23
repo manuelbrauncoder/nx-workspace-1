@@ -17,6 +17,7 @@ const GUEST: Guest = {
   photoToken: 'photo-1',
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,

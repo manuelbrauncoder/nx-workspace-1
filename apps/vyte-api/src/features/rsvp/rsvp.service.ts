@@ -8,6 +8,7 @@ import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { calendarFile, fullLocation } from '../events/events.calendar.js';
 import { eventImages, eventMembers, events } from '../events/events.table.js';
 import { isPast } from '../events/events.time.js';
+import { companionsOf } from '../guests/guests.service.js';
 import { guests } from '../guests/guests.table.js';
 
 type EventRow = typeof events.$inferSelect;
@@ -82,6 +83,7 @@ async function toInvitation(guest: GuestRow, event: EventRow) {
       maxCompanions: guest.maxCompanions,
       response: guest.response,
       companions: guest.companions,
+      childCompanions: guest.childCompanions,
       message: guest.message,
       respondedAt: guest.respondedAt,
     },
@@ -99,7 +101,7 @@ export async function answer(token: string, input: RsvpInput) {
     const row = await invitationOf(token, true, tx);
     if (!answersOpen(row.event)) throw conflict('Answers are closed');
 
-    const companions = input.response === 'declined' ? 0 : input.companions;
+    const { companions, childCompanions } = companionsOf(input);
     if (companions > row.guest.maxCompanions) {
       throw badRequest('Validation failed', [
         { path: 'companions', message: `At most ${row.guest.maxCompanions} companions` },
@@ -112,6 +114,7 @@ export async function answer(token: string, input: RsvpInput) {
       .set({
         response: input.response,
         companions,
+        childCompanions,
         companionsReduced: false,
         message: input.message,
         answeredBy: 'guest',

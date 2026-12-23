@@ -4,7 +4,7 @@ Status: **draft**, still being refined. The API is complete for v1: [apps/vyte-a
 
 ## 1. Overview
 
-vyte plans an event and keeps its guest list. The host creates an event, adds the guests and sends each of them a personal link. The guest opens the link, sees the event and accepts or declines, saying how many companions they bring. The host can invite other people to work on the list with them. Before the invitations go out, a save-the-date link announces the date. On the day itself, guests upload their own photos through a QR code on their place card or on a stand.
+vyte plans an event and keeps its guest list. The host creates an event, adds the guests and sends each of them a personal link. The guest opens the link, sees the event and accepts or declines, saying how many adults and children they bring. The host can invite other people to work on the list with them. Before the invitations go out, a save-the-date link announces the date. On the day itself, guests upload their own photos through a QR code on their place card or on a stand.
 
 ### Goals of v1
 
@@ -147,24 +147,25 @@ The owner can revoke an open invite (delete it); a used one stays as the record 
 
 ### Guest
 
-| Field                    | Type                                    | Rules                                                                                                                                           |
-| ------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | uuid                                    |                                                                                                                                                 |
-| `eventId`                | uuid                                    | deleted with the event                                                                                                                          |
-| `name`                   | text                                    | required, 1–100 characters, as the host writes it ("Familie Weber")                                                                             |
-| `note`                   | text                                    | optional, at most 500 characters, only for hosts                                                                                                |
-| `maxCompanions`          | integer                                 | 0–10. 0 = comes alone, 1 = plus one, more for couples and families                                                                              |
-| `token`                  | text                                    | 32 random bytes, base64url, unique. Renewing it replaces it                                                                                     |
-| `photoToken`             | text                                    | 32 random bytes, base64url, unique. Separate from `token`, so a place card on the table only allows uploading photos, never changing the answer |
-| `response`               | `'pending' \| 'accepted' \| 'declined'` | starts as `pending`                                                                                                                             |
-| `companions`             | integer                                 | 0–`maxCompanions`, only meaningful when accepted, 0 otherwise                                                                                   |
-| `companionsReduced`      | boolean                                 | `true` when lowering `maxCompanions` cut `companions`; cleared by the next answer, of the host or of the guest. Default `false`                 |
-| `message`                | text                                    | optional, at most 500 characters, written by the guest                                                                                          |
-| `answeredBy`             | `'guest' \| 'host'` or null             | who gave the last answer; `host` shows "Von euch eingetragen" in the list                                                                       |
-| `respondedAt`            | timestamp                               | time of the last answer                                                                                                                         |
-| `createdAt`, `updatedAt` | timestamp                               |                                                                                                                                                 |
+| Field                    | Type                                    | Rules                                                                                                                                                              |
+| ------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                     | uuid                                    |                                                                                                                                                                    |
+| `eventId`                | uuid                                    | deleted with the event                                                                                                                                             |
+| `name`                   | text                                    | required, 1–100 characters, as the host writes it ("Familie Weber")                                                                                                |
+| `note`                   | text                                    | optional, at most 500 characters, only for hosts                                                                                                                   |
+| `maxCompanions`          | integer                                 | 0–10. 0 = comes alone, 1 = plus one, more for couples and families                                                                                                 |
+| `token`                  | text                                    | 32 random bytes, base64url, unique. Renewing it replaces it                                                                                                        |
+| `photoToken`             | text                                    | 32 random bytes, base64url, unique. Separate from `token`, so a place card on the table only allows uploading photos, never changing the answer                    |
+| `response`               | `'pending' \| 'accepted' \| 'declined'` | starts as `pending`                                                                                                                                                |
+| `companions`             | integer                                 | 0–`maxCompanions`, only meaningful when accepted, 0 otherwise                                                                                                      |
+| `childCompanions`        | integer                                 | 0–`companions`, how many of the companions are children, the others are adults. 0 unless accepted. Answers given before the field existed count everyone as adults |
+| `companionsReduced`      | boolean                                 | `true` when lowering `maxCompanions` cut `companions`; cleared by the next answer, of the host or of the guest. Default `false`                                    |
+| `message`                | text                                    | optional, at most 500 characters, written by the guest                                                                                                             |
+| `answeredBy`             | `'guest' \| 'host'` or null             | who gave the last answer; `host` shows "Von euch eingetragen" in the list                                                                                          |
+| `respondedAt`            | timestamp                               | time of the last answer                                                                                                                                            |
+| `createdAt`, `updatedAt` | timestamp                               |                                                                                                                                                                    |
 
-A couple or family is one guest with an allowance ("Familie Weber", +3): one link, one answer for all. Lowering `maxCompanions` below the companions already given lowers `companions` to the new maximum; the list marks the guest so the hosts can tell them.
+A couple or family is one guest with an allowance ("Familie Weber", +3): one link, one answer for all. Lowering `maxCompanions` below the companions already given lowers `companions` to the new maximum, and `childCompanions` only if it no longer fits; the list marks the guest so the hosts can tell them.
 
 ### EventPhoto
 
@@ -236,7 +237,7 @@ A demo account lets someone try vyte for a presentation without sign-up. Its rul
 2. Or they paste a list, one name per line (empty lines ignored, up to 100), with one allowance for all. Each name becomes a guest; allowances are adjusted per guest afterwards
 3. Each guest card has "Link kopieren" and, where the device offers it, "Teilen" (Web Share API with the link and a short text, e.g. "Du bist eingeladen: <Titel> am <Datum>". The final wording comes with the design, this example applies until then). Its menu also has "QR-Code zeigen": a dialog with the personal link as a large QR code, for a guest the host meets in person, who scans it with the camera
 4. "Link erneuern" replaces the token after a confirmation; the old link stops working. For a link that went to the wrong person
-5. "Antwort eintragen" lets a host set answer and companions for a guest who answered in person. The guest can still change it through the link
+5. "Antwort eintragen" lets a host set answer, adults and children for a guest who answered in person. The guest can still change it through the link
 6. Editing name, note or allowance never changes the answer. Removing a guest asks first and ends their link
 7. "Als CSV exportieren" downloads the list (section 5)
 
@@ -244,7 +245,7 @@ A demo account lets someone try vyte for a presentation without sign-up. Its rul
 
 1. The guest opens their link, no account, no cookie banner needed (no tracking)
 2. They see: cover image, title, date and time in the event's time zone (only dates when all-day), location and address with a map link, description, further images as a gallery (a click opens one large), deadline, and who invites them (names of owner and editors, only if a name is set, never an email)
-3. They answer: "Ich komme" or "Ich komme nicht". When accepting and `maxCompanions > 0`, they choose how many companions they bring (0 to the allowance). An optional message to the hosts; its hint asks for allergies or food wishes
+3. They answer: "Ich komme" or "Ich komme nicht". When accepting and `maxCompanions > 0`, they choose how many adults and how many children they bring, together at most the allowance. An optional message to the hosts; its hint asks for allergies or food wishes
 4. After answering they see their answer and can change it until the deadline (or until the start)
 5. After the deadline the page shows the event and the last answer, without a form
 6. After the event the page only shows the title and "Das Event ist vorbei", no details, no images
@@ -315,14 +316,15 @@ The event page shows the counts, the guest page the list.
 | --------- | --------------------------------------------------------------------- |
 | Invited   | number of guests                                                      |
 | Coming    | people expected: accepted guests plus their companions                |
+| Children  | how many of the people coming are children, shown when there are any  |
 | Declined  | guests who declined                                                   |
 | No answer | guests with `pending`                                                 |
 | At most   | everyone who could come: all guests plus all allowances, for planning |
 
 - Filter by answer (all, coming, declined, no answer), search by name
-- One row per guest, 25 to a page: name, answer as a dot and its word (with companions), allowance ("bis +1", "Ohne Begleitung"), "Von euch eingetragen" when a host answered, message of the guest, note of the hosts, time of the answer
+- One row per guest, 25 to a page: name, answer as a dot and its word (with companions, and how many are children), allowance ("bis +1", "Ohne Begleitung"), "Von euch eingetragen" when a host answered, message of the guest, note of the hosts, time of the answer
 - Sorted by name; "newest answers first" as a second order. Page, filter and sort live in the address (`?page=2&filter=accepted&sort=answered`), the search does not
-- CSV export: one row per guest, sorted by name, with name, allowance, answer, companions, people in total, message, note, answered by, time of the answer (`YYYY-MM-DD HH:mm` in the event's time zone). UTF-8 with BOM, `;` as separator and CRLF between rows, so Excel opens it directly. Headings and answers in German, in English with `lang=en` (`?lang=de|en`, German by default). File name `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters
+- CSV export: one row per guest, sorted by name, with name, allowance, answer, companions, adults and children among them, people in total, message, note, answered by, time of the answer (`YYYY-MM-DD HH:mm` in the event's time zone). UTF-8 with BOM, `;` as separator and CRLF between rows, so Excel opens it directly. Headings and answers in German, in English with `lang=en` (`?lang=de|en`, German by default). File name `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters
 
 ## 6. API draft
 
@@ -366,16 +368,16 @@ A demo account cannot create an editor invite or accept one (403). The rules are
 
 ### Guests (session required, owner or editor)
 
-| Method and path                              | Content                                                         |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| `GET /events/{id}/guests`                    | `{ guests }` with tokens, so links can be copied                |
-| `GET /events/{id}/guests/export?lang=de\|en` | the CSV file (`text/csv`), also for a past event, see section 5 |
-| `POST /events/{id}/guests`                   | adds one guest, `{ guest }`                                     |
-| `POST /events/{id}/guests/bulk`              | `{ names, maxCompanions }`, adds up to 100 guests, `{ guests }` |
-| `PATCH /events/{id}/guests/{guestId}`        | name, note, `maxCompanions`, `{ guest }`                        |
-| `PUT /events/{id}/guests/{guestId}/response` | `{ response, companions }` recorded by a host, `{ guest }`      |
-| `DELETE /events/{id}/guests/{guestId}`       | 204                                                             |
-| `POST /events/{id}/guests/{guestId}/token`   | new token, `{ guest }`                                          |
+| Method and path                              | Content                                                                     |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `GET /events/{id}/guests`                    | `{ guests }` with tokens, so links can be copied                            |
+| `GET /events/{id}/guests/export?lang=de\|en` | the CSV file (`text/csv`), also for a past event, see section 5             |
+| `POST /events/{id}/guests`                   | adds one guest, `{ guest }`                                                 |
+| `POST /events/{id}/guests/bulk`              | `{ names, maxCompanions }`, adds up to 100 guests, `{ guests }`             |
+| `PATCH /events/{id}/guests/{guestId}`        | name, note, `maxCompanions`, `{ guest }`                                    |
+| `PUT /events/{id}/guests/{guestId}/response` | `{ response, companions, childCompanions }` recorded by a host, `{ guest }` |
+| `DELETE /events/{id}/guests/{guestId}`       | 204                                                                         |
+| `POST /events/{id}/guests/{guestId}/token`   | new token, `{ guest }`                                                      |
 
 ### Members and invites
 
@@ -396,7 +398,7 @@ A demo account cannot create an editor invite or accept one (403). The rules are
 | Method and path                      | Content                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /rsvp/{token}`                  | `{ invitation }`: the event without guest list, the own guest, whether answers are open, `past`. A past event without details                                                                                                                                                                                                                                                                     |
-| `PUT /rsvp/{token}`                  | `{ response, companions, message }`, `{ invitation }`. 409 after the deadline, or after the start without one (section 3)                                                                                                                                                                                                                                                                         |
+| `PUT /rsvp/{token}`                  | `{ response, companions, childCompanions, message }`, `{ invitation }`. 409 after the deadline, or after the start without one (section 3)                                                                                                                                                                                                                                                        |
 | `GET /rsvp/{token}/images/{imageId}` | an image of the event, so the guest page needs no session. 404 once the event is past                                                                                                                                                                                                                                                                                                             |
 | `GET /rsvp/{token}/preview`          | the cover as JPEG of 1200 × 630 for the preview of the shared link (messengers do not all show WebP), rendered once per image and cached in memory. 404 without one or once the event is past. The one rate-limited read (`previewMaxRequests` per `previewWindowMinutes`), messengers fetch it from their own IPs. Messengers keep their copy of a preview, turning a link off does not reach it |
 
@@ -564,7 +566,7 @@ Reference projects: `express-api-base` for the API with auth and images, `angula
 | Invitation of guests | one personal link per guest, no account                                                                                                                             |
 | Collaboration        | invite link of the owner, role editor; owner keeps deleting and the team                                                                                            |
 | Sending links        | copy or share, no email                                                                                                                                             |
-| Companions           | a number only, no names                                                                                                                                             |
+| Companions           | two numbers, adults and children, with one allowance for both. No names, no ages                                                                                    |
 | Couples and families | one guest with an allowance, one answer                                                                                                                             |
 | Adding guests        | one by one or as a pasted list                                                                                                                                      |
 | Answers by hosts     | allowed, marked "Von euch eingetragen"                                                                                                                              |

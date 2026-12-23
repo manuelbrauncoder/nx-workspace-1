@@ -39,7 +39,7 @@ export function registerGuestsDocs(registry: OpenAPIRegistry) {
     summary: 'Export the guest list as CSV',
     description:
       'Members only, also for a past event. One row per guest by name: name, allowance, ' +
-      'answer, companions, people, message, note, answered by, time of the answer (in the ' +
+      'answer, companions, adults and children among them, people, message, note, answered by, time of the answer (in the ' +
       "event's time zone). UTF-8 with BOM, `;` between cells, for Excel. Text that would run " +
       "as a formula gets a leading `'`. Headings and answers in German or, with `lang=en`, " +
       'English. Sent with `Cache-Control: no-store`.',
@@ -88,7 +88,7 @@ export function registerGuestsDocs(registry: OpenAPIRegistry) {
     summary: 'Change a guest',
     description:
       `${write} Name, note and allowance; never the answer. Lowering the allowance below the ` +
-      'companions given lowers them too and sets `companionsReduced`.',
+      'companions given lowers them too (children only as far as needed) and sets `companionsReduced`.',
     request: { params: guestParamsSchema, body: jsonContent(updateGuestSchema) },
     responses: {
       200: jsonResponse('The updated guest', guestResponseSchema),

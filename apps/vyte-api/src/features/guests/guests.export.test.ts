@@ -10,6 +10,7 @@ function guest(extra: Partial<ExportGuest> = {}): ExportGuest {
     maxCompanions: 0,
     response: 'pending',
     companions: 0,
+    childCompanions: 0,
     message: null,
     note: null,
     answeredBy: null,
@@ -36,7 +37,7 @@ describe('guestsCsv', () => {
 
     it('quotes every cell, also numbers and empty ones', () => {
       const [row] = rows(guestsCsv([guest()], berlin));
-      expect(row).toBe('"Grace";"0";"Offen";"0";"0";"";"";"";""');
+      expect(row).toBe('"Grace";"0";"Offen";"0";"0";"0";"0";"";"";"";""');
     });
 
     it('doubles quotes inside a cell', () => {
@@ -100,7 +101,7 @@ describe('guestsCsv', () => {
       const [row] = rows(
         guestsCsv([guest({ response: 'accepted', maxCompanions: 3, companions: 2 })], berlin),
       );
-      expect(row).toBe('"Grace";"3";"Zugesagt";"2";"3";"";"";"";""');
+      expect(row).toBe('"Grace";"3";"Zugesagt";"2";"2";"0";"3";"";"";"";""');
       expect(row).not.toContain("'");
     });
   });
@@ -117,7 +118,7 @@ describe('guestsCsv', () => {
       );
       const [head, ...data] = csv.slice(1).split('\r\n');
       expect(head).toBe(
-        '"Name";"Begleitung erlaubt";"Antwort";"Begleitung";"Personen";"Nachricht";"Notiz";"Eingetragen von";"Geantwortet am"',
+        '"Name";"Begleitung erlaubt";"Antwort";"Begleitung";"Davon Erwachsene";"Davon Kinder";"Personen";"Nachricht";"Notiz";"Eingetragen von";"Geantwortet am"',
       );
       expect(data[0]).toContain('"Zugesagt"');
       expect(data[0]).toContain('"Gast"');
@@ -137,7 +138,7 @@ describe('guestsCsv', () => {
       );
       const [head, ...data] = csv.slice(1).split('\r\n');
       expect(head).toBe(
-        '"Name";"Companions allowed";"Answer";"Companions";"People";"Message";"Note";"Answered by";"Answered at"',
+        '"Name";"Companions allowed";"Answer";"Companions";"Of these adults";"Of these children";"People";"Message";"Note";"Answered by";"Answered at"',
       );
       expect(data[0]).toContain('"Accepted"');
       expect(data[0]).toContain('"Guest"');
@@ -150,19 +151,30 @@ describe('guestsCsv', () => {
   describe('people and companions', () => {
     it('counts 1 + companions for an accepted guest', () => {
       const [row] = rows(guestsCsv([guest({ response: 'accepted', companions: 2 })], berlin));
-      expect(row).toContain('"Zugesagt";"2";"3"');
+      expect(row).toContain('"Zugesagt";"2";"2";"0";"3"');
     });
 
     it('counts 0 people and 0 companions unless accepted', () => {
-      const declined = rows(guestsCsv([guest({ response: 'declined', companions: 2 })], berlin));
-      const pending = rows(guestsCsv([guest({ response: 'pending', companions: 2 })], berlin));
-      expect(declined[0]).toContain('"Abgesagt";"0";"0"');
-      expect(pending[0]).toContain('"Offen";"0";"0"');
+      const declined = rows(
+        guestsCsv([guest({ response: 'declined', companions: 2, childCompanions: 1 })], berlin),
+      );
+      const pending = rows(
+        guestsCsv([guest({ response: 'pending', companions: 2, childCompanions: 1 })], berlin),
+      );
+      expect(declined[0]).toContain('"Abgesagt";"0";"0";"0";"0"');
+      expect(pending[0]).toContain('"Offen";"0";"0";"0";"0"');
+    });
+
+    it('splits the companions into adults and children', () => {
+      const [row] = rows(
+        guestsCsv([guest({ response: 'accepted', companions: 3, childCompanions: 2 })], berlin),
+      );
+      expect(row).toContain('"Zugesagt";"3";"1";"2";"4"');
     });
 
     it('counts an accepted guest without companions as 1 person', () => {
       const [row] = rows(guestsCsv([guest({ response: 'accepted' })], berlin));
-      expect(row).toContain('"Zugesagt";"0";"1"');
+      expect(row).toContain('"Zugesagt";"0";"0";"0";"1"');
     });
   });
 
@@ -188,7 +200,7 @@ describe('guestsCsv', () => {
         ),
       );
       expect(row).toBe(
-        '"Grace";"0";"Zugesagt";"0";"1";"See you";"Friend";"Gast";"2027-07-14 19:05"',
+        '"Grace";"0";"Zugesagt";"0";"0";"0";"1";"See you";"Friend";"Gast";"2027-07-14 19:05"',
       );
     });
 

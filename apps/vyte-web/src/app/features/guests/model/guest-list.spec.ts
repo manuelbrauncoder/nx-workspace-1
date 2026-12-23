@@ -22,6 +22,7 @@ const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest 
   photoToken: `photo-${id}`,
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,
@@ -35,25 +36,47 @@ const names = (guests: Guest[]) => guests.map((existing) => existing.name);
 
 describe('countGuests', () => {
   it('counts zero for an empty list', () => {
-    expect(countGuests([])).toEqual({ invited: 0, coming: 0, declined: 0, pending: 0, atMost: 0 });
+    expect(countGuests([])).toEqual({
+      invited: 0,
+      coming: 0,
+      comingChildren: 0,
+      declined: 0,
+      pending: 0,
+      atMost: 0,
+    });
   });
 
   it('counts people who come with their companions, and guests who declined or are open', () => {
     const counts = countGuests([
-      guest('1', 'Ada', { response: 'accepted', companions: 2, maxCompanions: 3 }),
+      guest('1', 'Ada', {
+        response: 'accepted',
+        companions: 2,
+        childCompanions: 1,
+        maxCompanions: 3,
+      }),
       guest('2', 'Ben', { response: 'accepted', companions: 0, maxCompanions: 1 }),
       guest('3', 'Cleo', { response: 'declined', maxCompanions: 2 }),
       guest('4', 'Dan'),
       guest('5', 'Eva', { maxCompanions: 1 }),
     ]);
 
-    expect(counts).toEqual({ invited: 5, coming: 4, declined: 1, pending: 2, atMost: 12 });
+    expect(counts).toEqual({
+      invited: 5,
+      coming: 4,
+      comingChildren: 1,
+      declined: 1,
+      pending: 2,
+      atMost: 12,
+    });
   });
 
   it('does not count the companions of a guest who declined', () => {
-    const counts = countGuests([guest('1', 'Ada', { response: 'declined', companions: 2 })]);
+    const counts = countGuests([
+      guest('1', 'Ada', { response: 'declined', companions: 2, childCompanions: 1 }),
+    ]);
 
     expect(counts.coming).toBe(0);
+    expect(counts.comingChildren).toBe(0);
     expect(counts.declined).toBe(1);
   });
 });

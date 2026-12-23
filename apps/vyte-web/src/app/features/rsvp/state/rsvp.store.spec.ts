@@ -27,6 +27,7 @@ const INVITATION: UpcomingInvitation = {
     maxCompanions: 2,
     response: 'pending',
     companions: 0,
+    childCompanions: 0,
     message: null,
     respondedAt: null,
   },
@@ -74,7 +75,7 @@ describe('RsvpStore', () => {
     expect(store.previewImage()).toBeUndefined();
     expect(store.calendarUrl()).toBeUndefined();
     expect(
-      await store.answer({ response: 'declined', companions: 0, message: '' }),
+      await store.answer({ response: 'declined', companions: 0, childCompanions: 0, message: '' }),
     ).toBeUndefined();
   });
 
@@ -110,13 +111,19 @@ describe('RsvpStore', () => {
     store.select('tok');
     await settle();
 
-    const saved = await store.answer({ response: 'accepted', companions: 1, message: 'Gern' });
+    const saved = await store.answer({
+      response: 'accepted',
+      companions: 1,
+      childCompanions: 0,
+      message: 'Gern',
+    });
 
     expect(saved?.past).toBe(false);
     const invitation = store.invitation();
     expect(invitation?.past === false && invitation.guest).toMatchObject({
       response: 'accepted',
       companions: 1,
+      childCompanions: 0,
       message: 'Gern',
     });
     expect(store.answerMutationState().loadingState).toBe('success');
@@ -130,7 +137,7 @@ describe('RsvpStore', () => {
     api.failWith = new Failure('conflict', 'Answers are closed');
 
     expect(
-      await store.answer({ response: 'accepted', companions: 0, message: '' }),
+      await store.answer({ response: 'accepted', companions: 0, childCompanions: 0, message: '' }),
     ).toBeUndefined();
 
     expect(store.answerMutationState().failure?.kind).toBe('conflict');
@@ -141,12 +148,12 @@ describe('RsvpStore', () => {
     store.select('tok');
     await settle();
     api.failWith = new Failure('network', 'Offline');
-    await store.answer({ response: 'declined', companions: 0, message: '' });
+    await store.answer({ response: 'declined', companions: 0, childCompanions: 0, message: '' });
 
     store.resetMutations();
     expect(store.answerMutationState().loadingState).toBe('idle');
 
-    await store.answer({ response: 'declined', companions: 0, message: '' });
+    await store.answer({ response: 'declined', companions: 0, childCompanions: 0, message: '' });
     store.select('other');
     expect(store.answerMutationState().loadingState).toBe('idle');
   });

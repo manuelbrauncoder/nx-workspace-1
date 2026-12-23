@@ -31,6 +31,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
         maxCompanions: guest.maxCompanions,
         response: guest.response,
         companions: guest.companions,
+        childCompanions: guest.childCompanions,
         message: guest.message,
         respondedAt: guest.respondedAt ? new Date(guest.respondedAt) : null,
       },
@@ -63,6 +64,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
         maxCompanions: guest.maxCompanions,
         response: guest.response,
         companions: guest.companions,
+        childCompanions: guest.childCompanions,
         message: guest.message,
         respondedAt: guest.respondedAt?.toISOString() ?? null,
       },
@@ -74,6 +76,7 @@ export class InvitationDtoMapper extends DtoMapper<InvitationDto, Invitation> {
     return {
       response: answer.response,
       companions: answer.response === 'accepted' ? answer.companions : 0,
+      childCompanions: answer.response === 'accepted' ? answer.childCompanions : 0,
       message: answer.message.trim() || null,
     };
   }

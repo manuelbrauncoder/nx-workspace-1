@@ -36,7 +36,10 @@ export interface InvitationGuest {
   /** How many people the guest may bring. */
   maxCompanions: number;
   response: GuestResponse;
+  /** Adults and children together. */
   companions: number;
+  /** How many of the companions are children. */
+  childCompanions: number;
   message: string | null;
   respondedAt: Date | null;
 }
@@ -61,8 +64,10 @@ export type Invitation = UpcomingInvitation | PastInvitation;
 /** What a guest answers. */
 export interface RsvpAnswer {
   response: 'accepted' | 'declined';
-  /** Ignored for a decline. */
+  /** Adults and children together. Ignored for a decline. */
   companions: number;
+  /** How many of the companions are children. */
+  childCompanions: number;
   /** Empty when there is none. */
   message: string;
 }

@@ -16,6 +16,7 @@ const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest 
   photoToken: `photo-${id}`,
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,
@@ -113,7 +114,14 @@ describe('GuestsStore', () => {
   });
 
   it('counts from the list', () => {
-    expect(store.counts()).toEqual({ invited: 3, coming: 2, declined: 1, pending: 1, atMost: 6 });
+    expect(store.counts()).toEqual({
+      invited: 3,
+      coming: 2,
+      comingChildren: 0,
+      declined: 1,
+      pending: 1,
+      atMost: 6,
+    });
   });
 
   it('exposes a failed load as a state and no value', async () => {
@@ -164,7 +172,7 @@ describe('GuestsStore', () => {
   });
 
   it('replaces a guest whose answer a host entered, and counts it', async () => {
-    await store.setResponse('g1', { response: 'accepted', companions: 2 });
+    await store.setResponse('g1', { response: 'accepted', companions: 2, childCompanions: 0 });
 
     const ada = store.guests().find((existing) => existing.id === 'g1');
     expect(ada?.response).toBe('accepted');
@@ -201,7 +209,9 @@ describe('GuestsStore', () => {
     expect(await store.create({ name: 'Dan', note: '', maxCompanions: 0 })).toBeUndefined();
     expect(await store.createBulk({ names: ['Dan'], maxCompanions: 0 })).toBeUndefined();
     expect(await store.update('g1', { name: 'X', note: '', maxCompanions: 0 })).toBeUndefined();
-    expect(await store.setResponse('g1', { response: 'declined', companions: 0 })).toBeUndefined();
+    expect(
+      await store.setResponse('g1', { response: 'declined', companions: 0, childCompanions: 0 }),
+    ).toBeUndefined();
     expect(await store.renewToken('g1')).toBeUndefined();
     expect(await store.renewPhotoToken('g1')).toBeUndefined();
     expect(await store.delete('g1')).toBe(false);

@@ -17,6 +17,7 @@ const GUEST: Guest = {
   photoToken: 'photo-1',
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,
@@ -55,7 +56,7 @@ describe('HostAnswerDialog', () => {
   const checked = (element: HTMLElement) =>
     element.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.closest('label')
       ?.textContent;
-  const stepper = (element: HTMLElement) => element.querySelector('app-form-stepper');
+  const companions = (element: HTMLElement) => element.querySelector('fieldset');
 
   async function choose(element: HTMLElement, label: string): Promise<void> {
     radio(element, label).click();
@@ -79,14 +80,20 @@ describe('HostAnswerDialog', () => {
     const { element } = await render();
 
     expect(checked(element)).toBeUndefined();
-    expect(stepper(element)).toBeNull();
+    expect(companions(element)).toBeNull();
   });
 
   it('starts with the answer so far', async () => {
-    const { element } = await render({ response: 'accepted', companions: 2 });
+    const { element } = await render({
+      response: 'accepted',
+      companions: 2,
+      childCompanions: 1,
+    });
 
     expect(checked(element)).toContain('Kommt');
-    expect(stepper(element)?.querySelector('output')?.textContent).toContain('2');
+    expect(
+      Array.from(companions(element)!.querySelectorAll('output'), (output) => output.textContent),
+    ).toEqual(['1', '1']);
   });
 
   it('asks for an answer and does not save without one', async () => {
@@ -98,15 +105,15 @@ describe('HostAnswerDialog', () => {
     expect(element.textContent).toContain('Bitte wähle eine Antwort.');
   });
 
-  it('shows the stepper only when accepting', async () => {
+  it('asks for adults and children only when accepting', async () => {
     const { element } = await render();
 
     await choose(element, 'Kommt nicht');
-    expect(stepper(element)).toBeNull();
+    expect(companions(element)).toBeNull();
 
     await choose(element, 'Kommt');
-    expect(stepper(element)).not.toBeNull();
-    expect(stepper(element)!.textContent).toContain('Bis zu 2.');
+    expect(companions(element)).not.toBeNull();
+    expect(companions(element)!.textContent).toContain('Bis zu 2.');
   });
 
   it('shows no stepper for a guest who may not bring anybody', async () => {
@@ -115,20 +122,27 @@ describe('HostAnswerDialog', () => {
     await choose(element, 'Kommt');
 
     expect(checked(element)).toContain('Kommt');
-    expect(stepper(element)).toBeNull();
+    expect(companions(element)).toBeNull();
   });
 
-  it('saves an acceptance with the companions and closes with the guest', async () => {
+  it('saves an acceptance with adults and children and closes with the guest', async () => {
     const saved = { ...GUEST, response: 'accepted' };
     save.mockResolvedValue(saved);
     const { element } = await render();
 
     await choose(element, 'Kommt');
-    element.querySelector<HTMLButtonElement>('button[aria-label="Eine Begleitung mehr"]')!.click();
-    await settle();
+    for (const label of ['Eine erwachsene Person mehr', 'Ein Kind mehr']) {
+      element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+      await settle();
+    }
+    // Both share the allowance of 2, which is used up now.
+    expect(companions(element)!.textContent).toContain('Noch 0 frei.');
+    expect(
+      element.querySelector<HTMLButtonElement>('button[aria-label="Ein Kind mehr"]')!.disabled,
+    ).toBe(true);
     await submit(element);
 
-    expect(save).toHaveBeenCalledWith({ response: 'accepted', companions: 1 });
+    expect(save).toHaveBeenCalledWith({ response: 'accepted', companions: 2, childCompanions: 1 });
     expect(close).toHaveBeenCalledWith(saved);
   });
 
@@ -139,7 +153,7 @@ describe('HostAnswerDialog', () => {
     await choose(element, 'Kommt nicht');
     await submit(element);
 
-    expect(save).toHaveBeenCalledWith({ response: 'declined', companions: 0 });
+    expect(save).toHaveBeenCalledWith({ response: 'declined', companions: 0, childCompanions: 0 });
     expect(close).toHaveBeenCalled();
   });
 

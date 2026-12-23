@@ -23,6 +23,24 @@ const maxCompanions = z.number().int().min(0).max(GUEST_COMPANIONS_MAX);
 export const guestResponseValueSchema = z.enum(['pending', 'accepted', 'declined']);
 export const answeredBySchema = z.enum(['guest', 'host']);
 
+/** The companions of an answer: all of them, and how many of those are children. */
+const companionFields = {
+  companions: z.number().int().min(0).max(GUEST_COMPANIONS_MAX).default(0),
+  childCompanions: z.number().int().min(0).max(GUEST_COMPANIONS_MAX).default(0),
+};
+
+/** Children are part of the companions. A decline counts neither, so it is not checked. */
+const childrenAreCompanions = (value: {
+  response: string;
+  companions: number;
+  childCompanions: number;
+}) => value.response === 'declined' || value.childCompanions <= value.companions;
+
+const childrenError = {
+  path: ['childCompanions'],
+  message: 'At most as many children as companions',
+};
+
 export const createGuestSchema = z.object({
   name,
   note: note.default(null),
@@ -41,10 +59,12 @@ export const updateGuestSchema = z
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
 
 /** An answer a host records for a guest, e.g. one given in person. A decline counts no companions. */
-export const hostResponseSchema = z.object({
-  response: z.enum(['accepted', 'declined']),
-  companions: z.number().int().min(0).max(GUEST_COMPANIONS_MAX).default(0),
-});
+export const hostResponseSchema = z
+  .object({
+    response: z.enum(['accepted', 'declined']),
+    ...companionFields,
+  })
+  .refine(childrenAreCompanions, childrenError);
 
 export const guestParamsSchema = z.object({ id: z.uuid(), guestId: z.uuid() });
 
@@ -61,7 +81,10 @@ export const guestSchema = z.object({
   /** The photo link of the place card; only uploads, never the answer. */
   photoToken: tokenSchema,
   response: guestResponseValueSchema,
+  /** All companions, adults and children. */
   companions: z.number().int(),
+  /** How many of the companions are children. */
+  childCompanions: z.number().int(),
   /** The allowance was lowered below the companions given; the hosts should tell the guest. */
   companionsReduced: z.boolean(),
   message: z.string().nullable(),
@@ -75,16 +98,18 @@ export const guestResponseSchema = z.object({ guest: guestSchema });
 export const guestsResponseSchema = z.object({ guests: z.array(guestSchema) });
 
 /** The answer of a guest through their link. A decline counts no companions. */
-export const rsvpSchema = z.object({
-  response: z.enum(['accepted', 'declined']),
-  companions: z.number().int().min(0).max(GUEST_COMPANIONS_MAX).default(0),
-  message: z
-    .string()
-    .trim()
-    .max(GUEST_MESSAGE_MAX_LENGTH)
-    .nullish()
-    .transform((value) => value || null),
-});
+export const rsvpSchema = z
+  .object({
+    response: z.enum(['accepted', 'declined']),
+    ...companionFields,
+    message: z
+      .string()
+      .trim()
+      .max(GUEST_MESSAGE_MAX_LENGTH)
+      .nullish()
+      .transform((value) => value || null),
+  })
+  .refine(childrenAreCompanions, childrenError);
 
 export const rsvpParamsSchema = z.object({ token: tokenSchema });
 export const rsvpImageParamsSchema = z.object({ token: tokenSchema, imageId: z.uuid() });
@@ -116,7 +141,10 @@ const invitationGuestSchema = z.object({
   name: z.string(),
   maxCompanions: z.number().int(),
   response: guestResponseValueSchema,
+  /** All companions, adults and children. */
   companions: z.number().int(),
+  /** How many of the companions are children. */
+  childCompanions: z.number().int(),
   message: z.string().nullable(),
   respondedAt: z.iso.datetime().nullable(),
 });

@@ -28,6 +28,7 @@ const DTO: InvitationDto = {
     maxCompanions: 2,
     response: 'pending',
     companions: 0,
+    childCompanions: 0,
     message: null,
     respondedAt: null,
   },
@@ -72,13 +73,18 @@ describe('RsvpApi', () => {
 
   it('saves the answer of a guest with PUT', async () => {
     const invitation = firstValueFrom(
-      api.answer('t/1', { response: 'accepted', companions: 1, message: '' }),
+      api.answer('t/1', { response: 'accepted', companions: 1, childCompanions: 0, message: '' }),
     );
     const request = backend.expectOne(RSVP);
     request.flush({ invitation: { ...DTO, guest: { ...DTO.guest, response: 'accepted' } } });
 
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ response: 'accepted', companions: 1, message: null });
+    expect(request.request.body).toEqual({
+      response: 'accepted',
+      companions: 1,
+      childCompanions: 0,
+      message: null,
+    });
     expect(await invitation).toMatchObject({ guest: { response: 'accepted' } });
   });
 

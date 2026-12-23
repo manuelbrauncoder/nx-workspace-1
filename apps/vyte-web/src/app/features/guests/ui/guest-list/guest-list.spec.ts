@@ -33,6 +33,7 @@ const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest 
   photoToken: `photo-${id}`,
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,
@@ -46,6 +47,7 @@ const GUESTS = [
   guest('g1', 'Ada Lovelace', {
     response: 'accepted',
     companions: 1,
+    childCompanions: 0,
     maxCompanions: 2,
     respondedAt: new Date('2026-11-05T10:00:00.000Z'),
   }),
@@ -614,8 +616,12 @@ describe('GuestList', () => {
 
       const data = open.mock.calls[0]![1].data;
       expect(data.guest.id).toBe('g3');
-      await data.save({ response: 'declined', companions: 0 });
-      expect(store.setResponse).toHaveBeenCalledWith('g3', { response: 'declined', companions: 0 });
+      await data.save({ response: 'declined', companions: 0, childCompanions: 0 });
+      expect(store.setResponse).toHaveBeenCalledWith('g3', {
+        response: 'declined',
+        companions: 0,
+        childCompanions: 0,
+      });
       expect(toast.success).toHaveBeenCalledWith('Antwort für Cleo Ángel eingetragen');
     });
 

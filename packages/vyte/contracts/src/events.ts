@@ -100,6 +100,8 @@ export const eventCountsSchema = z.object({
   invited: z.number().int(),
   /** People expected: accepted guests plus their companions. */
   coming: z.number().int(),
+  /** How many of the people expected are children. */
+  comingChildren: z.number().int(),
   declined: z.number().int(),
   pending: z.number().int(),
   /** Everyone who could come: all guests plus all allowances. */

@@ -13,6 +13,7 @@ const GUEST: Guest = {
   photoToken: 'photo-1',
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,
@@ -54,10 +55,18 @@ describe('GuestRow', () => {
     [{ response: 'accepted', companions: 1 }, 'Kommt mit 1 Begleitung'],
     [{ response: 'accepted', companions: 2 }, 'Kommt mit 2 Begleitungen'],
     [{ response: 'accepted', companions: 3 }, 'Kommt mit 3 Begleitungen'],
+    [
+      { response: 'accepted', companions: 1, childCompanions: 1 },
+      'Kommt mit 1 Begleitung (1 Kind)',
+    ],
+    [
+      { response: 'accepted', companions: 3, childCompanions: 2 },
+      'Kommt mit 3 Begleitungen (2 Kinder)',
+    ],
   ] as const)('shows the answer %j as "%s"', async (guest, text) => {
     const { status } = await render(guest);
 
-    expect(status()).toBe(text);
+    expect(status()?.replace(/\s+/g, ' ')).toBe(text);
   });
 
   it.each(['pending', 'declined', 'accepted'] as const)(
@@ -278,6 +287,7 @@ describe('GuestRow', () => {
       {
         response: 'accepted',
         companions: 2,
+        childCompanions: 1,
         maxCompanions: 3,
         answeredBy: 'host',
         companionsReduced: true,
