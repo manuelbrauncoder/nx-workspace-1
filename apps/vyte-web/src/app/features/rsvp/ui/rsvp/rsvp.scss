@@ -293,3 +293,26 @@
   font-weight: 500;
   text-wrap: pretty;
 }
+
+// Adults and children: one question with one allowance, the two counters side by side where they
+// fit, each counter at least as wide as its buttons.
+.rsvp__companions {
+  min-width: 0;
+}
+
+.rsvp__companions-label {
+  padding: 0;
+  font-weight: 700;
+}
+
+.rsvp__companions-hint {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.rsvp__companions-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+  gap: 1rem 0.75rem;
+  margin-top: 0.75rem;
+}

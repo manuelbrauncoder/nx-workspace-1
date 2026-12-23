@@ -32,7 +32,7 @@ const EVENT = {
       position: 0,
     },
   ],
-  counts: { invited: 3, coming: 4, declined: 1, pending: 1, atMost: 6 },
+  counts: { invited: 3, coming: 4, comingChildren: 0, declined: 1, pending: 1, atMost: 6 },
   saveTheDate: null,
   photoStand: null,
   createdAt: new Date('2026-11-11T09:00:00.000Z'),
@@ -156,10 +156,27 @@ describe('EventDetail', () => {
     expect(legend).toEqual(['Zusagen 1', 'Absagen 1', 'Offen 1']);
   });
 
+  it('shows how many of the people coming are children, only when there are any', async () => {
+    const labels = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll('.event-detail__counts dt'), (dt) =>
+        dt.textContent?.trim(),
+      );
+    const without = await render(success(), EVENT);
+    expect(labels(without)).toEqual(['Kommen', 'Eingeladen', 'Höchstens']);
+
+    TestBed.resetTestingModule();
+    const element = await render(success(), {
+      ...EVENT,
+      counts: { ...EVENT.counts, comingChildren: 2 },
+    });
+    expect(labels(element)).toEqual(['Kommen', 'Davon Kinder', 'Eingeladen', 'Höchstens']);
+    expect(element.querySelector('.event-detail__count dd')?.textContent).toBe('2');
+  });
+
   it('counts the accepted guests as invited minus declined and pending', async () => {
     const element = await render(success(), {
       ...EVENT,
-      counts: { invited: 10, coming: 14, declined: 2, pending: 3, atMost: 20 },
+      counts: { invited: 10, coming: 14, comingChildren: 0, declined: 2, pending: 3, atMost: 20 },
     });
 
     const legend = Array.from(
@@ -295,7 +312,10 @@ describe('EventDetail', () => {
   });
 
   it('has no accessibility violations', async () => {
-    const element = await render(success(), EVENT);
+    const element = await render(success(), {
+      ...EVENT,
+      counts: { ...EVENT.counts, comingChildren: 2 },
+    });
 
     await expect(element).toBeAccessible();
   });

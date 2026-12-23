@@ -45,7 +45,8 @@ type Response = RsvpAnswer['response'];
 
 interface AnswerModel {
   response: Response | null;
-  companions: number;
+  adults: number;
+  children: number;
   message: string;
 }
 
@@ -142,11 +143,49 @@ export class Rsvp {
     { value: 'declined', label: this._i18n.translate('rsvp.form.declined') },
   ]);
 
-  private readonly _model = signal<AnswerModel>({ response: null, companions: 0, message: '' });
+  private readonly _model = signal<AnswerModel>({
+    response: null,
+    adults: 0,
+    children: 0,
+    message: '',
+  });
   private readonly _maxCompanions = computed(() => this._upcoming()?.guest.maxCompanions ?? 0);
   private readonly _bringsCompanions = computed(
     () => this._model().response === 'accepted' && this._maxCompanions() > 0,
   );
+  /** What the two steppers leave of the allowance. */
+  private readonly _companionsLeft = computed(
+    () => this._maxCompanions() - this._model().adults - this._model().children,
+  );
+
+  /** "Du bringst 1 Erwachsenen und 2 Kinder mit.", without children only the number of people. */
+  private readonly _bringing = computed(() => {
+    const guest = this._upcoming()?.guest;
+    if (!guest) {
+      return '';
+    }
+    const t = this._i18n;
+    const { companions, childCompanions: count } = guest;
+    if (count === 0) {
+      return companions === 1
+        ? t.translate('rsvp.thanks.withOne')
+        : t.translate('rsvp.thanks.with', { count: companions });
+    }
+    const children =
+      count === 1
+        ? t.translate('rsvp.thanks.childrenOne')
+        : t.translate('rsvp.thanks.children', { count });
+    const adultCount = companions - count;
+    if (adultCount === 0) {
+      return t.translate('rsvp.thanks.withChildren', { children });
+    }
+    const adults =
+      adultCount === 1
+        ? t.translate('rsvp.thanks.adultsOne')
+        : t.translate('rsvp.thanks.adults', { count: adultCount });
+    return t.translate('rsvp.thanks.withBoth', { adults, children });
+  });
+
   private readonly _sending = computed(
     () => this._store.answerMutationState().loadingState === 'loading',
   );
@@ -156,9 +195,11 @@ export class Rsvp {
     (path) => {
       const t = this._i18n;
       required(path.response, { message: () => t.translate('rsvp.form.responseRequired') });
-      // Bounds of the stepper.
-      min(path.companions, 0);
-      max(path.companions, () => this._maxCompanions());
+      // Bounds of the steppers. Adults and children share the allowance.
+      min(path.adults, 0);
+      max(path.adults, () => this._maxCompanions() - this._model().children);
+      min(path.children, 0);
+      max(path.children, () => this._maxCompanions() - this._model().adults);
       maxLength(path.message, GUEST_MESSAGE_MAX_LENGTH, {
         message: () => t.translate('rsvp.form.messageTooLong', { max: GUEST_MESSAGE_MAX_LENGTH }),
       });
@@ -216,7 +257,8 @@ export class Rsvp {
     }
     this._model.set({
       response: guest.response === 'pending' ? null : guest.response,
-      companions: guest.companions,
+      adults: guest.companions - guest.childCompanions,
+      children: guest.childCompanions,
       message: guest.message ?? '',
     });
     this._answerForm().reset();
@@ -232,11 +274,16 @@ export class Rsvp {
   }
 
   private async _send(): Promise<void> {
-    const { response, companions, message } = this._model();
+    const { response, adults, children, message } = this._model();
     if (!response) {
       return;
     }
-    const saved = await this._store.answer({ response, companions, message });
+    const saved = await this._store.answer({
+      response,
+      companions: adults + children,
+      childCompanions: children,
+      message,
+    });
     if (saved) {
       this._editing.set(false);
       // The page changed from the form to the thanks. Its focused heading tells what happened,

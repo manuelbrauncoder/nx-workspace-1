@@ -10,6 +10,7 @@ const DTO: GuestDto = {
   photoToken: 'photo',
   response: 'accepted',
   companions: 1,
+  childCompanions: 1,
   companionsReduced: false,
   message: 'Ich freue mich',
   answeredBy: 'guest',
@@ -22,6 +23,7 @@ const PENDING_DTO: GuestDto = {
   note: null,
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   message: null,
   answeredBy: null,
   respondedAt: null,
@@ -67,13 +69,19 @@ describe('GuestDtoMapper', () => {
   });
 
   it('sends no companions with a decline', () => {
-    expect(mapper.toHostAnswerDto({ response: 'declined', companions: 2 })).toEqual({
+    expect(
+      mapper.toHostAnswerDto({ response: 'declined', companions: 2, childCompanions: 1 }),
+    ).toEqual({
       response: 'declined',
       companions: 0,
+      childCompanions: 0,
     });
-    expect(mapper.toHostAnswerDto({ response: 'accepted', companions: 2 })).toEqual({
+    expect(
+      mapper.toHostAnswerDto({ response: 'accepted', companions: 2, childCompanions: 1 }),
+    ).toEqual({
       response: 'accepted',
       companions: 2,
+      childCompanions: 1,
     });
   });
 });

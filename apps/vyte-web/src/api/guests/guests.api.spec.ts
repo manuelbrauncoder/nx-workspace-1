@@ -16,6 +16,7 @@ const DTO: GuestDto = {
   photoToken: 'photo',
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   companionsReduced: false,
   message: null,
   answeredBy: null,
@@ -87,13 +88,17 @@ describe('GuestsApi', () => {
 
   it('records an answer for a guest with PUT', async () => {
     const guest = firstValueFrom(
-      api.setResponse('e/1', 'g/1', { response: 'accepted', companions: 1 }),
+      api.setResponse('e/1', 'g/1', { response: 'accepted', companions: 1, childCompanions: 0 }),
     );
     const request = backend.expectOne(`${GUESTS}/g%2F1/response`);
     request.flush({ guest: { ...DTO, response: 'accepted', companions: 1, answeredBy: 'host' } });
 
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ response: 'accepted', companions: 1 });
+    expect(request.request.body).toEqual({
+      response: 'accepted',
+      companions: 1,
+      childCompanions: 0,
+    });
     expect((await guest).answeredBy).toBe('host');
   });
 

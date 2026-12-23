@@ -39,7 +39,7 @@ const EVENT = {
   role: 'owner',
   past: false,
   images: [image('i1', 0), image('i2', 1)],
-  counts: { invited: 0, coming: 0, declined: 0, pending: 0, atMost: 0 },
+  counts: { invited: 0, coming: 0, comingChildren: 0, declined: 0, pending: 0, atMost: 0 },
 } as unknown as VyteEvent;
 
 describe('EventEditor', () => {

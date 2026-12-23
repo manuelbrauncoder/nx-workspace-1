@@ -55,20 +55,32 @@ export class HostAnswerDialog {
     { value: 'declined', label: this._i18n.translate('guestList.answer.declined') },
   ]);
 
-  private readonly _model = signal<{ response: Response | null; companions: number }>({
+  private readonly _model = signal<{
+    response: Response | null;
+    adults: number;
+    children: number;
+  }>({
     response: this._guest.response === 'pending' ? null : this._guest.response,
-    companions: this._guest.companions,
+    adults: this._guest.companions - this._guest.childCompanions,
+    children: this._guest.childCompanions,
   });
   private readonly _bringsCompanions = computed(
     () => this._model().response === 'accepted' && this._guest.maxCompanions > 0,
   );
 
+  /** What the two steppers leave of the allowance. */
+  private readonly _companionsLeft = computed(
+    () => this._guest.maxCompanions - this._model().adults - this._model().children,
+  );
+
   private readonly _answerForm = form(
     this._model,
     (path) => {
-      // Bounds of the stepper.
-      min(path.companions, 0);
-      max(path.companions, this._guest.maxCompanions);
+      // Bounds of the steppers. Adults and children share the allowance.
+      min(path.adults, 0);
+      max(path.adults, () => this._guest.maxCompanions - this._model().children);
+      min(path.children, 0);
+      max(path.children, () => this._guest.maxCompanions - this._model().adults);
       required(path.response, {
         message: () => this._i18n.translate('guestList.answer.responseRequired'),
       });
@@ -77,11 +89,15 @@ export class HostAnswerDialog {
   );
 
   private async _save(): Promise<void> {
-    const { response, companions } = this._model();
+    const { response, adults, children } = this._model();
     if (!response) {
       return;
     }
-    const guest = await this._data.save({ response, companions });
+    const guest = await this._data.save({
+      response,
+      companions: adults + children,
+      childCompanions: children,
+    });
     if (guest) {
       this._dialogRef.close(guest);
     }

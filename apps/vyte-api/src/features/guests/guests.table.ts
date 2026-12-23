@@ -29,7 +29,10 @@ export const guests = pgTable(
     // the photo link of the place card: only uploads, never the answer; renewing replaces it
     photoToken: text('photo_token').notNull().unique(),
     response: guestResponse().notNull().default('pending'),
+    // adults and children together
     companions: integer().notNull().default(0),
+    // how many of the companions are children, never more than `companions`
+    childCompanions: integer('child_companions').notNull().default(0),
     // set when lowering the allowance cut the companions, cleared by the next answer
     companionsReduced: boolean('companions_reduced').notNull().default(false),
     message: text(),

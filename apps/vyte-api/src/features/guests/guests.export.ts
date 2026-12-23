@@ -6,6 +6,8 @@ const TEXTS = {
       'Begleitung erlaubt',
       'Antwort',
       'Begleitung',
+      'Davon Erwachsene',
+      'Davon Kinder',
       'Personen',
       'Nachricht',
       'Notiz',
@@ -22,6 +24,8 @@ const TEXTS = {
       'Companions allowed',
       'Answer',
       'Companions',
+      'Of these adults',
+      'Of these children',
       'People',
       'Message',
       'Note',
@@ -41,6 +45,7 @@ export interface ExportGuest {
   maxCompanions: number;
   response: 'pending' | 'accepted' | 'declined';
   companions: number;
+  childCompanions: number;
   message: string | null;
   note: string | null;
   answeredBy: 'guest' | 'host' | null;
@@ -86,13 +91,17 @@ export function guestsCsv(
   const rows = [
     texts.columns.map(cell),
     ...guests.map((guest) => {
-      const people = guest.response === 'accepted' ? 1 + guest.companions : 0;
+      const accepted = guest.response === 'accepted';
+      const companions = accepted ? guest.companions : 0;
+      const children = accepted ? guest.childCompanions : 0;
       return [
         cell(guest.name),
         cell(guest.maxCompanions),
         cell(texts.response[guest.response]),
-        cell(guest.response === 'accepted' ? guest.companions : 0),
-        cell(people),
+        cell(companions),
+        cell(companions - children),
+        cell(children),
+        cell(accepted ? 1 + companions : 0),
         cell(guest.message),
         cell(guest.note),
         cell(guest.answeredBy && texts.answeredBy[guest.answeredBy]),

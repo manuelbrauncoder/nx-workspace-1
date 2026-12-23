@@ -111,7 +111,7 @@ describe('events', () => {
           role: 'owner',
           past: false,
           images: [],
-          counts: { invited: 0, coming: 0, declined: 0, pending: 0, atMost: 0 },
+          counts: { invited: 0, coming: 0, comingChildren: 0, declined: 0, pending: 0, atMost: 0 },
           saveTheDate: null,
           photoStand: null,
           createdAt: expect.any(String),

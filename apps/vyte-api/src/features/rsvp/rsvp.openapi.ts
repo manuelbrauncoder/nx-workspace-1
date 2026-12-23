@@ -34,7 +34,7 @@ export function registerRsvpDocs(registry: OpenAPIRegistry) {
     path: '/rsvp/{token}',
     summary: 'Answer an invitation',
     description:
-      'Accept or decline, with companions up to the allowance and an optional message. ' +
+      'Accept or decline, with companions up to the allowance, how many of them are children, and an optional message. ' +
       'Can be changed until the deadline, or until the start without one; after that 409. ' +
       `Rate limited per client IP. ${notFoundNote}`,
     request: { params: rsvpParamsSchema, body: jsonContent(rsvpSchema) },

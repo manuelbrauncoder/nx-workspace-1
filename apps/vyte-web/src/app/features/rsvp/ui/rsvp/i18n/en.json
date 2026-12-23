@@ -37,10 +37,8 @@
     "declined": "Can't make it",
     "responseRequired": "Please choose whether you come.",
     "companions": "I'm bringing",
-    "companionsUpToOne": "up to 1 person",
-    "companionsUpTo": "up to {{ max }} people",
-    "companionsDecrease": "One person fewer",
-    "companionsIncrease": "One person more",
+    "companionsUpToOne": "Up to 1 person.",
+    "companionsUpTo": "Up to {{ max }} people.",
     "message": "Message to the hosts (optional)",
     "messageTo": "Message to {{ hosts }} (optional)",
     "messageDescription": "For example allergies or food wishes.",
@@ -48,7 +46,14 @@
     "failed": "Your answer could not be sent",
     "closed": "The deadline has passed in the meantime, answers are closed.",
     "sending": "Sending",
-    "submit": "Send answer"
+    "submit": "Send answer",
+    "companionsLeft": "{{ count }} left.",
+    "adults": "Adults",
+    "adultsDecrease": "One adult fewer",
+    "adultsIncrease": "One adult more",
+    "children": "Children",
+    "childrenDecrease": "One child fewer",
+    "childrenIncrease": "One child more"
   },
   "thanks": {
     "heading": "Thank you, {{ name }}!",
@@ -62,7 +67,13 @@
     "change": "Change answer",
     "changeUntil": "You can change it until {{ date }}.",
     "keepLink": "You need this link again to change your answer. Best save it right away.",
-    "leadHost": "{{ hosts }} got your answer."
+    "leadHost": "{{ hosts }} got your answer.",
+    "withChildren": "You are bringing {{ children }}.",
+    "withBoth": "You are bringing {{ adults }} and {{ children }}.",
+    "adultsOne": "1 adult",
+    "adults": "{{ count }} adults",
+    "childrenOne": "1 child",
+    "children": "{{ count }} children"
   },
   "closed": {
     "heading": "Answers are closed",

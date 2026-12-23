@@ -18,7 +18,7 @@ const DTO: EventDto = {
   role: 'owner',
   past: false,
   images: [{ id: 'a/b', width: 1600, height: 900, position: 0 }],
-  counts: { invited: 3, coming: 4, declined: 1, pending: 0, atMost: 6 },
+  counts: { invited: 3, coming: 4, comingChildren: 0, declined: 1, pending: 0, atMost: 6 },
   saveTheDate: { token: 'std', note: 'Haltet euch den Tag frei' },
   photoStand: { token: 'stand' },
   createdAt: '2026-11-11T09:00:00.000Z',

@@ -71,10 +71,8 @@
                       {{ 'rsvp.thanks.declined' | t }}
                     } @else if (guest.companions === 0) {
                       {{ 'rsvp.thanks.alone' | t }}
-                    } @else if (guest.companions === 1) {
-                      {{ 'rsvp.thanks.withOne' | t }}
                     } @else {
-                      {{ 'rsvp.thanks.with' | t: { count: guest.companions } }}
+                      {{ _bringing() }}
                     }
                   </p>
                 </div>
@@ -200,18 +198,35 @@
                   layout="cards"
                 />
                 @if (_bringsCompanions()) {
-                  <app-form-stepper
-                    [formField]="_answerForm.companions"
-                    [label]="'rsvp.form.companions' | t"
-                    [description]="
-                      (_maxCompanions() === 1
-                        ? 'rsvp.form.companionsUpToOne'
-                        : 'rsvp.form.companionsUpTo'
-                      ) | t: { max: _maxCompanions() }
-                    "
-                    [decreaseLabel]="'rsvp.form.companionsDecrease' | t"
-                    [increaseLabel]="'rsvp.form.companionsIncrease' | t"
-                  />
+                  <!-- Adults and children share the allowance: each stepper stops at what the other leaves. -->
+                  <fieldset class="rsvp__companions" aria-describedby="rsvp-companions-hint">
+                    <legend class="rsvp__companions-label">{{ 'rsvp.form.companions' | t }}</legend>
+                    <p class="rsvp__companions-hint" id="rsvp-companions-hint">
+                      {{
+                        (_maxCompanions() === 1
+                          ? 'rsvp.form.companionsUpToOne'
+                          : 'rsvp.form.companionsUpTo'
+                        ) | t: { max: _maxCompanions() }
+                      }}
+                      <span aria-live="polite">{{
+                        'rsvp.form.companionsLeft' | t: { count: _companionsLeft() }
+                      }}</span>
+                    </p>
+                    <div class="rsvp__companions-fields">
+                      <app-form-stepper
+                        [formField]="_answerForm.adults"
+                        [label]="'rsvp.form.adults' | t"
+                        [decreaseLabel]="'rsvp.form.adultsDecrease' | t"
+                        [increaseLabel]="'rsvp.form.adultsIncrease' | t"
+                      />
+                      <app-form-stepper
+                        [formField]="_answerForm.children"
+                        [label]="'rsvp.form.children' | t"
+                        [decreaseLabel]="'rsvp.form.childrenDecrease' | t"
+                        [increaseLabel]="'rsvp.form.childrenIncrease' | t"
+                      />
+                    </div>
+                  </fieldset>
                 }
                 <app-form-textarea
                   [formField]="_answerForm.message"

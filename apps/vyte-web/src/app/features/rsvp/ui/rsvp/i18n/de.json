@@ -37,10 +37,8 @@
     "declined": "Klappt nicht",
     "responseRequired": "Bitte wähle, ob du kommst.",
     "companions": "Ich bringe mit",
-    "companionsUpToOne": "bis zu 1 Person",
-    "companionsUpTo": "bis zu {{ max }} Personen",
-    "companionsDecrease": "Eine Person weniger",
-    "companionsIncrease": "Eine Person mehr",
+    "companionsUpToOne": "Bis zu 1 Person.",
+    "companionsUpTo": "Bis zu {{ max }} Personen.",
     "message": "Nachricht an die Gastgeber (optional)",
     "messageTo": "Nachricht an {{ hosts }} (optional)",
     "messageDescription": "Zum Beispiel Allergien oder Essenswünsche.",
@@ -48,7 +46,14 @@
     "failed": "Deine Antwort konnte nicht gesendet werden",
     "closed": "Die Frist ist inzwischen abgelaufen, Antworten ist nicht mehr möglich.",
     "sending": "Wird gesendet",
-    "submit": "Antwort senden"
+    "submit": "Antwort senden",
+    "companionsLeft": "Noch {{ count }} frei.",
+    "adults": "Erwachsene",
+    "adultsDecrease": "Eine erwachsene Person weniger",
+    "adultsIncrease": "Eine erwachsene Person mehr",
+    "children": "Kinder",
+    "childrenDecrease": "Ein Kind weniger",
+    "childrenIncrease": "Ein Kind mehr"
   },
   "thanks": {
     "heading": "Danke, {{ name }}!",
@@ -62,7 +67,13 @@
     "change": "Antwort ändern",
     "changeUntil": "Ändern geht bis {{ date }}.",
     "keepLink": "Diesen Link brauchst du wieder, wenn du deine Antwort ändern willst. Am besten gleich speichern.",
-    "leadHost": "{{ hosts }} hat deine Antwort bekommen."
+    "leadHost": "{{ hosts }} hat deine Antwort bekommen.",
+    "withChildren": "Du bringst {{ children }} mit.",
+    "withBoth": "Du bringst {{ adults }} und {{ children }} mit.",
+    "adultsOne": "1 Erwachsenen",
+    "adults": "{{ count }} Erwachsene",
+    "childrenOne": "1 Kind",
+    "children": "{{ count }} Kinder"
   },
   "closed": {
     "heading": "Antworten ist nicht mehr möglich",

@@ -123,6 +123,7 @@ describe('rsvp', () => {
             maxCompanions: 2,
             response: 'pending',
             companions: 0,
+            childCompanions: 0,
             message: null,
             respondedAt: null,
           },
@@ -178,6 +179,7 @@ describe('rsvp', () => {
         maxCompanions: 2,
         response: 'accepted',
         companions: 1,
+        childCompanions: 0,
         message: 'See you',
         respondedAt: expect.any(String),
       });
@@ -284,6 +286,42 @@ describe('rsvp', () => {
         message: 'Looking forward',
         answeredBy: 'guest',
       });
+    });
+
+    it('records how many companions are children, 0 without the field and on decline', async () => {
+      const ada = await signedUpAgent('ada@example.com');
+      const event = await createEvent(ada);
+      const guest = await addGuest(ada, event.id, { maxCompanions: 3 });
+      const url = `${rsvp}/${guest.token}`;
+      let res = await request(app)
+        .put(url)
+        .send({ response: 'accepted', companions: 3, childCompanions: 2 })
+        .expect(200);
+      expect(res.body.invitation.guest).toMatchObject({ companions: 3, childCompanions: 2 });
+      res = await request(app).put(url).send({ response: 'accepted', companions: 3 }).expect(200);
+      expect(res.body.invitation.guest).toMatchObject({ companions: 3, childCompanions: 0 });
+      res = await request(app)
+        .put(url)
+        .send({ response: 'declined', companions: 0, childCompanions: 2 })
+        .expect(200);
+      expect(res.body.invitation.guest).toMatchObject({ companions: 0, childCompanions: 0 });
+    });
+
+    it('answers 400 with path childCompanions for more children than companions', async () => {
+      const ada = await signedUpAgent('ada@example.com');
+      const event = await createEvent(ada);
+      const guest = await addGuest(ada, event.id, { maxCompanions: 3 });
+      const url = `${rsvp}/${guest.token}`;
+      let res = await request(app)
+        .put(url)
+        .send({ response: 'accepted', companions: 1, childCompanions: 2 })
+        .expect(400);
+      expect(detailPaths(res)).toContain('childCompanions');
+      res = await request(app)
+        .put(url)
+        .send({ response: 'accepted', companions: 1, childCompanions: -1 })
+        .expect(400);
+      expect(detailPaths(res)).toContain('childCompanions');
     });
 
     it('defaults companions to 0 and the message to null, an empty message is null', async () => {

@@ -11,15 +11,35 @@
         layout="cards"
       />
       @if (_bringsCompanions()) {
-        <app-form-stepper
-          [formField]="_answerForm.companions"
-          [label]="'guestList.answer.companions' | t"
-          [description]="
-            'guestList.answer.companionsDescription' | t: { max: _guest.maxCompanions }
-          "
-          [decreaseLabel]="'guestList.form.companionsDecrease' | t"
-          [increaseLabel]="'guestList.form.companionsIncrease' | t"
-        />
+        <!-- Adults and children share the allowance: each stepper stops at what the other leaves. -->
+        <fieldset
+          class="host-answer-dialog__companions"
+          aria-describedby="host-answer-companions-hint"
+        >
+          <legend class="host-answer-dialog__companions-label">
+            {{ 'guestList.answer.companions' | t }}
+          </legend>
+          <p class="host-answer-dialog__companions-hint" id="host-answer-companions-hint">
+            {{ 'guestList.answer.companionsDescription' | t: { max: _guest.maxCompanions } }}
+            <span aria-live="polite">{{
+              'guestList.answer.companionsLeft' | t: { count: _companionsLeft() }
+            }}</span>
+          </p>
+          <div class="host-answer-dialog__companions-fields">
+            <app-form-stepper
+              [formField]="_answerForm.adults"
+              [label]="'guestList.answer.adults' | t"
+              [decreaseLabel]="'guestList.answer.adultsDecrease' | t"
+              [increaseLabel]="'guestList.answer.adultsIncrease' | t"
+            />
+            <app-form-stepper
+              [formField]="_answerForm.children"
+              [label]="'guestList.answer.children' | t"
+              [decreaseLabel]="'guestList.answer.childrenDecrease' | t"
+              [increaseLabel]="'guestList.answer.childrenIncrease' | t"
+            />
+          </div>
+        </fieldset>
       }
       @if (_failure(); as failure) {
         <app-failure-alert

@@ -16,7 +16,8 @@
     "declined": "Abgesagt",
     "pending": "Offen",
     "atMost": "Höchstens",
-    "byAnswer": "Gäste nach Antwort"
+    "byAnswer": "Gäste nach Antwort",
+    "comingChildren": "Davon Kinder"
   },
   "add": "Gast hinzufügen",
   "addMany": "Liste einfügen",
@@ -95,7 +96,9 @@
     "renewPhoto": "Foto-Link erneuern",
     "allowanceShort": "bis +{{ count }}",
     "allowanceNone": "Ohne Begleitung",
-    "qr": "QR-Code zeigen"
+    "qr": "QR-Code zeigen",
+    "childrenOne": "(1 Kind)",
+    "children": "({{ count }} Kinder)"
   },
   "form": {
     "addHeading": "Gast hinzufügen",
@@ -141,7 +144,14 @@
     "companions": "Begleitungen",
     "companionsDescription": "Bis zu {{ max }}.",
     "failed": "Die Antwort konnte nicht gespeichert werden",
-    "submit": "Antwort speichern"
+    "submit": "Antwort speichern",
+    "companionsLeft": "Noch {{ count }} frei.",
+    "adults": "Erwachsene",
+    "adultsDecrease": "Eine erwachsene Person weniger",
+    "adultsIncrease": "Eine erwachsene Person mehr",
+    "children": "Kinder",
+    "childrenDecrease": "Ein Kind weniger",
+    "childrenIncrease": "Ein Kind mehr"
   },
   "renewPhoto": {
     "heading": "Neuen Foto-Link für {{ name }}?",

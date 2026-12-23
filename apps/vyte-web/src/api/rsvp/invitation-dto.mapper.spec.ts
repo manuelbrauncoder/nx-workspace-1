@@ -22,6 +22,7 @@ const DTO: InvitationDto = {
     maxCompanions: 2,
     response: 'accepted',
     companions: 1,
+    childCompanions: 1,
     message: 'Ich freue mich',
     respondedAt: '2026-11-12T09:00:00.000Z',
   },
@@ -60,7 +61,14 @@ describe('InvitationDtoMapper', () => {
     const dto: InvitationDto = {
       ...DTO,
       event: { ...DTO.event, endsAt: null, rsvpDeadline: null },
-      guest: { ...DTO.guest, response: 'pending', companions: 0, message: null, respondedAt: null },
+      guest: {
+        ...DTO.guest,
+        response: 'pending',
+        companions: 0,
+        childCompanions: 0,
+        message: null,
+        respondedAt: null,
+      },
     };
 
     expect(mapper.toDto(mapper.toModel(dto))).toEqual(dto);
@@ -68,11 +76,19 @@ describe('InvitationDtoMapper', () => {
 
   it('trims the message of an answer and sends an empty one as null', () => {
     expect(
-      mapper.toAnswerDto({ response: 'accepted', companions: 2, message: ' Bis dann ' }),
-    ).toEqual({ response: 'accepted', companions: 2, message: 'Bis dann' });
-    expect(mapper.toAnswerDto({ response: 'declined', companions: 2, message: ' ' })).toEqual({
+      mapper.toAnswerDto({
+        response: 'accepted',
+        companions: 2,
+        childCompanions: 1,
+        message: ' Bis dann ',
+      }),
+    ).toEqual({ response: 'accepted', companions: 2, childCompanions: 1, message: 'Bis dann' });
+    expect(
+      mapper.toAnswerDto({ response: 'declined', companions: 2, childCompanions: 1, message: ' ' }),
+    ).toEqual({
       response: 'declined',
       companions: 0,
+      childCompanions: 0,
       message: null,
     });
   });

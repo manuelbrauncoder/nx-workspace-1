@@ -193,7 +193,7 @@ describe('docs', () => {
 
     const answered = await request(app)
       .put(`${apiPrefix}/rsvp/${token}`)
-      .send({ response: 'accepted', companions: 1, message: 'Hi' })
+      .send({ response: 'accepted', companions: 1, childCompanions: 1, message: 'Hi' })
       .expect(200);
     expect(strictInvitation(answered.body.invitation).error).toBeUndefined();
 

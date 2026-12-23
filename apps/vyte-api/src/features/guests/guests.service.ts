@@ -25,6 +25,7 @@ const guestColumns = {
   photoToken: guests.photoToken,
   response: guests.response,
   companions: guests.companions,
+  childCompanions: guests.childCompanions,
   companionsReduced: guests.companionsReduced,
   message: guests.message,
   answeredBy: guests.answeredBy,
@@ -110,7 +111,8 @@ async function guestForUpdate(tx: Executor, eventId: string, guestId: string) {
 
 /**
  * Name, note and allowance; never the answer. Lowering the allowance below the companions given
- * lowers them too and marks the guest, so the hosts can tell them.
+ * lowers them too and marks the guest, so the hosts can tell them. Children stay as far as they
+ * fit into the new number.
  */
 export function updateGuest(
   userId: string,
@@ -127,13 +129,24 @@ export function updateGuest(
       .update(guests)
       .set({
         ...input,
-        ...(cut && { companions: input.maxCompanions, companionsReduced: true }),
+        ...(cut && {
+          companions: input.maxCompanions,
+          childCompanions: Math.min(guest.childCompanions, input.maxCompanions!),
+          companionsReduced: true,
+        }),
         updatedAt: new Date(),
       })
       .where(eq(guests.id, guestId))
       .returning(guestColumns);
     return updated!;
   });
+}
+
+/** The companions an answer counts: a decline brings nobody. */
+export function companionsOf(input: HostResponseInput) {
+  return input.response === 'declined'
+    ? { companions: 0, childCompanions: 0 }
+    : { companions: input.companions, childCompanions: input.childCompanions };
 }
 
 /** An answer the guest gave in person. The guest can still change it through the link. */
@@ -146,7 +159,7 @@ export function recordResponse(
   return db.transaction(async (tx) => {
     await editableEvent(tx, userId, eventId);
     const guest = await guestForUpdate(tx, eventId, guestId);
-    const companions = input.response === 'declined' ? 0 : input.companions;
+    const { companions, childCompanions } = companionsOf(input);
     if (companions > guest.maxCompanions) {
       throw badRequest('Validation failed', [
         { path: 'companions', message: `At most ${guest.maxCompanions} companions` },
@@ -159,6 +172,7 @@ export function recordResponse(
       .set({
         response: input.response,
         companions,
+        childCompanions,
         companionsReduced: false,
         answeredBy: 'host',
         respondedAt: now,
@@ -223,6 +237,7 @@ export async function exportGuests(userId: string, eventId: string, language: Ex
       maxCompanions: guests.maxCompanions,
       response: guests.response,
       companions: guests.companions,
+      childCompanions: guests.childCompanions,
       message: guests.message,
       note: guests.note,
       answeredBy: guests.answeredBy,

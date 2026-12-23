@@ -16,7 +16,8 @@
     "declined": "Declined",
     "pending": "No answer",
     "atMost": "At most",
-    "byAnswer": "Guests by answer"
+    "byAnswer": "Guests by answer",
+    "comingChildren": "Children among them"
   },
   "add": "Add guest",
   "addMany": "Paste a list",
@@ -95,7 +96,9 @@
     "renewPhoto": "Renew photo link",
     "allowanceShort": "up to +{{ count }}",
     "allowanceNone": "No companions",
-    "qr": "Show QR code"
+    "qr": "Show QR code",
+    "childrenOne": "(1 child)",
+    "children": "({{ count }} children)"
   },
   "form": {
     "addHeading": "Add guest",
@@ -141,7 +144,14 @@
     "companions": "Companions",
     "companionsDescription": "Up to {{ max }}.",
     "failed": "The answer could not be saved",
-    "submit": "Save answer"
+    "submit": "Save answer",
+    "companionsLeft": "{{ count }} left.",
+    "adults": "Adults",
+    "adultsDecrease": "One adult fewer",
+    "adultsIncrease": "One adult more",
+    "children": "Children",
+    "childrenDecrease": "One child fewer",
+    "childrenIncrease": "One child more"
   },
   "renewPhoto": {
     "heading": "New photo link for {{ name }}?",

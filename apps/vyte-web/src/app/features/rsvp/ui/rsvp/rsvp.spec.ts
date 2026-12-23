@@ -35,6 +35,7 @@ const GUEST: InvitationGuest = {
   maxCompanions: 2,
   response: 'pending',
   companions: 0,
+  childCompanions: 0,
   message: null,
   respondedAt: null,
 };
@@ -122,6 +123,11 @@ describe('Rsvp', () => {
 
   async function choose(element: HTMLElement, label: string): Promise<void> {
     radio(element, label).click();
+    await settle();
+  }
+
+  async function step(element: HTMLElement, label: string): Promise<void> {
+    element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
     await settle();
   }
 
@@ -334,15 +340,17 @@ describe('Rsvp', () => {
       expect(element.textContent).toContain('Bitte wähle, ob du kommst.');
     });
 
-    it('shows the stepper only when accepting a guest who may bring someone', async () => {
+    it('asks for adults and children only when accepting a guest who may bring someone', async () => {
       const { element } = await render(invitation());
-      expect(element.querySelector('app-form-stepper')).toBeNull();
+      expect(element.querySelector('fieldset')).toBeNull();
 
       await choose(element, 'Bin dabei');
-      expect(element.querySelector('app-form-stepper')?.textContent).toContain('bis zu 2 Personen');
+      expect(element.querySelector('legend')?.textContent).toContain('Ich bringe mit');
+      expect(element.querySelector('fieldset')?.textContent).toContain('Bis zu 2 Personen.');
+      expect(element.querySelectorAll('fieldset app-form-stepper')).toHaveLength(2);
 
       await choose(element, 'Klappt nicht');
-      expect(element.querySelector('app-form-stepper')).toBeNull();
+      expect(element.querySelector('fieldset')).toBeNull();
     });
 
     it('uses the singular for an allowance of one', async () => {
@@ -350,8 +358,8 @@ describe('Rsvp', () => {
 
       await choose(element, 'Bin dabei');
 
-      expect(element.querySelector('app-form-stepper')?.textContent).toContain('bis zu 1 Person');
-      expect(element.querySelector('app-form-stepper')?.textContent).not.toContain('Personen');
+      expect(element.querySelector('fieldset')?.textContent).toContain('Bis zu 1 Person.');
+      expect(element.querySelector('fieldset')?.textContent).not.toContain('Personen');
     });
 
     it('shows no stepper for a guest who may not bring anybody', async () => {
@@ -363,21 +371,57 @@ describe('Rsvp', () => {
       expect(element.querySelector('app-form-stepper')).toBeNull();
     });
 
-    it('sends the answer with the companions and the message', async () => {
+    it('sends the answer with adults, children and the message', async () => {
       answer.mockResolvedValue(undefined);
       const { element } = await render(invitation());
 
       await choose(element, 'Bin dabei');
-      element.querySelector<HTMLButtonElement>('button[aria-label="Eine Person mehr"]')!.click();
-      await settle();
+      await step(element, 'Eine erwachsene Person mehr');
+      await step(element, 'Ein Kind mehr');
       await type(element, 'Ich bringe Kuchen');
       await submit(element);
 
       expect(answer).toHaveBeenCalledWith({
         response: 'accepted',
-        companions: 1,
+        companions: 2,
+        childCompanions: 1,
         message: 'Ich bringe Kuchen',
       });
+    });
+
+    it('shares the allowance between adults and children', async () => {
+      const { element } = await render(invitation());
+      const more = (label: string) =>
+        element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+      await choose(element, 'Bin dabei');
+      await step(element, 'Ein Kind mehr');
+      expect(element.querySelector('fieldset')?.textContent).toContain('Noch 1 frei.');
+      expect(more('Eine erwachsene Person mehr').disabled).toBe(false);
+
+      await step(element, 'Ein Kind mehr');
+      expect(element.querySelector('fieldset')?.textContent).toContain('Noch 0 frei.');
+      expect(more('Eine erwachsene Person mehr').disabled).toBe(true);
+      expect(more('Ein Kind mehr').disabled).toBe(true);
+
+      await step(element, 'Ein Kind weniger');
+      expect(more('Eine erwachsene Person mehr').disabled).toBe(false);
+    });
+
+    it('starts a change of the answer with its adults and children', async () => {
+      const { element } = await render(
+        invitation(
+          {},
+          { maxCompanions: 4, response: 'accepted', companions: 3, childCompanions: 2 },
+        ),
+      );
+
+      buttonWith(element, 'Antwort ändern')!.click();
+      await settle();
+
+      expect(
+        Array.from(element.querySelectorAll('fieldset output'), (output) => output.textContent),
+      ).toEqual(['1', '2']);
     });
 
     it('sends a decline without companions', async () => {
@@ -387,7 +431,12 @@ describe('Rsvp', () => {
       await choose(element, 'Klappt nicht');
       await submit(element);
 
-      expect(answer).toHaveBeenCalledWith({ response: 'declined', companions: 0, message: '' });
+      expect(answer).toHaveBeenCalledWith({
+        response: 'declined',
+        companions: 0,
+        childCompanions: 0,
+        message: '',
+      });
     });
 
     it('refuses a message that is too long', async () => {
@@ -458,6 +507,7 @@ describe('Rsvp', () => {
         {
           response: 'accepted',
           companions: 1,
+          childCompanions: 0,
           message: 'Ich bringe Kuchen',
           respondedAt: new Date('2027-02-01T10:00:00.000Z'),
         },
@@ -507,6 +557,19 @@ describe('Rsvp', () => {
       expect(several.element.querySelector('.rsvp__answer')?.textContent).toContain(
         'Du bringst 2 Personen mit.',
       );
+    });
+
+    it.each([
+      [1, 1, 'Du bringst 1 Kind mit.'],
+      [2, 2, 'Du bringst 2 Kinder mit.'],
+      [2, 1, 'Du bringst 1 Erwachsenen und 1 Kind mit.'],
+      [4, 2, 'Du bringst 2 Erwachsene und 2 Kinder mit.'],
+    ])('words %i companions with %i children', async (companions, childCompanions, text) => {
+      const { element } = await render(
+        invitation({}, { response: 'accepted', companions, childCompanions }),
+      );
+
+      expect(element.querySelector('.rsvp__answer')?.textContent).toContain(text);
     });
 
     it('shows a decline kindly and without a message block', async () => {
@@ -585,6 +648,7 @@ describe('Rsvp', () => {
       expect(answer).toHaveBeenCalledWith({
         response: 'declined',
         companions: 1,
+        childCompanions: 0,
         message: 'Ich bringe Kuchen',
       });
     });

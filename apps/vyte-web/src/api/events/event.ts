@@ -18,6 +18,8 @@ export interface EventCounts {
   invited: number;
   /** People who come: guests who accepted plus their companions. */
   coming: number;
+  /** How many of the people who come are children. */
+  comingChildren: number;
   declined: number;
   pending: number;
   /** People if everyone came with every companion they may bring. */

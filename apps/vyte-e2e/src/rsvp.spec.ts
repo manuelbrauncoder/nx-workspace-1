@@ -12,7 +12,7 @@ async function choose(page: Page, answer: 'Bin dabei' | 'Klappt nicht'): Promise
 // The personal link of a guest: /rsvp/:token, no sign-in.
 test.describe('RSVP link', () => {
   test(
-    'a guest accepts with a companion and a message',
+    'a guest accepts with an adult, a child and a message',
     { tag: '@critical' },
     async ({ page, host }) => {
       const event = await host.createEvent();
@@ -24,15 +24,17 @@ test.describe('RSVP link', () => {
       await expect(page.getByText(`${HOST_NAME} will mit dir feiern.`)).toBeVisible();
 
       await choose(page, 'Bin dabei');
-      await page.getByRole('button', { name: 'Eine Person mehr' }).click();
+      await page.getByRole('button', { name: 'Eine erwachsene Person mehr' }).click();
+      await page.getByRole('button', { name: 'Ein Kind mehr' }).click();
       await page.getByRole('textbox', { name: /^Nachricht an/ }).fill('Ich bringe Kuchen mit.');
       await page.getByRole('button', { name: 'Antwort senden' }).click();
 
       await expect(page.getByRole('heading', { level: 1, name: 'Danke, Max Gast!' })).toBeVisible();
-      await expect(page.getByText('Du bringst 1 Person mit.')).toBeVisible();
+      await expect(page.getByText('Du bringst 1 Erwachsenen und 1 Kind mit.')).toBeVisible();
       expect(await host.guest(event.id, guest.id)).toMatchObject({
         response: 'accepted',
-        companions: 1,
+        companions: 2,
+        childCompanions: 1,
         message: 'Ich bringe Kuchen mit.',
         answeredBy: 'guest',
       });

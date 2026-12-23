@@ -1,0 +1,1 @@
+ALTER TABLE "guests" ADD COLUMN "child_companions" integer DEFAULT 0 NOT NULL;

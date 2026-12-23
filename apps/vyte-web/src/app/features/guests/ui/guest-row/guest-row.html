@@ -7,6 +7,12 @@
     <p class="guest-row__status" [attr.data-response]="item.response">
       <span class="guest-row__dot" aria-hidden="true"></span>
       {{ _answerKey() | t: { count: item.companions } }}
+      @if (item.response === 'accepted' && item.childCompanions > 0) {
+        {{
+          (item.childCompanions === 1 ? 'guestList.card.childrenOne' : 'guestList.card.children')
+            | t: { count: item.childCompanions }
+        }}
+      }
     </p>
     <p class="guest-row__allowance">
       @if (item.maxCompanions > 0) {

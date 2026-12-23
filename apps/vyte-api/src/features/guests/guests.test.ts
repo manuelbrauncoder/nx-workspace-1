@@ -88,6 +88,7 @@ describe('guests', () => {
           photoToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
           response: 'pending',
           companions: 0,
+          childCompanions: 0,
           companionsReduced: false,
           message: null,
           answeredBy: null,
@@ -438,6 +439,26 @@ describe('guests', () => {
         });
       });
 
+      it('keeps the children as far as they fit into the lowered allowance', async () => {
+        const agent = await signedUpAgent('ada@example.com');
+        const event = await createEvent(agent);
+        const guest = await addGuest(agent, event.id, { maxCompanions: 4 });
+        const url = `${base}/${event.id}/guests/${guest.id}`;
+        await agent
+          .put(`${url}/response`)
+          .send({ response: 'accepted', companions: 4, childCompanions: 2 })
+          .expect(200);
+
+        let res = await agent.patch(url).send({ maxCompanions: 3 }).expect(200);
+        expect(res.body.guest).toMatchObject({ companions: 3, childCompanions: 2 });
+        res = await agent.patch(url).send({ maxCompanions: 1 }).expect(200);
+        expect(res.body.guest).toMatchObject({
+          companions: 1,
+          childCompanions: 1,
+          companionsReduced: true,
+        });
+      });
+
       it('leaves companions and flag when the allowance stays at or above them', async () => {
         const agent = await signedUpAgent('ada@example.com');
         const event = await createEvent(agent);
@@ -526,6 +547,42 @@ describe('guests', () => {
         answeredBy: 'host',
         respondedAt: expect.any(String),
       });
+    });
+
+    it('records how many companions are children, 0 without the field and on decline', async () => {
+      const agent = await signedUpAgent('ada@example.com');
+      const event = await createEvent(agent);
+      const guest = await addGuest(agent, event.id, { maxCompanions: 3 });
+      const url = `${base}/${event.id}/guests/${guest.id}/response`;
+      let res = await agent
+        .put(url)
+        .send({ response: 'accepted', companions: 3, childCompanions: 2 })
+        .expect(200);
+      expect(res.body.guest).toMatchObject({ companions: 3, childCompanions: 2 });
+      res = await agent.put(url).send({ response: 'accepted', companions: 3 }).expect(200);
+      expect(res.body.guest).toMatchObject({ companions: 3, childCompanions: 0 });
+      res = await agent
+        .put(url)
+        .send({ response: 'declined', companions: 0, childCompanions: 2 })
+        .expect(200);
+      expect(res.body.guest).toMatchObject({ companions: 0, childCompanions: 0 });
+    });
+
+    it('answers 400 with path childCompanions for more children than companions', async () => {
+      const agent = await signedUpAgent('ada@example.com');
+      const event = await createEvent(agent);
+      const guest = await addGuest(agent, event.id, { maxCompanions: 3 });
+      const url = `${base}/${event.id}/guests/${guest.id}/response`;
+      let res = await agent
+        .put(url)
+        .send({ response: 'accepted', companions: 1, childCompanions: 2 })
+        .expect(400);
+      expect(detailPaths(res)).toContain('childCompanions');
+      res = await agent
+        .put(url)
+        .send({ response: 'accepted', companions: 1, childCompanions: -1 })
+        .expect(400);
+      expect(detailPaths(res)).toContain('childCompanions');
     });
 
     it('defaults companions to 0', async () => {
@@ -716,6 +773,7 @@ describe('guests', () => {
       expect(res.body.event.counts).toEqual({
         invited: 0,
         coming: 0,
+        comingChildren: 0,
         declined: 0,
         pending: 0,
         atMost: 0,
@@ -734,6 +792,7 @@ describe('guests', () => {
       expect(res.body.event.counts).toEqual({
         invited: 4,
         coming: 0,
+        comingChildren: 0,
         declined: 0,
         pending: 4,
         atMost: 4 + 6,
@@ -741,7 +800,7 @@ describe('guests', () => {
 
       await agent
         .put(`${base}/${event.id}/guests/${a.id}/response`)
-        .send({ response: 'accepted', companions: 2 })
+        .send({ response: 'accepted', companions: 2, childCompanions: 1 })
         .expect(200);
       await request(app)
         .put(`${apiPrefix}/rsvp/${b.token}`)
@@ -752,6 +811,7 @@ describe('guests', () => {
       expect(res.body.event.counts).toEqual({
         invited: 4,
         coming: 3,
+        comingChildren: 1,
         declined: 1,
         pending: 2,
         atMost: 10,
@@ -769,6 +829,7 @@ describe('guests', () => {
       expect(res.body.event.counts).toEqual({
         invited: 4,
         coming: 1,
+        comingChildren: 0,
         declined: 1,
         pending: 2,
         atMost: 8,
@@ -779,6 +840,7 @@ describe('guests', () => {
       expect(res.body.event.counts).toEqual({
         invited: 3,
         coming: 0,
+        comingChildren: 0,
         declined: 1,
         pending: 2,
         atMost: 7,
@@ -819,12 +881,14 @@ describe('guests', () => {
       answeredBy: 'host',
       eventId: unknownId,
       companions: 2,
+      childCompanions: 1,
       companionsReduced: true,
     };
     const untouched = {
       response: 'pending',
       answeredBy: null,
       companions: 0,
+      childCompanions: 0,
       companionsReduced: false,
     };
 
@@ -936,7 +1000,7 @@ describe('guests', () => {
       const event = await createEvent(agent);
       await addGuest(agent, event.id, { name: 'x, =1+1', note: 'a\nb' });
       const res = await agent.get(exportUrl(event.id)).expect(200);
-      expect(lines(res.text)[1]).toBe('"x, \'=1+1";"0";"Offen";"0";"0";"";"a b";"";""');
+      expect(lines(res.text)[1]).toBe('"x, \'=1+1";"0";"Offen";"0";"0";"0";"0";"";"a b";"";""');
     });
 
     it('sorts by name case-insensitively and writes the guests with their answers', async () => {
@@ -950,7 +1014,7 @@ describe('guests', () => {
       // a guest answer
       await request(app)
         .put(`${apiPrefix}/rsvp/${alice.token}`)
-        .send({ response: 'accepted', companions: 2, message: 'Can not wait' })
+        .send({ response: 'accepted', companions: 2, childCompanions: 1, message: 'Can not wait' })
         .expect(200);
       // a host-recorded answer
       await agent
@@ -985,35 +1049,39 @@ describe('guests', () => {
       ]);
 
       const a = answered('Alice');
-      expect(a.slice(0, 8)).toEqual([
+      expect(a.slice(0, 10)).toEqual([
         '"Alice"',
         '"3"',
         '"Zugesagt"',
         '"2"',
+        '"1"',
+        '"1"',
         '"3"',
         '"Can not wait"',
         '""',
         '"Gast"',
       ]);
-      expect(a[8]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
+      expect(a[10]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
 
       const b = answered('Bob');
-      expect(b.slice(0, 5)).toEqual(['"Bob"', '"1"', '"Zugesagt"', '"1"', '"2"']);
+      expect(b.slice(0, 7)).toEqual(['"Bob"', '"1"', '"Zugesagt"', '"1"', '"1"', '"0"', '"2"']);
 
       const c = answered('charlie');
-      expect(c.slice(0, 8)).toEqual([
+      expect(c.slice(0, 10)).toEqual([
         '"charlie"',
         '"0"',
         '"Abgesagt"',
+        '"0"',
+        '"0"',
         '"0"',
         '"0"',
         '""',
         '"Cousin"',
         '"Host"',
       ]);
-      expect(c[8]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
+      expect(c[10]).toMatch(/^"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"$/);
 
-      expect(rows[4]).toBe('"Dora";"0";"Offen";"0";"0";"";"";"";""');
+      expect(rows[4]).toBe('"Dora";"0";"Offen";"0";"0";"0";"0";"";"";"";""');
     });
 
     it('writes the respondedAt in the event time zone', async () => {
@@ -1052,7 +1120,7 @@ describe('guests', () => {
       expect(res.headers['content-disposition']).toContain('filename=Summer-party-guests.csv');
       expect(lines(res.text)[0]).toBe(
         BOM +
-          '"Name";"Companions allowed";"Answer";"Companions";"People";"Message";"Note";"Answered by";"Answered at"',
+          '"Name";"Companions allowed";"Answer";"Companions";"Of these adults";"Of these children";"People";"Message";"Note";"Answered by";"Answered at"',
       );
       expect(lines(res.text)[1]).toContain('"Pending"');
     });

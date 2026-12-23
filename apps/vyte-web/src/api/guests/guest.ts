@@ -20,6 +20,8 @@ export interface Guest {
   response: GuestResponse;
   /** How many people the guest brings, 0 unless they accepted. */
   companions: number;
+  /** How many of the companions are children. */
+  childCompanions: number;
   /** A host lowered `maxCompanions` below what the guest had answered. */
   companionsReduced: boolean;
   /** What the guest wrote with their answer. */
@@ -47,8 +49,10 @@ export interface GuestsBulk {
 /** An answer a host records for a guest, e.g. one given in person. */
 export interface HostAnswer {
   response: 'accepted' | 'declined';
-  /** Ignored for a decline. */
+  /** Adults and children together. Ignored for a decline. */
   companions: number;
+  /** How many of the companions are children. */
+  childCompanions: number;
 }
 
 /** The language of the column headings of the CSV export. */

@@ -39,12 +39,20 @@ export function pageOf<T>(items: readonly T[], page: number, size = GUEST_PAGE_S
 
 /** The numbers of the guest list overview (spec section 5), counted from the guests. */
 export function countGuests(guests: readonly Guest[]): EventCounts {
-  const counts: EventCounts = { invited: 0, coming: 0, declined: 0, pending: 0, atMost: 0 };
+  const counts: EventCounts = {
+    invited: 0,
+    coming: 0,
+    comingChildren: 0,
+    declined: 0,
+    pending: 0,
+    atMost: 0,
+  };
   for (const guest of guests) {
     counts.invited += 1;
     counts.atMost += 1 + guest.maxCompanions;
     if (guest.response === 'accepted') {
       counts.coming += 1 + guest.companions;
+      counts.comingChildren += guest.childCompanions;
     } else {
       counts[guest.response] += 1;
     }
