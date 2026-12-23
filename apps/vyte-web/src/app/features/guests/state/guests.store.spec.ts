@@ -184,6 +184,17 @@ describe('GuestsStore', () => {
     expect(store.guests()).toEqual([]);
   });
 
+  it('loads again when a page opens for the same event', async () => {
+    api.guests = [guest('g9', 'Zoe')];
+    api.event = { ...api.event, title: 'Winterfest' };
+
+    store.select('e1');
+    await settle();
+
+    expect(names()).toEqual(['Zoe']);
+    expect(store.event()?.title).toBe('Winterfest');
+  });
+
   it('reloads the event and the guests', async () => {
     api.guests = [guest('g9', 'Zoe')];
 

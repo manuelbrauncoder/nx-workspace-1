@@ -64,7 +64,8 @@
     "failed": "The group could not be saved",
     "conflict": "The event is over or already has {{ max }} groups, which is the most.",
     "badRequest": "The start for the group must be before the end of the event.",
-    "add": "Create"
+    "add": "Create",
+    "allDayHint": "The event is all-day, so there is no time here. Give the event a start time, then the group can have its own."
   },
   "renew": {
     "heading": "Create a new link for the group {{ name }}?",

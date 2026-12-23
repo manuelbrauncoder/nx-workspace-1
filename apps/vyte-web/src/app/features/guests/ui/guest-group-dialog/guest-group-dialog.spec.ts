@@ -118,9 +118,10 @@ describe('GuestGroupDialog', () => {
   });
 
   it('has no time field for an all-day event and keeps the saved time', async () => {
-    const { field, submit } = await render({ group: GROUP, allDay: true });
+    const { element, field, submit } = await render({ group: GROUP, allDay: true });
 
     expect(field('Beginn für die Gruppe')).toBeUndefined();
+    expect(element.textContent).toContain('Das Event ist ganztägig');
     await submit();
 
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ startTime: '18:30' }));

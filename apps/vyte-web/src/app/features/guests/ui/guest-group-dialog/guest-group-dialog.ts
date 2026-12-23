@@ -18,6 +18,7 @@ import { FormText } from '@shared/form-controls/form-text/form-text';
 import { UiButton } from '@shared/ui/button/button';
 import { UiDialog, UiDialogFooter } from '@shared/ui/dialog/dialog';
 import { injectUiDialogData, injectUiDialogRef } from '@shared/ui/dialog/dialog-ref';
+import { UiText } from '@shared/ui/text/text';
 import {
   EVENT_GUEST_GROUPS_MAX,
   EVENT_GUESTS_MAX,
@@ -31,7 +32,7 @@ import { GuestDialogData } from '../guest-dialog-data';
 /** Without `group` the dialog creates one, with it the dialog edits that group. */
 export interface GuestGroupDialogData extends GuestDialogData<GuestGroupDraft, GuestGroup> {
   group?: GuestGroup;
-  /** An all-day event has no times, so the group gets no field for one. */
+  /** An all-day event has no times, so the dialog says why the field is missing. */
   allDay: boolean;
 }
 
@@ -58,6 +59,7 @@ function toMaxGuests(text: string): number | null | undefined {
     UiButton,
     UiDialog,
     UiDialogFooter,
+    UiText,
   ],
   styleUrl: './guest-group-dialog.scss',
   templateUrl: './guest-group-dialog.html',

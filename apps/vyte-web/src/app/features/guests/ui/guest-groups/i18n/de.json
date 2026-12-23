@@ -64,7 +64,8 @@
     "failed": "Die Gruppe konnte nicht gespeichert werden",
     "conflict": "Das Event ist vorbei oder hat schon {{ max }} Gruppen, mehr gehen nicht.",
     "badRequest": "Der Beginn für die Gruppe muss vor dem Ende des Events liegen.",
-    "add": "Anlegen"
+    "add": "Anlegen",
+    "allDayHint": "Das Event ist ganztägig, deshalb gibt es hier keine Uhrzeit. Gib dem Event einen Beginn, dann kann die Gruppe einen eigenen bekommen."
   },
   "renew": {
     "heading": "Neuen Link für die Gruppe {{ name }} erstellen?",

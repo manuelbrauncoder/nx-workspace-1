@@ -32,6 +32,8 @@
           [description]="'guestGroups.form.startTimeDescription' | t"
           type="time"
         />
+      } @else {
+        <p appUiText="muted">{{ 'guestGroups.form.allDayHint' | t }}</p>
       }
       <app-form-text
         [formField]="_groupForm.maxGuests"

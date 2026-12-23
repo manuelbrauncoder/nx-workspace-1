@@ -1,4 +1,4 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, inject, Service, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EventsApi } from '@api/events/events.api';
 import { GuestGroupsApi } from '@api/guest-groups/guest-groups.api';
@@ -66,8 +66,15 @@ export class GuestsStore {
   /** State of the most recent change to a group. */
   readonly groupMutationState = this._groupMutationState.asReadonly();
 
-  /** Loads the event, its guests and its groups. */
+  /**
+   * Loads the event, its guests and its groups. Each page calls it when it opens. The store
+   * outlives the pages, so for the same event it loads again: the event may have been edited and
+   * guests may have answered in the meantime.
+   */
   select(eventId: string): void {
+    if (untracked(this._eventId) === eventId) {
+      this.reload();
+    }
     this._eventId.set(eventId);
     this.resetMutations();
   }
