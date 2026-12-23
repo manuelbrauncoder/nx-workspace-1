@@ -85,6 +85,13 @@
       "when": 1798022110449,
       "tag": "0011_noisy_scorpion",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798022893006,
+      "tag": "0012_fluffy_valeria_richards",
+      "breakpoints": true
     }
   ]
 }

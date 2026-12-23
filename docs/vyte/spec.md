@@ -11,7 +11,7 @@ vyte plans an event and keeps its guest list. The host creates an event, adds th
 - Create, edit and delete events with title, description, up to six images, location, start and end, also all-day
 - Keep a guest list per event, with an allowance of companions per guest (none, plus one, more). Add guests one by one or as a pasted list
 - One personal link per guest; guests need no account
-- One shared link per group of guests ("Family", "Friends"), with its own allowance and start time: whoever opens it enters their name and answers
+- Groups of guests ("Family", "Colleagues", "Friends"), each with an optional start time and a shared link with its own allowance and limit: whoever opens it enters their name and answers
 - Hosts see who accepted, declined or has not answered yet, and how many people come. They can record an answer a guest gave in person and export the list as CSV
 - Work on an event together: the owner invites editors through a link and can hand the event over
 - Closed sign-up: an admin creates an account by name and shares a link, the person sets email and password there
@@ -150,38 +150,41 @@ The owner can revoke an open invite (delete it); a used one stays as the record 
 
 ### Guest
 
-| Field                    | Type                                    | Rules                                                                                                                                                              |
-| ------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                     | uuid                                    |                                                                                                                                                                    |
-| `eventId`                | uuid                                    | deleted with the event                                                                                                                                             |
-| `groupId`                | uuid or null                            | the group whose shared link the guest answered through; `null` for a guest the hosts added and once the group is deleted                                           |
-| `name`                   | text                                    | required, 1–100 characters, as the host writes it ("Familie Weber")                                                                                                |
-| `note`                   | text                                    | optional, at most 500 characters, only for hosts                                                                                                                   |
-| `maxCompanions`          | integer                                 | 0–10. 0 = comes alone, 1 = plus one, more for couples and families                                                                                                 |
-| `token`                  | text                                    | 32 random bytes, base64url, unique. Renewing it replaces it                                                                                                        |
-| `photoToken`             | text                                    | 32 random bytes, base64url, unique. Separate from `token`, so a place card on the table only allows uploading photos, never changing the answer                    |
-| `response`               | `'pending' \| 'accepted' \| 'declined'` | starts as `pending`                                                                                                                                                |
-| `companions`             | integer                                 | 0–`maxCompanions`, only meaningful when accepted, 0 otherwise                                                                                                      |
-| `childCompanions`        | integer                                 | 0–`companions`, how many of the companions are children, the others are adults. 0 unless accepted. Answers given before the field existed count everyone as adults |
-| `companionsReduced`      | boolean                                 | `true` when lowering `maxCompanions` cut `companions`; cleared by the next answer, of the host or of the guest. Default `false`                                    |
-| `message`                | text                                    | optional, at most 500 characters, written by the guest                                                                                                             |
-| `answeredBy`             | `'guest' \| 'host'` or null             | who gave the last answer; `host` shows "Von euch eingetragen" in the list                                                                                          |
-| `respondedAt`            | timestamp                               | time of the last answer                                                                                                                                            |
-| `createdAt`, `updatedAt` | timestamp                               |                                                                                                                                                                    |
+| Field                    | Type                                    | Rules                                                                                                                                                                             |
+| ------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | uuid                                    |                                                                                                                                                                                   |
+| `eventId`                | uuid                                    | deleted with the event                                                                                                                                                            |
+| `groupId`                | uuid or null                            | the group of the guest, a guest has at most one: chosen by the hosts, or set by an answer through the shared link of the group. `null` = no group, also once the group is deleted |
+| `name`                   | text                                    | required, 1–100 characters, as the host writes it ("Familie Weber")                                                                                                               |
+| `note`                   | text                                    | optional, at most 500 characters, only for hosts                                                                                                                                  |
+| `maxCompanions`          | integer                                 | 0–10. 0 = comes alone, 1 = plus one, more for couples and families                                                                                                                |
+| `token`                  | text                                    | 32 random bytes, base64url, unique. Renewing it replaces it                                                                                                                       |
+| `photoToken`             | text                                    | 32 random bytes, base64url, unique. Separate from `token`, so a place card on the table only allows uploading photos, never changing the answer                                   |
+| `response`               | `'pending' \| 'accepted' \| 'declined'` | starts as `pending`                                                                                                                                                               |
+| `companions`             | integer                                 | 0–`maxCompanions`, only meaningful when accepted, 0 otherwise                                                                                                                     |
+| `childCompanions`        | integer                                 | 0–`companions`, how many of the companions are children, the others are adults. 0 unless accepted. Answers given before the field existed count everyone as adults                |
+| `companionsReduced`      | boolean                                 | `true` when lowering `maxCompanions` cut `companions`; cleared by the next answer, of the host or of the guest. Default `false`                                                   |
+| `message`                | text                                    | optional, at most 500 characters, written by the guest                                                                                                                            |
+| `answeredBy`             | `'guest' \| 'host'` or null             | who gave the last answer; `host` shows "Von euch eingetragen" in the list                                                                                                         |
+| `respondedAt`            | timestamp                               | time of the last answer                                                                                                                                                           |
+| `createdAt`, `updatedAt` | timestamp                               |                                                                                                                                                                                   |
 
 A couple or family is one guest with an allowance ("Familie Weber", +3): one link, one answer for all. Lowering `maxCompanions` below the companions already given lowers `companions` to the new maximum, and `childCompanions` only if it no longer fits; the list marks the guest so the hosts can tell them.
 
 ### GuestGroup
 
-| Field                    | Type         | Rules                                                                                                                                                                            |
-| ------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | uuid         |                                                                                                                                                                                  |
-| `eventId`                | uuid         | deleted with the event                                                                                                                                                           |
-| `name`                   | text         | required, 1–100 characters, only for hosts                                                                                                                                       |
-| `maxCompanions`          | integer      | 0–10, default 0. Copied to a guest when they answer through the link                                                                                                             |
-| `startTime`              | text or null | local time `HH:mm` on the first day of the event, in its `timeZone`; before or after `startsAt`, but before the end. `null` = the start of the event. Ignored for all-day events |
-| `token`                  | text or null | 32 random bytes, base64url, unique. `null` = the link is off. Renewing it replaces it                                                                                            |
-| `createdAt`, `updatedAt` | timestamp    |                                                                                                                                                                                  |
+| Field                    | Type            | Rules                                                                                                                                                                            |
+| ------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | uuid            |                                                                                                                                                                                  |
+| `eventId`                | uuid            | deleted with the event                                                                                                                                                           |
+| `name`                   | text            | required, 1–100 characters, only for hosts                                                                                                                                       |
+| `maxCompanions`          | integer         | 0–10, default 0. Copied to a guest when they answer through the link                                                                                                             |
+| `startTime`              | text or null    | local time `HH:mm` on the first day of the event, in its `timeZone`; before or after `startsAt`, but before the end. `null` = the start of the event. Ignored for all-day events |
+| `maxGuests`              | integer or null | 1–500. The link takes no more answers once the group has this many guests. `null` = only the limit of the event                                                                  |
+| `token`                  | text or null    | 32 random bytes, base64url, unique. `null` = the link is off. Renewing it replaces it                                                                                            |
+| `createdAt`, `updatedAt` | timestamp       |                                                                                                                                                                                  |
+
+A group is a label first: hosts put any guest into one, and its link does not have to be used. A guest in a group sees its start time, however they got there. `maxGuests` is for the link: every guest of the group counts once, without companions and also after a decline, but only answers through the link are refused, hosts can add more. The allowance of the group is for the link too, a guest the hosts add has their own.
 
 An answer through the group link creates a normal guest with `groupId` and links of its own. A new `maxCompanions` counts for the next answers only, a new `startTime` reaches every guest of the group, because it is read from the group. It is a local time, not a timestamp, so it moves with the event to another day.
 
@@ -253,22 +256,22 @@ A demo account lets someone try vyte for a presentation without sign-up. Its rul
 
 ### Guests
 
-1. Hosts add a guest with name, allowance of companions and an optional note
-2. Or they paste a list, one name per line (empty lines ignored, up to 100), with one allowance for all. Each name becomes a guest; allowances are adjusted per guest afterwards
+1. Hosts add a guest with name, allowance of companions, an optional note and an optional group
+2. Or they paste a list, one name per line (empty lines ignored, up to 100), with one allowance and one optional group for all. Each name becomes a guest; allowances are adjusted per guest afterwards
 3. Each guest card has "Link kopieren" and, where the device offers it, "Teilen" (Web Share API with the link and a short text, e.g. "Du bist eingeladen: <Titel> am <Datum>". The final wording comes with the design, this example applies until then). Its menu also has "QR-Code zeigen": a dialog with the personal link as a large QR code, for a guest the host meets in person, who scans it with the camera
 4. "Link erneuern" replaces the token after a confirmation; the old link stops working. For a link that went to the wrong person
 5. "Antwort eintragen" lets a host set answer, adults and children for a guest who answered in person. The guest can still change it through the link
-6. Editing name, note or allowance never changes the answer. Removing a guest asks first and ends their link
+6. Editing name, note, allowance or group never changes the answer. Removing a guest asks first and ends their link
 7. "Als CSV exportieren" downloads the list (section 5)
 
 ### Guest groups
 
 The API is there, the pages of the web app follow.
 
-1. Hosts create a group with a name, an allowance and an optional start time, and share its one link, e.g. in a group chat
+1. Hosts create a group with a name, an optional start time, an allowance and an optional limit of guests. They put guests into it when adding or editing them, and the guest list shows and filters by group. Or they share its one link, e.g. in a group chat
 2. Whoever opens the link sees the invitation with the start time of the group, never the name of the group or who is in it. They enter their name, answer, and say how many adults and children they bring
 3. The answer, also a decline, creates a guest in the group. From then on their personal link (`/rsvp/:token`) shows and changes it
-4. Every answer creates a new guest, also with a name that is on the list already: matching names would tell who is invited. Hosts remove duplicates
+4. Every answer creates a new guest, also with a name that is on the list already: matching names would tell who is invited. Hosts remove duplicates. Once the group or the event is full, the page says so instead of showing the form
 5. Hosts can renew the link, turn it off and on again. Old links answer 404, the personal links of the guests keep working. Deleting a group keeps its guests and their answers
 
 ### Guest page (`/rsvp/:token`)
@@ -351,9 +354,9 @@ The event page shows the counts, the guest page the list.
 | No answer | guests with `pending`                                                 |
 | At most   | everyone who could come: all guests plus all allowances, for planning |
 
-- Filter by answer (all, coming, declined, no answer), search by name
+- Filter by answer (all, coming, declined, no answer) and by group (each group, or no group), search by name of the guest or of the group. The groups come with the web part, see section 4
 - One row per guest, 25 to a page: name, answer as a dot and its word (with companions, and how many are children), allowance ("bis +1", "Ohne Begleitung"), "Von euch eingetragen" when a host answered, message of the guest, note of the hosts, time of the answer
-- Sorted by name; "newest answers first" as a second order. Page, filter and sort live in the address (`?page=2&filter=accepted&sort=answered`), the search does not
+- Sorted by name; "newest answers first" as a second order, "by group" as a third: groups by name, their guests by name, guests without a group last. Page, filter and sort live in the address (`?page=2&filter=accepted&sort=answered`), the search does not
 - CSV export: one row per guest, sorted by name, with name, allowance, answer, companions, adults and children among them, people in total, message, note, group, answered by, time of the answer (`YYYY-MM-DD HH:mm` in the event's time zone). UTF-8 with BOM, `;` as separator and CRLF between rows, so Excel opens it directly. Headings and answers in German, in English with `lang=en` (`?lang=de|en`, German by default). File name `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters
 
 ## 6. API draft
@@ -402,23 +405,23 @@ A demo account cannot create an editor invite or accept one (403). The rules are
 | -------------------------------------------- | --------------------------------------------------------------------------- |
 | `GET /events/{id}/guests`                    | `{ guests }` with tokens, so links can be copied                            |
 | `GET /events/{id}/guests/export?lang=de\|en` | the CSV file (`text/csv`), also for a past event, see section 5             |
-| `POST /events/{id}/guests`                   | adds one guest, `{ guest }`                                                 |
-| `POST /events/{id}/guests/bulk`              | `{ names, maxCompanions }`, adds up to 100 guests, `{ guests }`             |
-| `PATCH /events/{id}/guests/{guestId}`        | name, note, `maxCompanions`, `{ guest }`                                    |
+| `POST /events/{id}/guests`                   | `{ name, note, maxCompanions, groupId }`, adds one guest, `{ guest }`       |
+| `POST /events/{id}/guests/bulk`              | `{ names, maxCompanions, groupId }`, adds up to 100 guests, `{ guests }`    |
+| `PATCH /events/{id}/guests/{guestId}`        | name, note, `maxCompanions`, `groupId`, `{ guest }`                         |
 | `PUT /events/{id}/guests/{guestId}/response` | `{ response, companions, childCompanions }` recorded by a host, `{ guest }` |
 | `DELETE /events/{id}/guests/{guestId}`       | 204                                                                         |
 | `POST /events/{id}/guests/{guestId}/token`   | new token, `{ guest }`                                                      |
 
 ### Guest groups (session required, owner or editor)
 
-| Method and path                                    | Content                                                                                  |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `GET /events/{id}/guest-groups`                    | `{ groups }` with tokens, oldest first                                                   |
-| `POST /events/{id}/guest-groups`                   | `{ name, maxCompanions, startTime }`, `{ group }` with its link; at most 20 (409 beyond) |
-| `PATCH /events/{id}/guest-groups/{groupId}`        | any of these fields, `{ group }`                                                         |
-| `DELETE /events/{id}/guest-groups/{groupId}`       | 204; the guests stay, without a group                                                    |
-| `POST /events/{id}/guest-groups/{groupId}/token`   | new link, also turns it on again, `{ group }`; the old one answers 404                   |
-| `DELETE /events/{id}/guest-groups/{groupId}/token` | turns the link off, also after the event, `{ group }`                                    |
+| Method and path                                    | Content                                                                                             |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `GET /events/{id}/guest-groups`                    | `{ groups }` with tokens, oldest first                                                              |
+| `POST /events/{id}/guest-groups`                   | `{ name, maxCompanions, startTime, maxGuests }`, `{ group }` with its link; at most 20 (409 beyond) |
+| `PATCH /events/{id}/guest-groups/{groupId}`        | any of these fields, `{ group }`                                                                    |
+| `DELETE /events/{id}/guest-groups/{groupId}`       | 204; the guests stay, without a group                                                               |
+| `POST /events/{id}/guest-groups/{groupId}/token`   | new link, also turns it on again, `{ group }`; the old one answers 404                              |
+| `DELETE /events/{id}/guest-groups/{groupId}/token` | turns the link off, also after the event, `{ group }`                                               |
 
 ### Members and invites
 
@@ -449,11 +452,11 @@ A demo account cannot create an editor invite or accept one (403). The rules are
 
 ### Group links (public, `POST` rate limited per IP)
 
-| Method and path                                                            | Content                                                                                                                                                          |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /group-invitations/{token}`                                           | `{ invitation }`: the event as on the guest page, `maxCompanions`, `open`, `answersUntil`, `past`. No name of the group, no guests                               |
-| `POST /group-invitations/{token}`                                          | `{ name, response, companions, childCompanions, message }`, 201 with `{ guest: { token } }`, the personal link. 409 when answers are closed or the event is full |
-| `GET /group-invitations/{token}/calendar`, `/images/{imageId}`, `/preview` | as under `/rsvp/{token}`                                                                                                                                         |
+| Method and path                                                            | Content                                                                                                                                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /group-invitations/{token}`                                           | `{ invitation }`: the event as on the guest page, `maxCompanions`, `open`, `full`, `answersUntil`, `past`. No name of the group, no guests                                |
+| `POST /group-invitations/{token}`                                          | `{ name, response, companions, childCompanions, message }`, 201 with `{ guest: { token } }`, the personal link. 409 when answers are closed or the group or event is full |
+| `GET /group-invitations/{token}/calendar`, `/images/{imageId}`, `/preview` | as under `/rsvp/{token}`                                                                                                                                                  |
 
 ### Save the date and photo stand (session required, owner or editor)
 
@@ -616,7 +619,7 @@ Reference projects: `express-api-base` for the API with auth and images, `angula
 | Question             | Decision                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Invitation of guests | one personal link per guest, no account                                                                                                                             |
-| Groups of guests     | one shared link per group, every answer becomes a guest with a personal link                                                                                        |
+| Groups of guests     | at most one per guest, chosen by the hosts or through the shared link of the group. Every answer through it becomes a guest with a personal link                    |
 | Collaboration        | invite link of the owner, role editor; owner keeps deleting and the team                                                                                            |
 | Sending links        | copy or share, no email                                                                                                                                             |
 | Companions           | two numbers, adults and children, with one allowance for both. No names, no ages                                                                                    |

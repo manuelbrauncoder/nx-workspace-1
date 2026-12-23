@@ -21,7 +21,7 @@ export const guests = pgTable(
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
-    // set for an answer through the shared link of a group
+    // chosen by the hosts, or set by an answer through the shared link of the group
     groupId: uuid('group_id').references(() => guestGroups.id, { onDelete: 'set null' }),
     name: text().notNull(),
     // only for the hosts

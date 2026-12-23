@@ -42,7 +42,8 @@ export function registerGuestGroupsDocs(registry: OpenAPIRegistry) {
     description:
       `${write} The group gets its link at once. \`startTime\` is a local time on the first day ` +
       "of the event, in the event's time zone, before its end; without one the group starts " +
-      `with the event. At most ${EVENT_GUEST_GROUPS_MAX} groups per event (409 beyond).`,
+      'with the event. `maxGuests` closes the link once the group has that many guests, also ' +
+      `counting those the hosts added. At most ${EVENT_GUEST_GROUPS_MAX} groups per event (409 beyond).`,
     request: { params: eventParamsSchema, body: jsonContent(createGuestGroupSchema) },
     responses: {
       201: jsonResponse('The new group with its link', guestGroupResponseSchema),
@@ -121,7 +122,7 @@ function registerGroupInvitationsDocs(registry: OpenAPIRegistry) {
     summary: 'Read the invitation of a group',
     description:
       'Public, through the shared link of a group. The event with the start time of the group, ' +
-      'the allowance and whether answers are open; never the name of the group or its guests. ' +
+      'the allowance, whether answers are open and whether it is full; never the name of the group or its guests. ' +
       `Once the event is over only its title. ${notFoundNote}`,
     request: { params: groupInvitationParamsSchema },
     responses: {
@@ -138,8 +139,8 @@ function registerGroupInvitationsDocs(registry: OpenAPIRegistry) {
     description:
       'Creates a guest with this name and answer and returns the token of their personal link ' +
       '(`/rsvp/{token}`), which can change the answer later. Every request creates a new guest. ' +
-      `409 once answers are closed or the event has ${EVENT_GUESTS_MAX} guests (fewer for a ` +
-      `demo event). Rate limited per client IP. ${notFoundNote}`,
+      `409 once answers are closed, the group is full or the event has ${EVENT_GUESTS_MAX} guests ` +
+      `(fewer for a demo event). Rate limited per client IP. ${notFoundNote}`,
     request: { params: groupInvitationParamsSchema, body: jsonContent(groupAnswerSchema) },
     responses: {
       201: jsonResponse('The personal link of the new guest', groupAnswerResponseSchema),

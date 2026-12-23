@@ -20,6 +20,9 @@ const note = z
   .transform((value) => value || null);
 export const maxCompanionsSchema = z.number().int().min(0).max(GUEST_COMPANIONS_MAX);
 
+/** A group of the same event, `null` = no group. */
+const groupId = z.uuid().nullable();
+
 export const guestResponseValueSchema = z.enum(['pending', 'accepted', 'declined']);
 export const answeredBySchema = z.enum(['guest', 'host']);
 
@@ -45,16 +48,18 @@ export const createGuestSchema = z.object({
   name: guestNameSchema,
   note: note.default(null),
   maxCompanions: maxCompanionsSchema.default(0),
+  groupId: groupId.default(null),
 });
 
-/** A pasted list: one guest per name, all with the same allowance. */
+/** A pasted list: one guest per name, all with the same allowance and group. */
 export const createGuestsBulkSchema = z.object({
   names: z.array(guestNameSchema).min(1).max(GUESTS_BULK_MAX),
   maxCompanions: maxCompanionsSchema.default(0),
+  groupId: groupId.default(null),
 });
 
 export const updateGuestSchema = z
-  .object({ name: guestNameSchema, note, maxCompanions: maxCompanionsSchema })
+  .object({ name: guestNameSchema, note, maxCompanions: maxCompanionsSchema, groupId })
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
 
@@ -80,7 +85,7 @@ export const guestSchema = z.object({
   token: tokenSchema,
   /** The photo link of the place card; only uploads, never the answer. */
   photoToken: tokenSchema,
-  /** The group whose shared link the guest answered through. */
+  /** The group of the guest: chosen by the hosts, or the one whose shared link they used. */
   groupId: z.uuid().nullable(),
   response: guestResponseValueSchema,
   /** All companions, adults and children. */

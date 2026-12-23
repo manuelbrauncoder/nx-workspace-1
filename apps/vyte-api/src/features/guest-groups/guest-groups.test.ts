@@ -149,6 +149,7 @@ describe('guest groups', () => {
           name: 'Family',
           maxCompanions: 0,
           startTime: null,
+          maxGuests: null,
           token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
           createdAt: expect.any(String),
           updatedAt: expect.any(String),
@@ -168,6 +169,8 @@ describe('guest groups', () => {
       [{ startTime: '24:00' }, 'startTime'],
       [{ startTime: '9:00' }, 'startTime'],
       [{ startTime: '' }, 'startTime'],
+      [{ maxGuests: 0 }, 'maxGuests'],
+      [{ maxGuests: EVENT_GUESTS_MAX + 1 }, 'maxGuests'],
     ])('answers 400 to %j', async (body, path) => {
       const ada = await signedUpAgent('ada@example.com');
       const event = await createEvent(ada);
@@ -351,6 +354,7 @@ describe('group invitations', () => {
           past: false,
           open: true,
           answersUntil: '2999-06-01T10:00:00.000Z',
+          full: false,
           maxCompanions: 2,
           event: {
             title: 'Wedding',
@@ -470,6 +474,38 @@ describe('group invitations', () => {
       expect(await guestsOf(ada, eventId)).toEqual([]);
     });
 
+    it('closes at maxGuests, counting the guests the hosts added', async () => {
+      const { ada, eventId, group } = await setup({ maxGuests: 2 });
+      const url = `${base}/${eventId}/guests`;
+      const full = async () =>
+        (await request(app).get(linkOf(group.token)).expect(200)).body.invitation.full;
+      await ada.post(url).send({ name: 'Linus', groupId: group.id }).expect(201);
+      expect(await full()).toBe(false);
+      const { guest } = (await answer(group.token).expect(201)).body;
+      expect(await full()).toBe(true);
+      await answer(group.token).expect(409);
+
+      // the limit is for the link: guests change their answer, hosts add on
+      await request(app).put(rsvpOf(guest.token)).send({ response: 'declined' }).expect(200);
+      await ada.post(url).send({ name: 'Ken', groupId: group.id }).expect(201);
+      // another group is not affected
+      await answer((await createGroup(ada, eventId)).token).expect(201);
+
+      const groupUrl = `${base}/${eventId}/guest-groups/${group.id}`;
+      await ada.patch(groupUrl).send({ maxGuests: 1 }).expect(200);
+      await answer(group.token).expect(409);
+      const open = await ada.patch(groupUrl).send({ maxGuests: null }).expect(200);
+      expect(open.body.group.maxGuests).toBeNull();
+      await answer(group.token).expect(201);
+    });
+
+    it('takes the last place of a group once for answers at the same time', async () => {
+      const { ada, eventId, group } = await setup({ maxGuests: 1 });
+      const results = await Promise.all([1, 2, 3].map(() => answer(group.token)));
+      expect(results.map((res) => res.status).sort()).toEqual([201, 409, 409]);
+      expect(await guestsOf(ada, eventId)).toHaveLength(1);
+    });
+
     it(`takes the last place once for answers at the same time (${EVENT_GUESTS_MAX} guests)`, async () => {
       const { ada, eventId, group } = await setup();
       await db.insert(guests).values(
@@ -483,6 +519,8 @@ describe('group invitations', () => {
       const results = await Promise.all([1, 2, 3].map(() => answer(group.token)));
       expect(results.map((res) => res.status).sort()).toEqual([201, 409, 409]);
       expect(await guestsOf(ada, eventId)).toHaveLength(EVENT_GUESTS_MAX);
+      const invitation = await request(app).get(linkOf(group.token)).expect(200);
+      expect(invitation.body.invitation.full).toBe(true);
     });
   });
 
@@ -589,6 +627,81 @@ describe('group invitations', () => {
       await makePast(eventId);
       await request(app).get(`${link}/images/${own}`).expect(404);
       await request(app).get(`${link}/preview`).expect(404);
+    });
+  });
+
+  describe('guests the hosts put into a group', () => {
+    it('adds one guest and a pasted list to a group', async () => {
+      const { ada, eventId, group } = await setup();
+      const url = `${base}/${eventId}/guests`;
+      const one = await ada.post(url).send({ name: 'Grace', groupId: group.id }).expect(201);
+      // the allowance of the group is for the link, a guest added by hand has their own
+      expect(one.body.guest).toMatchObject({
+        groupId: group.id,
+        maxCompanions: 0,
+        response: 'pending',
+      });
+      const list = await ada
+        .post(`${url}/bulk`)
+        .send({ names: ['Ken', 'Linus'], groupId: group.id })
+        .expect(201);
+      expect(list.body.guests).toMatchObject([{ groupId: group.id }, { groupId: group.id }]);
+    });
+
+    it('moves a guest into a group and out again, with its start time', async () => {
+      const { ada, eventId, group } = await setup({ startTime: '19:00' });
+      const url = `${base}/${eventId}/guests`;
+      const { guest } = (await ada.post(url).send({ name: 'Grace' }).expect(201)).body;
+      const startsAt = async () =>
+        (await request(app).get(rsvpOf(guest.token)).expect(200)).body.invitation.event.startsAt;
+      await request(app).put(rsvpOf(guest.token)).send({ response: 'accepted' }).expect(200);
+      expect(await startsAt()).toBe('2999-06-15T13:00:00.000Z');
+
+      const moved = await ada.patch(`${url}/${guest.id}`).send({ groupId: group.id }).expect(200);
+      expect(moved.body.guest).toMatchObject({
+        groupId: group.id,
+        name: 'Grace',
+        token: guest.token,
+        response: 'accepted',
+      });
+      expect(await startsAt()).toBe('2999-06-15T17:00:00.000Z');
+      // other edits leave the group alone
+      const renamed = await ada.patch(`${url}/${guest.id}`).send({ name: 'Gracie' }).expect(200);
+      expect(renamed.body.guest.groupId).toBe(group.id);
+
+      const out = await ada.patch(`${url}/${guest.id}`).send({ groupId: null }).expect(200);
+      expect(out.body.guest.groupId).toBeNull();
+      expect(await startsAt()).toBe('2999-06-15T13:00:00.000Z');
+    });
+
+    it('works for a group whose link is off', async () => {
+      const { ada, eventId, group } = await setup();
+      await ada.delete(`${base}/${eventId}/guest-groups/${group.id}/token`).expect(200);
+      await ada
+        .post(`${base}/${eventId}/guests`)
+        .send({ name: 'Grace', groupId: group.id })
+        .expect(201);
+    });
+
+    it('answers 400 to an unknown group and one of another event', async () => {
+      const { ada, eventId } = await setup();
+      const other = await createEvent(ada);
+      const foreign = await createGroup(ada, other.id);
+      const url = `${base}/${eventId}/guests`;
+      const { guest } = (await ada.post(url).send({ name: 'Grace' }).expect(201)).body;
+      for (const groupId of [foreign.id, unknownId, 'abc']) {
+        for (const res of [
+          await ada.post(url).send({ name: 'Ken', groupId }).expect(400),
+          await ada
+            .post(`${url}/bulk`)
+            .send({ names: ['Ken'], groupId })
+            .expect(400),
+          await ada.patch(`${url}/${guest.id}`).send({ groupId }).expect(400),
+        ]) {
+          expect(detailPaths(res)).toEqual(['groupId']);
+        }
+      }
+      expect(await guestsOf(ada, eventId)).toMatchObject([{ name: 'Grace', groupId: null }]);
     });
   });
 

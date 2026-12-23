@@ -98,8 +98,8 @@ Code in [src/features/guests](../../apps/vyte-api/src/features/guests): `guests.
 | `GET /events/{id}/guests`                        | member        | `{ guests }` with tokens, by name; also for a past event                                                           |
 | `GET /events/{id}/guests/export`                 | member        | the guest list as a CSV file, `?lang=de` (default) or `en`; also for a past event, see the rules below             |
 | `POST /events/{id}/guests`                       | owner, editor | 201, `{ guest }`                                                                                                   |
-| `POST /events/{id}/guests/bulk`                  | owner, editor | `{ names, maxCompanions }`, 201, `{ guests }`                                                                      |
-| `PATCH /events/{id}/guests/{guestId}`            | owner, editor | name, note or `maxCompanions`, `{ guest }`                                                                         |
+| `POST /events/{id}/guests/bulk`                  | owner, editor | `{ names, maxCompanions, groupId }`, 201, `{ guests }`                                                             |
+| `PATCH /events/{id}/guests/{guestId}`            | owner, editor | name, note, `maxCompanions` or `groupId`, `{ guest }`                                                              |
 | `PUT /events/{id}/guests/{guestId}/response`     | owner, editor | `{ response, companions, childCompanions }` recorded by a host, `{ guest }`                                        |
 | `DELETE /events/{id}/guests/{guestId}`           | owner, editor | 204; the personal link stops working                                                                               |
 | `POST /events/{id}/guests/{guestId}/token`       | owner, editor | new link, `{ guest }`; the old token answers 404 from now on                                                       |
@@ -111,7 +111,8 @@ Rules in short:
 - **Limits**: 500 guests per event, a request that would pass it answers 409. A pasted list takes up to 100 names (400 beyond), each name is one guest with the same allowance. Allowances run from 0 to 10 companions.
 - **Answers**: a host answer of `accepted` sets `answeredBy: 'host'`, `declined` counts no companions. More companions than the allowance answers 400. `companions` is everyone the guest brings, `childCompanions` (default 0) how many of them are children; more children than companions answers 400.
 - **Lowering the allowance**: if the guest has more companions than the new `maxCompanions`, the companions drop to it, `childCompanions` only as far as needed, and `companionsReduced` becomes `true`. The next answer, by the host or by the guest, clears the flag.
-- **Edits never change the answer**: name, note and allowance are the only fields `PATCH` takes.
+- **Edits never change the answer**: name, note, allowance and group are the only fields `PATCH` takes.
+- **Group**: `groupId` when adding, pasting or changing guests puts them into a group of the event, `null` takes them out. An unknown group or one of another event answers 400. See [Guest groups](#guest-groups).
 - **Locks**: a write locks the event row, so limits are counted against a stable list. Answers and allowance changes lock the guest row, so two answers at once end as one of them.
 - **Tokens**: 32 random bytes, base64url, unique. A guest has two: `token` for the answer link and `photoToken` for the photo link, which only uploads photos and never shows or changes the answer. The link is never in a query string, see [Authentication](../backend/authentication.md#what-the-request-log-keeps).
 - **Caching**: the whole router sends `Cache-Control: no-store`, the lists carry live tokens. The export carries no token, but names and notes, so it gets the same header.
@@ -144,21 +145,22 @@ Rules in short:
 
 Code in [src/features/guest-groups](../../apps/vyte-api/src/features/guest-groups): `guest-groups.table.ts` (table `guest_groups`, cascade with the event), `guest-groups.routes.ts` (host router at `/events/:id/guest-groups`, public router at `/group-invitations`), `guest-groups.service.ts`, `guest-groups.openapi.ts`. The schemas are in [vyte-contracts](../libs/vyte-contracts.md#contents).
 
-| Method and path                                                            | Who           | Content                                                                                              |
-| -------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET /events/{id}/guest-groups`                                            | member        | `{ groups }` with tokens, oldest first; also for a past event                                        |
-| `POST /events/{id}/guest-groups`                                           | owner, editor | `{ name, maxCompanions, startTime }`, 201, `{ group }` with its link                                 |
-| `PATCH /events/{id}/guest-groups/{groupId}`                                | owner, editor | any of these fields, `{ group }`                                                                     |
-| `DELETE /events/{id}/guest-groups/{groupId}`                               | owner, editor | 204; its guests stay, `groupId` becomes `null`                                                       |
-| `POST /events/{id}/guest-groups/{groupId}/token`                           | owner, editor | new link, `{ group }`; the old one answers 404. Also turns a link on again                           |
-| `DELETE /events/{id}/guest-groups/{groupId}/token`                         | owner, editor | turns the link off, `{ group }`; also after the event                                                |
-| `GET /group-invitations/{token}`                                           | public        | `{ invitation }`: the event, `maxCompanions`, `open`, `answersUntil`; after the event the title only |
-| `POST /group-invitations/{token}`                                          | public        | `{ name, response, companions, childCompanions, message }`, 201, `{ guest: { token } }`              |
-| `GET /group-invitations/{token}/calendar`, `/images/{imageId}`, `/preview` | public        | as under `/rsvp/{token}`                                                                             |
+| Method and path                                                            | Who           | Content                                                                                                      |
+| -------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GET /events/{id}/guest-groups`                                            | member        | `{ groups }` with tokens, oldest first; also for a past event                                                |
+| `POST /events/{id}/guest-groups`                                           | owner, editor | `{ name, maxCompanions, startTime, maxGuests }`, 201, `{ group }` with its link                              |
+| `PATCH /events/{id}/guest-groups/{groupId}`                                | owner, editor | any of these fields, `{ group }`                                                                             |
+| `DELETE /events/{id}/guest-groups/{groupId}`                               | owner, editor | 204; its guests stay, `groupId` becomes `null`                                                               |
+| `POST /events/{id}/guest-groups/{groupId}/token`                           | owner, editor | new link, `{ group }`; the old one answers 404. Also turns a link on again                                   |
+| `DELETE /events/{id}/guest-groups/{groupId}/token`                         | owner, editor | turns the link off, `{ group }`; also after the event                                                        |
+| `GET /group-invitations/{token}`                                           | public        | `{ invitation }`: the event, `maxCompanions`, `open`, `full`, `answersUntil`; after the event the title only |
+| `POST /group-invitations/{token}`                                          | public        | `{ name, response, companions, childCompanions, message }`, 201, `{ guest: { token } }`                      |
+| `GET /group-invitations/{token}/calendar`, `/images/{imageId}`, `/preview` | public        | as under `/rsvp/{token}`                                                                                     |
 
 Rules in short:
 
 - **Every answer is a new guest** with `groupId`, the allowance of the group, a `token` and a `photoToken`, `answeredBy: 'guest'`. Names are not matched, so the link does not reveal who is on the list. Changing the answer goes through the personal link.
+- **Limit of a group**: with `maxGuests` the link answers 409 once the group has that many guests, counting those the hosts added and those who declined, not the companions. Hosts can go beyond it. `full` in the invitation says that the group or the event takes no more guests, not which of them.
 - **Limits**: 20 groups per event. Answers count against the 500 guests of an event and `demo.maxGuests`, 409 when full. The event row is locked first, then the link is read again, so a link renewed or turned off at the same moment no longer adds a guest.
 - **Start time**: `HH:mm` on the first local day of the event, `atLocalTime()` in [events.time.ts](../../apps/vyte-api/src/features/events/events.time.ts) turns it into an instant on every read, so it follows a moved event and the change of the clocks. At or after the end of the event it answers 400; when a later change of the event moves the end before it, the guests see no end and the calendar file has no `DTEND`. All-day events ignore it.
 - **Allowance**: a change counts for the next answers. The allowance of a guest is changed on the guest.

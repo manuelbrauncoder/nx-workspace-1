@@ -16,6 +16,7 @@ import {
   editableEvent,
   requireAllowed,
   requireRoom,
+  roomError,
 } from '../guests/guests.service.js';
 import { guests } from '../guests/guests.table.js';
 import {
@@ -33,6 +34,7 @@ const groupColumns = {
   name: guestGroups.name,
   maxCompanions: guestGroups.maxCompanions,
   startTime: guestGroups.startTime,
+  maxGuests: guestGroups.maxGuests,
   token: guestGroups.token,
   createdAt: guestGroups.createdAt,
   updatedAt: guestGroups.updatedAt,
@@ -154,6 +156,19 @@ async function groupOfLink(token: string, executor: Pick<typeof db, 'select'> = 
   return row;
 }
 
+/** Counts every guest of the group, also those the hosts added. */
+async function isGroupFull(
+  executor: Pick<typeof db, 'select'>,
+  group: { id: string; maxGuests: number | null },
+) {
+  if (group.maxGuests === null) return false;
+  const [existing] = await executor
+    .select({ value: count() })
+    .from(guests)
+    .where(eq(guests.groupId, group.id));
+  return (existing?.value ?? 0) >= group.maxGuests;
+}
+
 /** What anyone with the link sees: never the name of the group or its guests. */
 export async function getGroupInvitation(token: string) {
   const { group, event } = await groupOfLink(token);
@@ -163,6 +178,7 @@ export async function getGroupInvitation(token: string) {
     past: false as const,
     open: answersOpen(event),
     answersUntil: answersUntil(event),
+    full: (await isGroupFull(db, group)) || (await roomError(db, event.id, 1)) !== null,
     maxCompanions: group.maxCompanions,
     event: await invitationEvent(event, group.startTime),
   };
@@ -184,6 +200,7 @@ export function answerAsGroup(token: string, input: GroupAnswerInput) {
     const { maxCompanions, id: groupId } = locked.group;
     const { companions, childCompanions } = companionsOf(input);
     requireAllowed(companions, maxCompanions);
+    if (await isGroupFull(tx, locked.group)) throw conflict('The group is full');
     await requireRoom(tx, event.id, 1);
 
     const [guest] = await tx

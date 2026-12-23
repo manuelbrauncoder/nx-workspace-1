@@ -1,7 +1,7 @@
 import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { events } from '../events/events.table.js';
 
-/** Guests who answer through one shared link, with their own allowance and start time. */
+/** Groups of guests, with a start time of their own and a shared link to answer through. */
 export const guestGroups = pgTable(
   'guest_groups',
   {
@@ -15,6 +15,8 @@ export const guestGroups = pgTable(
     maxCompanions: integer('max_companions').notNull().default(0),
     // local `HH:mm` on the first day of the event, so it moves with the event; null = its start
     startTime: text('start_time'),
+    // guests in the group before the link closes; null = only the limit of the event
+    maxGuests: integer('max_guests'),
     // the shared link; null while it is off, renewing replaces it
     token: text().unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

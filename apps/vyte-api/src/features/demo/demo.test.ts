@@ -267,6 +267,9 @@ describe('limits of a demo event', () => {
         .send({ name: 'Grace', response: 'accepted' });
     await answer().expect(201);
     await answer().expect(409);
+    const link = `${apiPrefix}/group-invitations/${group.token}`;
+    const invitation = await request(app).get(link).expect(200);
+    expect(invitation.body.invitation.full).toBe(true);
   });
 
   it('leaves the guests of a regular event at the limits of every event', async () => {

@@ -49,17 +49,43 @@ export async function editableEvent(tx: Executor, userId: string, eventId: strin
   return event;
 }
 
-/** Needs the event row locked, see `editableEvent()`. */
-export async function requireRoom(tx: Executor, eventId: string, adding: number) {
-  const [existing] = await tx
+/** Why the event cannot take `adding` more guests, or `null` if it can. */
+export async function roomError(
+  executor: Pick<typeof db, 'select'>,
+  eventId: string,
+  adding: number,
+): Promise<string | null> {
+  const [existing] = await executor
     .select({ value: count() })
     .from(guests)
     .where(eq(guests.eventId, eventId));
   if ((existing?.value ?? 0) + adding > EVENT_GUESTS_MAX) {
-    throw conflict(`An event can have at most ${EVENT_GUESTS_MAX} guests`);
+    return `An event can have at most ${EVENT_GUESTS_MAX} guests`;
   }
-  if ((existing?.value ?? 0) + adding > config.demo.maxGuests && (await isDemoEvent(tx, eventId))) {
-    throw conflict(`A demo event can have at most ${config.demo.maxGuests} guests`);
+  if (
+    (existing?.value ?? 0) + adding > config.demo.maxGuests &&
+    (await isDemoEvent(executor, eventId))
+  ) {
+    return `A demo event can have at most ${config.demo.maxGuests} guests`;
+  }
+  return null;
+}
+
+/** Needs the event row locked, see `editableEvent()`. */
+export async function requireRoom(tx: Executor, eventId: string, adding: number) {
+  const error = await roomError(tx, eventId, adding);
+  if (error) throw conflict(error);
+}
+
+/** A guest only joins a group of their own event. */
+async function requireGroup(tx: Executor, eventId: string, groupId: string | null | undefined) {
+  if (!groupId) return;
+  const [group] = await tx
+    .select({ id: guestGroups.id })
+    .from(guestGroups)
+    .where(and(eq(guestGroups.id, groupId), eq(guestGroups.eventId, eventId)));
+  if (!group) {
+    throw badRequest('Validation failed', [{ path: 'groupId', message: 'Unknown group' }]);
   }
 }
 
@@ -76,6 +102,7 @@ export async function listGuests(userId: string, eventId: string) {
 export function addGuest(userId: string, eventId: string, input: CreateGuestInput) {
   return db.transaction(async (tx) => {
     await editableEvent(tx, userId, eventId);
+    await requireGroup(tx, eventId, input.groupId);
     await requireRoom(tx, eventId, 1);
     const [guest] = await tx
       .insert(guests)
@@ -85,10 +112,11 @@ export function addGuest(userId: string, eventId: string, input: CreateGuestInpu
   });
 }
 
-/** One guest per name of a pasted list, all with the same allowance. */
+/** One guest per name of a pasted list, all with the same allowance and group. */
 export function addGuests(userId: string, eventId: string, input: CreateGuestsBulkInput) {
   return db.transaction(async (tx) => {
     await editableEvent(tx, userId, eventId);
+    await requireGroup(tx, eventId, input.groupId);
     await requireRoom(tx, eventId, input.names.length);
     return tx
       .insert(guests)
@@ -97,6 +125,7 @@ export function addGuests(userId: string, eventId: string, input: CreateGuestsBu
           eventId,
           name,
           maxCompanions: input.maxCompanions,
+          groupId: input.groupId,
           token: newToken(),
           photoToken: newToken(),
         })),
@@ -113,7 +142,7 @@ async function guestForUpdate(tx: Executor, eventId: string, guestId: string) {
 }
 
 /**
- * Name, note and allowance; never the answer. Lowering the allowance below the companions given
+ * Name, note, allowance and group; never the answer. Lowering the allowance below the companions given
  * lowers them too and marks the guest, so the hosts can tell them. Children stay as far as they
  * fit into the new number.
  */
@@ -125,6 +154,7 @@ export function updateGuest(
 ) {
   return db.transaction(async (tx) => {
     await editableEvent(tx, userId, eventId);
+    await requireGroup(tx, eventId, input.groupId);
     const guest = await guestForUpdate(tx, eventId, guestId);
 
     const cut = input.maxCompanions !== undefined && guest.companions > input.maxCompanions;
