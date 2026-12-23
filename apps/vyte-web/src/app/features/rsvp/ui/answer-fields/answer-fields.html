@@ -1,0 +1,41 @@
+<app-form-radio-group
+  [formField]="fields().response"
+  [options]="_responses()"
+  [label]="'rsvp.form.response' | t"
+  layout="cards"
+/>
+@if (_bringsCompanions()) {
+  <!-- Adults and children share the allowance: each stepper stops at what the other leaves. -->
+  <fieldset class="rsvp__companions" aria-describedby="rsvp-companions-hint">
+    <legend class="rsvp__companions-label">{{ 'rsvp.form.companions' | t }}</legend>
+    <p class="rsvp__companions-hint" id="rsvp-companions-hint">
+      {{
+        (maxCompanions() === 1 ? 'rsvp.form.companionsUpToOne' : 'rsvp.form.companionsUpTo')
+          | t: { max: maxCompanions() }
+      }}
+      <span aria-live="polite">{{
+        'rsvp.form.companionsLeft' | t: { count: _companionsLeft() }
+      }}</span>
+    </p>
+    <div class="rsvp__companions-fields">
+      <app-form-stepper
+        [formField]="fields().adults"
+        [label]="'rsvp.form.adults' | t"
+        [decreaseLabel]="'rsvp.form.adultsDecrease' | t"
+        [increaseLabel]="'rsvp.form.adultsIncrease' | t"
+      />
+      <app-form-stepper
+        [formField]="fields().children"
+        [label]="'rsvp.form.children' | t"
+        [decreaseLabel]="'rsvp.form.childrenDecrease' | t"
+        [increaseLabel]="'rsvp.form.childrenIncrease' | t"
+      />
+    </div>
+  </fieldset>
+}
+<app-form-textarea
+  [formField]="fields().message"
+  [label]="(hosts() ? 'rsvp.form.messageTo' : 'rsvp.form.message') | t: { hosts: hosts() ?? '' }"
+  [description]="'rsvp.form.messageDescription' | t"
+  [rows]="3"
+/>
