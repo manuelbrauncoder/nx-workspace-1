@@ -1,0 +1,43 @@
+// A page below the guest list, in the frame of the event. The same rhythm as `GuestList`.
+
+:host {
+  display: block;
+}
+
+.guest-groups {
+  display: block;
+}
+
+.guest-groups__back {
+  // Its text starts where the heading does, the padding of the button lies outside.
+  margin-left: -1rem;
+  margin-bottom: 1rem;
+}
+
+.guest-groups__past {
+  display: block;
+  margin-bottom: 2rem;
+}
+
+.guest-groups__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.guest-groups__description {
+  max-width: 42rem;
+  margin-top: 0.5rem;
+}
+
+.guest-groups__failure {
+  display: block;
+  margin-top: 1rem;
+}
+
+.guest-groups__body {
+  display: block;
+  margin-top: 1rem;
+}

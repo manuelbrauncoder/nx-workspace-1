@@ -1,0 +1,91 @@
+{
+  "title": "Gruppen",
+  "titleFor": "Gruppen · {{ title }}",
+  "heading": "Gruppen",
+  "back": "Zur Gästeliste",
+  "description": "Ordne Gäste einer Gruppe zu oder teile den Link der Gruppe, z. B. im Gruppenchat. Wer ihn öffnet, gibt seinen Namen an und antwortet. Den Namen der Gruppe seht nur ihr.",
+  "loading": "Gruppen werden geladen …",
+  "loadFailed": "Die Gruppen konnten nicht geladen werden",
+  "past": {
+    "heading": "Das Event ist vorbei",
+    "description": "Die Gruppen lassen sich nur noch ansehen. Einen Link kannst du weiterhin ausschalten."
+  },
+  "add": "Gruppe anlegen",
+  "empty": {
+    "heading": "Noch keine Gruppen",
+    "description": "Lege Gruppen an, z. B. Familie, Freunde oder Kollegium.",
+    "descriptionPast": "Für dieses Event gab es keine Gruppen."
+  },
+  "added": "Gruppe {{ name }} angelegt",
+  "saved": "Gruppe {{ name }} gespeichert",
+  "actionFailed": "Die Änderung hat nicht geklappt",
+  "conflict": "Das geht gerade nicht: Das Event ist vorbei. Lade die Seite neu und prüfe sie.",
+  "copied": "Link der Gruppe {{ name }} kopiert",
+  "row": {
+    "guests": "{{ count }} Gäste",
+    "guestsOne": "1 Gast",
+    "guestsOf": "{{ count }} von höchstens {{ max }} Gästen",
+    "allowance": "Über den Link je bis zu {{ count }} Begleitungen",
+    "allowanceOne": "Über den Link je bis zu 1 Begleitung",
+    "allowanceNone": "Über den Link ohne Begleitung",
+    "startTime": "Beginn {{ time }} Uhr",
+    "full": "Voll, der Link nimmt keine Antworten mehr an",
+    "off": "Link ist aus",
+    "actions": "Aktionen für die Gruppe {{ name }}",
+    "copy": "Link kopieren",
+    "copyNamed": "Link kopieren für die Gruppe {{ name }}",
+    "share": "Teilen",
+    "qr": "QR-Code zeigen",
+    "showGuests": "Gäste zeigen",
+    "edit": "Bearbeiten",
+    "renew": "Link erneuern",
+    "turnOff": "Link ausschalten",
+    "turnOffNamed": "Link ausschalten für die Gruppe {{ name }}",
+    "turnOn": "Link einschalten",
+    "turnOnNamed": "Link einschalten für die Gruppe {{ name }}",
+    "delete": "Löschen"
+  },
+  "form": {
+    "addHeading": "Gruppe anlegen",
+    "editHeading": "Gruppe {{ name }} bearbeiten",
+    "name": "Name",
+    "nameDescription": "Nur für euch, z. B. „Familie“ oder „Freunde“.",
+    "nameRequired": "Bitte gib einen Namen ein.",
+    "nameBlank": "Der Name darf nicht nur aus Leerzeichen bestehen.",
+    "nameTooLong": "Höchstens {{ max }} Zeichen.",
+    "companions": "Begleitungen",
+    "companionsDescription": "Wie viele Personen jeder mitbringen darf, der über den Link antwortet.",
+    "companionsEditDescription": "Eine Änderung gilt nur für neue Antworten über den Link. Gäste, die schon auf der Liste stehen, behalten ihre Begleitungen.",
+    "startTime": "Beginn für die Gruppe (optional)",
+    "startTimeDescription": "Uhrzeit am ersten Tag des Events, falls die Gruppe früher oder später kommt. Leer: Beginn des Events.",
+    "maxGuests": "Höchstens so viele Gäste (optional)",
+    "maxGuestsDescription": "Ab dieser Zahl nimmt der Link keine Antworten mehr an. Gezählt werden alle Gäste der Gruppe, auch Absagen, aber keine Begleitungen.",
+    "maxGuestsInvalid": "Bitte gib eine ganze Zahl von 1 bis {{ max }} ein.",
+    "failed": "Die Gruppe konnte nicht gespeichert werden",
+    "conflict": "Das Event ist vorbei oder hat schon {{ max }} Gruppen, mehr gehen nicht.",
+    "badRequest": "Der Beginn für die Gruppe muss vor dem Ende des Events liegen.",
+    "add": "Anlegen",
+    "allDayHint": "Das Event ist ganztägig, deshalb gibt es hier keine Uhrzeit. Gib dem Event einen Beginn, dann kann die Gruppe einen eigenen bekommen."
+  },
+  "renew": {
+    "heading": "Neuen Link für die Gruppe {{ name }} erstellen?",
+    "description": "Der bisherige Link funktioniert danach nicht mehr. Wer schon geantwortet hat, behält den persönlichen Link.",
+    "confirm": "Neuen Link erstellen",
+    "done": "Neuer Link für die Gruppe {{ name }} erstellt"
+  },
+  "turnOff": {
+    "heading": "Link der Gruppe {{ name }} ausschalten?",
+    "description": "Über den Link kann dann niemand mehr antworten. Wer schon geantwortet hat, behält den persönlichen Link. Schaltest du ihn wieder ein, entsteht ein neuer Link.",
+    "descriptionPast": "Der Link funktioniert danach nicht mehr und lässt sich nicht wieder einschalten, weil das Event vorbei ist.",
+    "confirm": "Link ausschalten",
+    "done": "Link der Gruppe {{ name }} ausgeschaltet"
+  },
+  "turnedOn": "Neuer Link für die Gruppe {{ name }} eingeschaltet",
+  "delete": {
+    "heading": "Gruppe {{ name }} löschen?",
+    "description": "Die Gäste und ihre Antworten bleiben auf der Liste, nur ohne Gruppe. Der Link der Gruppe funktioniert nicht mehr.",
+    "descriptionTime": "Die Gäste und ihre Antworten bleiben auf der Liste, nur ohne Gruppe. Sie sehen wieder den Beginn des Events. Der Link der Gruppe funktioniert nicht mehr.",
+    "confirm": "Gruppe löschen",
+    "done": "Gruppe {{ name }} gelöscht"
+  }
+}

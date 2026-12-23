@@ -42,6 +42,16 @@ describe('GuestRow', () => {
     element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
   const allowance = (element: HTMLElement) => element.querySelector('.guest-row__allowance')!;
 
+  it('names the group of the guest, and none without one', async () => {
+    const grouped = await render({ groupId: 'gr1' }, { groupName: 'Familie' });
+    expect(
+      grouped.element.querySelector('.guest-row__group')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Gruppe:Familie');
+
+    const alone = await render();
+    expect(alone.element.querySelector('.guest-row__group')).toBeNull();
+  });
+
   it('shows the name as a heading and marks the host element with the guest', async () => {
     const { element } = await render();
 

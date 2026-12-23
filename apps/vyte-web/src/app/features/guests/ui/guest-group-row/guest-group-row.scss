@@ -1,0 +1,89 @@
+@use 'styles/abstracts' as *;
+
+// A row of the calm workspace like `GuestRow`: name and actions share the first line, the facts
+// follow below over the full width.
+
+:host {
+  display: block;
+}
+
+.guest-group-row {
+  display: grid;
+  grid-template-areas:
+    'name actions'
+    'facts facts';
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: start;
+
+  @include up(sm) {
+    grid-template-areas:
+      'name actions'
+      'facts actions';
+  }
+}
+
+.guest-group-row--readonly {
+  // Its button has words, on a phone they would leave the name too little room.
+  grid-template-areas:
+    'name'
+    'facts'
+    'actions';
+  grid-template-columns: minmax(0, 1fr);
+
+  @include up(sm) {
+    grid-template-areas:
+      'name actions'
+      'facts actions';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.guest-group-row__name {
+  grid-area: name;
+  overflow-wrap: anywhere;
+}
+
+.guest-group-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: facts;
+  gap: 0.25rem 1rem;
+}
+
+.guest-group-row__quiet {
+  color: var(--muted-foreground);
+}
+
+.guest-group-row__state {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-weight: 500;
+
+  > app-ui-icon {
+    flex: none;
+    margin-top: 0.25rem;
+  }
+}
+
+.guest-group-row__actions {
+  display: flex;
+  grid-area: actions;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+
+  .guest-group-row--readonly > & {
+    justify-content: flex-start;
+  }
+}
+
+// On a phone only the icon, the name of the button stays in its aria-label.
+.guest-group-row__button-text {
+  display: none;
+
+  @include up(sm) {
+    display: inline;
+  }
+}

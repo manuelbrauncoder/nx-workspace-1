@@ -8,7 +8,7 @@ import { UiText } from '@shared/ui/text/text';
 import { Guest } from '../../model/guest';
 
 /**
- * One guest as a row of the list: name, answer as a dot and its word, how many they may bring,
+ * One guest as a row of the list: name, group, answer as a dot and its word, how many they may bring,
  * their message and the note of the hosts. Copying the personal link sits on the row, everything
  * else (sharing it, its QR code, editing …) in a menu.
  */
@@ -23,6 +23,8 @@ import { Guest } from '../../model/guest';
 })
 export class GuestRow {
   readonly guest = input.required<Guest>();
+  /** Name of the group the guest is in. */
+  readonly groupName = input<string>();
   /** Zone of the event, in which the time of the answer is shown. */
   readonly timeZone = input.required<string>();
   /** A past event cannot be changed, the row then only shows. */

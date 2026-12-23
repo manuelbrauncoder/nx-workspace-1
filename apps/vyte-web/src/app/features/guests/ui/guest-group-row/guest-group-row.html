@@ -1,0 +1,121 @@
+@let item = group();
+<div class="guest-group-row" [class.guest-group-row--readonly]="readonly()">
+  <h3 class="guest-group-row__name" appUiText="item">{{ item.name }}</h3>
+
+  <div class="guest-group-row__facts">
+    <p>{{ _guestsKey() | t: { count: guestCount(), max: item.maxGuests ?? 0 } }}</p>
+    @if (item.startTime && !allDay()) {
+      <p>{{ 'guestGroups.row.startTime' | t: { time: item.startTime } }}</p>
+    }
+    <p class="guest-group-row__quiet">
+      {{ _allowanceKey() | t: { count: item.maxCompanions } }}
+    </p>
+    @if (!item.token) {
+      <p class="guest-group-row__state">
+        <app-ui-icon name="circleX" />
+        {{ 'guestGroups.row.off' | t }}
+      </p>
+    } @else if (_full()) {
+      <p class="guest-group-row__state">
+        <app-ui-icon name="users" />
+        {{ 'guestGroups.row.full' | t }}
+      </p>
+    }
+  </div>
+
+  @if (!readonly()) {
+    <div class="guest-group-row__actions">
+      @if (item.token) {
+        <button
+          class="guest-group-row__copy"
+          [attr.aria-label]="'guestGroups.row.copyNamed' | t: { name: item.name }"
+          (click)="copyLink.emit()"
+          appUiButton
+          variant="outline"
+          type="button"
+        >
+          <app-ui-icon name="copy" />
+          <span class="guest-group-row__button-text">{{ 'guestGroups.row.copy' | t }}</span>
+        </button>
+      } @else {
+        <button
+          [attr.aria-label]="'guestGroups.row.turnOnNamed' | t: { name: item.name }"
+          (click)="turnOnLink.emit()"
+          appUiButton
+          variant="outline"
+          type="button"
+        >
+          <app-ui-icon name="link" />
+          <span class="guest-group-row__button-text">{{ 'guestGroups.row.turnOn' | t }}</span>
+        </button>
+      }
+      <button
+        [appUiMenuTrigger]="actions"
+        [attr.aria-label]="'guestGroups.row.actions' | t: { name: item.name }"
+        appUiButton
+        variant="ghost"
+        size="icon"
+        type="button"
+        align="end"
+      >
+        <app-ui-icon name="ellipsis" />
+      </button>
+    </div>
+  } @else if (item.token) {
+    <!-- With its words also on a phone, it is the only action left. -->
+    <div class="guest-group-row__actions">
+      <button
+        [attr.aria-label]="'guestGroups.row.turnOffNamed' | t: { name: item.name }"
+        (click)="turnOffLink.emit()"
+        appUiButton
+        variant="outline"
+        type="button"
+      >
+        {{ 'guestGroups.row.turnOff' | t }}
+      </button>
+    </div>
+  }
+</div>
+
+<ng-template #actions>
+  <app-ui-menu class="w-60">
+    <app-ui-menu-group>
+      @if (item.token) {
+        @if (canShare()) {
+          <button (triggered)="shareLink.emit()" appUiMenuItem type="button">
+            <app-ui-icon name="share" />
+            {{ 'guestGroups.row.share' | t }}
+          </button>
+        }
+        <button (triggered)="showQr.emit()" appUiMenuItem type="button">
+          <app-ui-icon name="qrCode" />
+          {{ 'guestGroups.row.qr' | t }}
+        </button>
+      }
+      @if (guestCount() > 0) {
+        <button (triggered)="showGuests.emit()" appUiMenuItem type="button">
+          <app-ui-icon name="users" />
+          {{ 'guestGroups.row.showGuests' | t }}
+        </button>
+      }
+      <button (triggered)="edit.emit()" appUiMenuItem type="button">
+        <app-ui-icon name="pencil" />
+        {{ 'guestGroups.row.edit' | t }}
+      </button>
+      @if (item.token) {
+        <button (triggered)="renewLink.emit()" appUiMenuItem type="button">
+          <app-ui-icon name="refresh" />
+          {{ 'guestGroups.row.renew' | t }}
+        </button>
+        <button (triggered)="turnOffLink.emit()" appUiMenuItem type="button">
+          <app-ui-icon name="circleX" />
+          {{ 'guestGroups.row.turnOff' | t }}
+        </button>
+      }
+      <button (triggered)="remove.emit()" appUiMenuItem variant="destructive" type="button">
+        <app-ui-icon name="trash" />
+        {{ 'guestGroups.row.delete' | t }}
+      </button>
+    </app-ui-menu-group>
+  </app-ui-menu>
+</ng-template>

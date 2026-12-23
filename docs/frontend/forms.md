@@ -116,7 +116,7 @@ A required field shows an asterisk, hidden from screen readers, which hear the n
 
 | Control           | Selector                | Value type      | Own inputs                                                                              |
 | ----------------- | ----------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `FormText`        | `app-form-text`         | `string`        | `type`, `placeholder`, `autocomplete`, `contentLang`, `descriptionIds`                  |
+| `FormText`        | `app-form-text`         | `string`        | `type`, `placeholder`, `autocomplete`, `inputMode`, `contentLang`, `descriptionIds`     |
 | `FormTextarea`    | `app-form-textarea`     | `string`        | `placeholder`, `rows` (default 4), `contentLang`, `descriptionIds`, `monospace`, `wrap` |
 | `FormRichText`    | `app-form-rich-text`    | `string` (HTML) | `profile`, `contentLang`, `descriptionIds`                                              |
 | `FormFiles`       | `app-form-files`        | `File[]`        | `maxFiles`, `accept`, `maxFileSize`                                                     |

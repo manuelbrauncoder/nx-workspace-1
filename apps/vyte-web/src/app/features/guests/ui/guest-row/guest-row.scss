@@ -11,7 +11,7 @@
 .guest-row {
   display: grid;
   grid-template-areas:
-    'name actions'
+    'who actions'
     'facts facts'
     'details details';
   grid-template-columns: minmax(0, 1fr) auto;
@@ -22,16 +22,38 @@
   // Three columns only where the name still has room next to them.
   @include up(lg) {
     grid-template-areas:
-      'name facts actions'
+      'who facts actions'
       'details details .';
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem) auto;
     align-items: center;
   }
 }
 
+.guest-row__who {
+  grid-area: who;
+  min-width: 0;
+}
+
 .guest-row__name {
-  grid-area: name;
   overflow-wrap: anywhere;
+}
+
+.guest-row__group {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  > span:last-child {
+    min-width: 0;
+  }
+}
+
+.guest-row__group-icon {
+  flex: none;
+  margin-top: 0.1875rem;
 }
 
 .guest-row__facts {

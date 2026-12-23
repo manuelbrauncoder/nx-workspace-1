@@ -1,14 +1,20 @@
-import { Guest } from './guest';
+import { Guest, GuestGroup } from './guest';
 import {
+  ALL_GROUPS,
   clampPage,
   countGuests,
   countPages,
+  filterByGroup,
   filterGuests,
+  groupLinkUrl,
   GUEST_PAGE_SIZE,
   guestLinkUrl,
+  NO_GROUP,
   pageOf,
   parseNames,
+  sortGroups,
   sortGuests,
+  toGroupFilter,
   toGuestFilter,
   toGuestSort,
 } from './guest-list';
@@ -220,7 +226,7 @@ describe('toGuestFilter', () => {
 });
 
 describe('toGuestSort', () => {
-  it.each(['name', 'answered'] as const)('keeps %s', (value) => {
+  it.each(['name', 'answered', 'group'] as const)('keeps %s', (value) => {
     expect(toGuestSort(value)).toBe(value);
   });
 
@@ -289,5 +295,76 @@ describe('pageOf', () => {
   it('uses a given size and leaves the list alone', () => {
     expect(pageOf(items, 2, 10)).toEqual(items.slice(10, 20));
     expect(items).toHaveLength(60);
+  });
+});
+
+describe('guests and their groups', () => {
+  const group = (id: string, name: string) => ({ id, name }) as GuestGroup;
+  // Not in the order of their names.
+  const groups = [group('gr1', 'Kollegium'), group('gr2', 'Familie Weiß')];
+  const guests = [
+    guest('1', 'Zoe', { groupId: 'gr2' }),
+    guest('2', 'Ben'),
+    guest('3', 'Ada', { groupId: 'gr1', response: 'accepted' }),
+    guest('4', 'Cleo', { groupId: 'gr2', response: 'accepted' }),
+    guest('5', 'Anna'),
+  ];
+
+  it('finds the guests of a group by its name, next to those with the name themselves', () => {
+    expect(names(filterGuests(guests, 'all', 'familie', groups))).toEqual(['Zoe', 'Cleo']);
+    expect(names(filterGuests(guests, 'accepted', 'FAMILIE', groups))).toEqual(['Cleo']);
+    const kollege = [...guests, guest('6', 'Kolle Meier')];
+    expect(names(filterGuests(kollege, 'all', 'kolle', groups))).toEqual(['Ada', 'Kolle Meier']);
+  });
+
+  it('filters by a group, by no group, or not at all', () => {
+    expect(names(filterByGroup(guests, 'gr2'))).toEqual(['Zoe', 'Cleo']);
+    expect(names(filterByGroup(guests, NO_GROUP))).toEqual(['Ben', 'Anna']);
+    expect(filterByGroup(guests, ALL_GROUPS)).toHaveLength(5);
+  });
+
+  it('sorts by the name of the group, then by the name of the guest, without a group last', () => {
+    expect(names(sortGuests(guests, 'group', 'de-DE', groups))).toEqual([
+      'Cleo',
+      'Zoe',
+      'Ada',
+      'Anna',
+      'Ben',
+    ]);
+  });
+
+  it('keeps the guests of two groups with the same name apart', () => {
+    const twins = [group('a', 'Freunde'), group('b', 'Freunde')];
+    const mixed = [
+      guest('1', 'Ada', { groupId: 'b' }),
+      guest('2', 'Ben', { groupId: 'a' }),
+      guest('3', 'Cleo', { groupId: 'b' }),
+      guest('4', 'Dan', { groupId: 'a' }),
+    ];
+    expect(names(sortGuests(mixed, 'group', 'de-DE', twins))).toEqual([
+      'Ben',
+      'Dan',
+      'Ada',
+      'Cleo',
+    ]);
+  });
+
+  it('sorts groups by name without changing the given list', () => {
+    expect(sortGroups(groups, 'de-DE').map(({ id }) => id)).toEqual(['gr2', 'gr1']);
+    expect(groups[0]?.id).toBe('gr1');
+  });
+
+  it('reads the group of the address, all for a deleted or unknown one', () => {
+    expect(toGroupFilter('gr1', groups)).toBe('gr1');
+    expect(toGroupFilter(NO_GROUP, groups)).toBe(NO_GROUP);
+    expect(toGroupFilter(undefined, groups)).toBe(ALL_GROUPS);
+    expect(toGroupFilter('deleted', groups)).toBe(ALL_GROUPS);
+    expect(toGroupFilter(NO_GROUP, [])).toBe(ALL_GROUPS);
+  });
+
+  it('builds the address of the shared page', () => {
+    expect(groupLinkUrl('https://vyte.example.com', 'a/b')).toBe(
+      'https://vyte.example.com/join/a%2Fb',
+    );
   });
 });

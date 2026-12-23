@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AppConfigService } from '@core/config/app-config';
 import { I18nService } from '@core/i18n/i18n.service';
 import { formatLocalDate } from '@core/i18n/local-date';
@@ -38,15 +38,21 @@ import { UiText } from '@shared/ui/text/text';
 import { UiToastService } from '@shared/ui/toast/toast.service';
 import { Guest } from '../../model/guest';
 import {
+  ALL_GROUPS,
   clampPage,
   countPages,
+  filterByGroup,
   filterGuests,
   GUEST_PAGE_SIZE,
   GuestFilter,
+  GuestGroupFilter,
   guestLinkUrl,
   GuestSort,
+  NO_GROUP,
   pageOf,
+  sortGroups,
   sortGuests,
+  toGroupFilter,
   toGuestFilter,
   toGuestSort,
 } from '../../model/guest-list';
@@ -60,14 +66,16 @@ import { HostAnswerDialog, HostAnswerDialogData } from '../host-answer-dialog/ho
 /**
  * The guest list of an event on `/events/:id/guests`: the counts, adding one guest or a pasted
  * list, filter, sort and search, and a row per guest with their link, answer and changes, 25 to a
- * page. Page, filter and sort live in the address (`?page=2&filter=accepted&sort=answered`), so
- * the back button and a shared link keep them; the search stays on the page. A past event only
- * shows the list and its export.
+ * page. Page, filters and sort live in the address
+ * (`?page=2&filter=accepted&group=<id>&sort=answered`), so the back button and a shared link keep
+ * them; the search stays on the page. What is about groups only shows once the event has some. A
+ * past event only shows the list and its export.
  */
 @Component({
   selector: 'app-guest-list',
   imports: [
     FormField,
+    RouterLink,
     TranslatePipe,
     AsyncContent,
     FailureAlert,
@@ -93,6 +101,8 @@ export class GuestList {
   /** Query parameters, bound the same way. Unknown values fall back to the defaults. */
   readonly page = input(1, { transform: (value: unknown) => numberAttribute(value, 1) });
   readonly filter = input<string>();
+  /** Id of a group, or `none` for the guests without one. */
+  readonly group = input<string>();
   readonly sort = input<string>();
 
   private readonly _store = inject(GuestsStore);
@@ -109,7 +119,16 @@ export class GuestList {
   private readonly _listHeading = viewChild<ElementRef<HTMLElement>>('listHeading');
 
   private readonly _filter = computed(() => toGuestFilter(this.filter()));
-  private readonly _sort = computed(() => toGuestSort(this.sort()));
+  /** By name, for the filter and the dialogs. */
+  private readonly _groups = computed(() => sortGroups(this._store.groups(), this._i18n.locale()));
+  private readonly _groupNames = computed(
+    () => new Map(this._groups().map(({ id, name }) => [id, name])),
+  );
+  private readonly _groupFilter = computed(() => toGroupFilter(this.group(), this._groups()));
+  private readonly _sort = computed(() => {
+    const sort = toGuestSort(this.sort());
+    return sort === 'group' && this._groups().length === 0 ? 'name' : sort;
+  });
   private readonly _search = signal({ query: '' });
   private readonly _searchForm = form(this._search);
 
@@ -120,11 +139,23 @@ export class GuestList {
 
   private readonly _visible = computed(() =>
     sortGuests(
-      filterGuests(this._store.guests(), this._filter(), this._search().query),
+      filterGuests(
+        filterByGroup(this._store.guests(), this._groupFilter()),
+        this._filter(),
+        this._search().query,
+        this._groups(),
+      ),
       this._sort(),
       this._i18n.locale(),
+      this._groups(),
     ),
   );
+
+  /** A row names its group and the filter needs them, so the list waits for both. */
+  private readonly _listState = computed(() => {
+    const guests = this._store.guestsState();
+    return guests.loadingState === 'success' ? this._store.groupsState() : guests;
+  });
 
   private readonly _pageCount = computed(() => countPages(this._visible().length));
   /** A page beyond the end, e.g. after removing the last guest on it, shows the last one. */
@@ -132,22 +163,42 @@ export class GuestList {
   private readonly _pageGuests = computed(() => pageOf(this._visible(), this._page()));
 
   /**
-   * Computed, so the labels follow the language. Each answer with the number of guests it shows
-   * (guests, not persons: the counts above add the companions).
+   * Computed, so the labels follow the language. Each answer with the number of guests it shows in
+   * the chosen group (guests, not persons: the counts above add the companions).
    */
   private readonly _filterOptions = computed((): FormSelectOption<GuestFilter>[] =>
     (['all', 'accepted', 'declined', 'pending'] as const).map((value) => ({
       value,
       label: this._i18n.translate('guestList.filter.withCount', {
         label: this._i18n.translate(`guestList.filter.${value}`),
-        count: filterGuests(this._store.guests(), value, '').length,
+        count: filterGuests(filterByGroup(this._store.guests(), this._groupFilter()), value, '')
+          .length,
       }),
     })),
   );
 
+  /** Each group with the number of its guests under the chosen answer. */
+  private readonly _groupOptions = computed((): FormSelectOption<GuestGroupFilter>[] => {
+    const guests = filterGuests(this._store.guests(), this._filter(), '');
+    return [
+      { value: ALL_GROUPS, label: this._i18n.translate('guestList.group.all') },
+      ...this._groups().map(({ id, name }) => ({ value: id, label: name })),
+      { value: NO_GROUP, label: this._i18n.translate('guestList.group.none') },
+    ].map(({ value, label }) => ({
+      value,
+      label: this._i18n.translate('guestList.filter.withCount', {
+        label,
+        count: filterByGroup(guests, value).length,
+      }),
+    }));
+  });
+
   private readonly _sortOptions = computed((): FormSelectOption<GuestSort>[] => [
     { value: 'name', label: this._i18n.translate('guestList.sort.name') },
     { value: 'answered', label: this._i18n.translate('guestList.sort.answered') },
+    ...(this._groups().length > 0
+      ? [{ value: 'group' as const, label: this._i18n.translate('guestList.sort.group') }]
+      : []),
   ]);
 
   private readonly _exportUrl = computed(() => this._store.exportUrl(this._i18n.language()));
@@ -212,6 +263,10 @@ export class GuestList {
     void this._navigate({ filter: filter === 'all' || !filter ? null : filter, page: null });
   }
 
+  private _setGroup(group: GuestGroupFilter | null): void {
+    void this._navigate({ group: group === ALL_GROUPS || !group ? null : group, page: null });
+  }
+
   private _setSort(sort: GuestSort | null): void {
     void this._navigate({ sort: sort === 'name' || !sort ? null : sort, page: null });
   }
@@ -265,7 +320,11 @@ export class GuestList {
   private _add(): void {
     this._store.resetMutations();
     const ref = this._dialog.open<Guest, GuestFormDialogData>(GuestFormDialog, {
-      data: { save: (draft) => this._store.create(draft), state: this._store.mutationState },
+      data: {
+        groups: this._groups(),
+        save: (draft) => this._store.create(draft),
+        state: this._store.mutationState,
+      },
     });
     void ref.closed.then((guest) => {
       if (guest) {
@@ -279,7 +338,11 @@ export class GuestList {
   private _addMany(): void {
     this._store.resetMutations();
     const ref = this._dialog.open<Guest[], GuestsBulkDialogData>(GuestsBulkDialog, {
-      data: { save: (bulk) => this._store.createBulk(bulk), state: this._store.mutationState },
+      data: {
+        groups: this._groups(),
+        save: (bulk) => this._store.createBulk(bulk),
+        state: this._store.mutationState,
+      },
     });
     void ref.closed.then((guests) => {
       if (guests) {
@@ -302,6 +365,7 @@ export class GuestList {
     const ref = this._dialog.open<Guest, GuestFormDialogData>(GuestFormDialog, {
       data: {
         guest,
+        groups: this._groups(),
         save: (draft) => this._store.update(guest.id, draft),
         state: this._store.mutationState,
       },

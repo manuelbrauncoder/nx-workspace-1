@@ -10,7 +10,7 @@ import { AsyncState, failed, idle, loading, success } from '@core/state/async-st
 import { UiConfirmDialogService } from '@shared/ui/confirm-dialog/confirm-dialog.service';
 import { UiDialogService } from '@shared/ui/dialog/dialog.service';
 import { UiToastService } from '@shared/ui/toast/toast.service';
-import { Guest, VyteEvent } from '../../model/guest';
+import { Guest, GuestGroup, VyteEvent } from '../../model/guest';
 import { countGuests } from '../../model/guest-list';
 import { GuestsStore } from '../../state/guests.store';
 import { GuestList } from './guest-list';
@@ -104,6 +104,8 @@ describe('GuestList', () => {
       eventState?: AsyncState;
       guests?: Guest[];
       guestsState?: AsyncState;
+      groups?: GuestGroup[];
+      groupsState?: AsyncState;
       mutationState?: AsyncState;
       /** Query of the address, e.g. `?page=2`. */
       query?: string;
@@ -126,6 +128,8 @@ describe('GuestList', () => {
             eventState: signal(options.eventState ?? success()),
             guests: guestsSignal,
             guestsState: signal(options.guestsState ?? success()),
+            groups: signal(options.groups ?? []),
+            groupsState: signal(options.groupsState ?? success()),
             counts: signal(countGuests(guests)),
             mutationState: signal(options.mutationState ?? idle()),
           },
@@ -1006,5 +1010,137 @@ describe('GuestList', () => {
     });
 
     await expect(element).toBeAccessible();
+  });
+
+  describe('groups', () => {
+    const GROUPS = [
+      { id: 'gr1', name: 'Kollegium' },
+      { id: 'gr2', name: 'Familie' },
+    ] as GuestGroup[];
+    const GROUPED = [
+      { ...GUESTS[0]!, groupId: 'gr1' },
+      { ...GUESTS[1]!, groupId: 'gr2' },
+      GUESTS[2]!,
+    ];
+    const grouped = (options: Parameters<typeof render>[0] = {}) =>
+      render({ guests: GROUPED, groups: GROUPS, ...options });
+    const selects = (element: HTMLElement) =>
+      Array.from(element.querySelectorAll<HTMLElement>('.guest-list__tools app-form-select'));
+
+    async function options(select: HTMLElement): Promise<HTMLElement[]> {
+      select.querySelector('button')!.click();
+      await settle();
+      return Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
+    }
+
+    it('links to the groups, also after the event', async () => {
+      const { element } = await render({ event: { ...EVENT, past: true } });
+
+      const link = Array.from(element.querySelectorAll('a')).find(
+        (candidate) => candidate.textContent?.trim() === 'Gruppen',
+      );
+      expect(link?.getAttribute('href')).toBe('/events/e1/guests/groups');
+    });
+
+    it('shows nothing else about groups while the event has none', async () => {
+      const { element } = await render({ query: '?group=none&sort=group' });
+
+      expect(selects(element)).toHaveLength(2);
+      expect(element.textContent).toContain('Nach Name suchen');
+      expect(cardNames(element)).toEqual(['Ada Lovelace', 'Ben Müller', 'Cleo Ángel']);
+      const sorts = await options(selects(element)[1]!);
+      expect(sorts.map((option) => option.textContent?.trim())).toEqual([
+        'Name',
+        'Neueste Antworten',
+      ]);
+    });
+
+    it('names the group on the row of a guest', async () => {
+      const { element } = await grouped();
+
+      const row = (id: string) => element.querySelector(`[data-guest="${id}"] .guest-row__group`);
+      expect(row('g1')?.textContent).toContain('Kollegium');
+      expect(row('g2')?.textContent).toContain('Familie');
+      expect(row('g3')).toBeNull();
+    });
+
+    it('filters by a group and keeps the choice in the address', async () => {
+      const { element, router } = await grouped({ query: '?page=2' });
+
+      const choices = await options(selects(element)[1]!);
+      expect(choices.map((option) => option.textContent?.trim())).toEqual([
+        'Alle Gruppen (3)',
+        'Familie (1)',
+        'Kollegium (1)',
+        'Ohne Gruppe (1)',
+      ]);
+      choices[1]!.click();
+      await settle();
+
+      expect(router.url).toBe('/events/e1/guests?group=gr2');
+      expect(cardNames(element)).toEqual(['Ben Müller']);
+      // The answers now count within the group.
+      const answers = await options(selects(element)[0]!);
+      expect(answers.map((option) => option.textContent?.trim())).toEqual([
+        'Alle (1)',
+        'Zusagen (0)',
+        'Absagen (1)',
+        'Offen (0)',
+      ]);
+    });
+
+    it('reads the filter for guests without a group from the address', async () => {
+      const { element } = await grouped({ query: '?group=none' });
+
+      expect(cardNames(element)).toEqual(['Cleo Ángel']);
+    });
+
+    it('shows everybody for a group that is gone', async () => {
+      const { element } = await grouped({ query: '?group=deleted' });
+
+      expect(cardNames(element)).toHaveLength(3);
+      expect(selects(element)[1]!.textContent).toContain('Alle Gruppen (3)');
+    });
+
+    it('sorts by group, guests without one last', async () => {
+      const { element } = await grouped({ query: '?sort=group' });
+
+      expect(cardNames(element)).toEqual(['Ben Müller', 'Ada Lovelace', 'Cleo Ángel']);
+      expect(selects(element)[2]!.querySelector('button')?.textContent).toContain('Gruppe');
+    });
+
+    it('finds the guests of a group by its name', async () => {
+      const { element } = await grouped();
+      expect(element.textContent).toContain('Nach Name oder Gruppe suchen');
+
+      await search(element, 'famil');
+
+      expect(cardNames(element)).toEqual(['Ben Müller']);
+    });
+
+    it('offers the groups by name in the dialogs', async () => {
+      const { element } = await grouped();
+
+      buttonWith(element, 'Gast hinzufügen')!.click();
+
+      const { data } = open.mock.calls[0]![1];
+      expect(data.groups.map(({ name }: GuestGroup) => name)).toEqual(['Familie', 'Kollegium']);
+    });
+
+    it('says so when the groups cannot be loaded, instead of a list without them', async () => {
+      const { element } = await grouped({
+        groups: [],
+        groupsState: failed(new Failure('server', 'Down')),
+      });
+
+      expect(element.textContent).toContain('Die Gäste konnten nicht geladen werden');
+      expect(cardNames(element)).toEqual([]);
+    });
+
+    it('has no accessibility violations', async () => {
+      const { element } = await grouped();
+
+      await expect(element).toBeAccessible();
+    });
   });
 });

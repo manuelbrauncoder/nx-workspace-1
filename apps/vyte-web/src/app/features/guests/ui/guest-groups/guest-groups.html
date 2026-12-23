@@ -1,0 +1,106 @@
+<app-async-content
+  class="guest-groups"
+  [state]="_store.eventState()"
+  [failureHeading]="'guestGroups.loadFailed' | t"
+  [loadingLabel]="'guestGroups.loading' | t"
+  (retry)="_store.reload()"
+  retryable
+>
+  <ng-template>
+    <a
+      class="guest-groups__back"
+      [routerLink]="['/events', id(), 'guests']"
+      appUiButton
+      variant="ghost"
+    >
+      <app-ui-icon name="arrowLeft" />
+      {{ 'guestGroups.back' | t }}
+    </a>
+
+    @if (_readonly()) {
+      <app-ui-alert class="guest-groups__past" [heading]="'guestGroups.past.heading' | t">
+        {{ 'guestGroups.past.description' | t }}
+      </app-ui-alert>
+    }
+
+    <section aria-labelledby="guest-groups-heading">
+      <div class="guest-groups__head">
+        <h2 id="guest-groups-heading" #heading appUiText="heading" tabindex="-1">
+          {{ 'guestGroups.heading' | t }}
+        </h2>
+        <!-- Not before the groups are there: a new one is added to the loaded list. -->
+        @if (!_readonly() && _state().loadingState === 'success') {
+          <button (click)="_add()" appUiButton type="button">
+            <app-ui-icon name="plus" />
+            {{ 'guestGroups.add' | t }}
+          </button>
+        }
+      </div>
+      @if (!_readonly()) {
+        <p class="guest-groups__description" appUiText="muted">
+          {{ 'guestGroups.description' | t }}
+        </p>
+      }
+
+      @if (_store.groupMutationState().failure; as failure) {
+        <app-failure-alert
+          class="guest-groups__failure"
+          [failure]="failure"
+          [heading]="'guestGroups.actionFailed' | t"
+          [headingLevel]="3"
+          [message]="failure.kind === 'conflict' ? ('guestGroups.conflict' | t) : undefined"
+        />
+      }
+
+      <app-async-content
+        class="guest-groups__body"
+        [state]="_state()"
+        [failureHeading]="'guestGroups.loadFailed' | t"
+        [failureHeadingLevel]="3"
+        [loadingLabel]="'guestGroups.loading' | t"
+        (retry)="_store.reload()"
+        loadingIndicator="skeleton"
+        retryable
+      >
+        <ng-template>
+          @if (_rows().length === 0) {
+            <app-ui-empty
+              [heading]="'guestGroups.empty.heading' | t"
+              [description]="
+                (_readonly()
+                  ? 'guestGroups.empty.descriptionPast'
+                  : 'guestGroups.empty.description'
+                ) | t
+              "
+              [headingLevel]="3"
+              icon="users"
+            />
+          } @else {
+            <ul appUiList>
+              @for (row of _rows(); track row.group.id) {
+                <li appUiListItem>
+                  <app-guest-group-row
+                    [group]="row.group"
+                    [guestCount]="row.guestCount"
+                    [allDay]="_store.event()?.allDay ?? false"
+                    [readonly]="_readonly()"
+                    [canShare]="_canShare()"
+                    (copyLink)="_copy(row.group)"
+                    (shareLink)="_share(row.group)"
+                    (showQr)="_showQr(row.group)"
+                    (showGuests)="_showGuests(row.group)"
+                    (edit)="_edit(row.group)"
+                    (renewLink)="_renew(row.group)"
+                    (turnOffLink)="_turnOff(row.group)"
+                    (turnOnLink)="_turnOn(row.group)"
+                    (remove)="_remove(row.group)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+        </ng-template>
+      </app-async-content>
+    </section>
+  </ng-template>
+</app-async-content>

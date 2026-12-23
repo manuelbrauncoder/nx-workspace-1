@@ -22,6 +22,14 @@
         [decreaseLabel]="'guestList.form.companionsDecrease' | t"
         [increaseLabel]="'guestList.form.companionsIncrease' | t"
       />
+      @if (_data.groups.length > 0) {
+        <app-form-select
+          [formField]="_bulkForm.group"
+          [label]="'guestList.form.group' | t"
+          [description]="'guestList.bulk.groupDescription' | t"
+          [options]="_groupOptions()"
+        />
+      }
       @if (_failure(); as failure) {
         <app-failure-alert
           [failure]="failure"

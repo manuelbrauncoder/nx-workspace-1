@@ -33,7 +33,9 @@
     "result": "{{ count }} of {{ total }} guests",
     "none": "No guest matches the filter and search.",
     "resultPaged": "{{ count }} of {{ total }} guests, page {{ page }} of {{ pages }}",
-    "pages": "Pages of the guest list"
+    "pages": "Pages of the guest list",
+    "searchGroups": "Search by name or group",
+    "group": "Group"
   },
   "filter": {
     "all": "All",
@@ -44,7 +46,8 @@
   },
   "sort": {
     "name": "Name",
-    "answered": "Newest answers"
+    "answered": "Newest answers",
+    "group": "Group"
   },
   "empty": {
     "heading": "No guests yet",
@@ -98,7 +101,8 @@
     "allowanceNone": "No companions",
     "qr": "Show QR code",
     "childrenOne": "(1 child)",
-    "children": "({{ count }} children)"
+    "children": "({{ count }} children)",
+    "group": "Group"
   },
   "form": {
     "addHeading": "Add guest",
@@ -118,7 +122,10 @@
     "conflict": "The list is full or the event is over.",
     "saving": "Saving",
     "save": "Save",
-    "add": "Add"
+    "add": "Add",
+    "group": "Group (optional)",
+    "groupDescription": "Only for your team. If the group has its own start, the guest sees that one.",
+    "noGroup": "No group"
   },
   "bulk": {
     "heading": "Paste a list",
@@ -132,7 +139,8 @@
     "companions": "Companions for everyone",
     "companionsDescription": "Can be changed for each guest afterwards.",
     "failed": "The guests could not be added",
-    "submit": "Add all"
+    "submit": "Add all",
+    "groupDescription": "Applies to every name of this list."
   },
   "answer": {
     "heading": "Record answer for {{ name }}",
@@ -164,6 +172,14 @@
     "heading": "QR code for {{ name }}",
     "description": "{{ name }} scans the code with the camera and lands right on the invitation. Without a camera, the link below works too.",
     "label": "QR code of the invitation for {{ name }}",
-    "link": "Link"
+    "link": "Link",
+    "groupHeading": "QR code for the group {{ name }}",
+    "groupDescription": "Whoever scans the code with the camera lands on the invitation and answers with their own name. Without a camera, the link below works too.",
+    "groupLabel": "QR code of the invitation for the group {{ name }}"
+  },
+  "groups": "Groups",
+  "group": {
+    "all": "All groups",
+    "none": "No group"
   }
 }

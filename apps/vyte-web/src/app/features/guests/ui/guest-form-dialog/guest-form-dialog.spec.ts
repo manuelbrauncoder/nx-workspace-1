@@ -4,7 +4,7 @@ import { Failure } from '@core/failure/failure';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { AsyncState, failed, idle, loading } from '@core/state/async-state';
 import { provideUiDialogTesting } from '@shared/testing/dialog-testing';
-import { Guest } from '../../model/guest';
+import { Guest, GuestGroup } from '../../model/guest';
 import { guestListI18n } from '../guest-list/guest-list.i18n';
 import { GuestFormDialog, GuestFormDialogData } from './guest-form-dialog';
 
@@ -27,17 +27,43 @@ const GUEST: Guest = {
   updatedAt: new Date('2026-11-01T09:00:00.000Z'),
 };
 
+const GROUPS = [
+  { id: 'gr1', name: 'Familie' },
+  { id: 'gr2', name: 'Freunde' },
+] as GuestGroup[];
+
 describe('GuestFormDialog', () => {
   const close = vi.fn();
   const save = vi.fn();
 
-  beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    // jsdom has no ResizeObserver, the select trigger measures itself with one.
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  });
 
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
-  async function render(options: { guest?: Guest; state?: AsyncState } = {}) {
+  async function render(
+    options: { guest?: Guest; groups?: GuestGroup[]; state?: AsyncState } = {},
+  ) {
     const state = signal(options.state ?? idle());
-    const data: GuestFormDialogData = { save, state, guest: options.guest };
+    const data: GuestFormDialogData = {
+      save,
+      state,
+      guest: options.guest,
+      groups: options.groups ?? [],
+    };
     TestBed.configureTestingModule({
       providers: provideUiDialogTesting({ data, close }),
     });
@@ -62,6 +88,48 @@ describe('GuestFormDialog', () => {
 
   const stepper = (element: HTMLElement, label: string) =>
     element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+  async function chooseGroup(element: HTMLElement, text: string): Promise<void> {
+    element.querySelector<HTMLButtonElement>('app-form-select button')!.click();
+    await settle();
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+      .find((option) => option.textContent?.trim() === text)!
+      .click();
+    await settle();
+  }
+
+  it('has no group field while the event has no groups', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('app-form-select')).toBeNull();
+  });
+
+  it('puts a guest into a group', async () => {
+    const { element } = await render({ guest: GUEST, groups: GROUPS });
+    const trigger = element.querySelector('app-form-select button')!;
+    expect(trigger.textContent).toContain('Ohne Gruppe');
+
+    await chooseGroup(element, 'Freunde');
+    await submit(element);
+
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ groupId: 'gr2' }));
+  });
+
+  it('starts with the group of the guest and takes them out of it', async () => {
+    const { element } = await render({ guest: { ...GUEST, groupId: 'gr1' }, groups: GROUPS });
+    expect(element.querySelector('app-form-select button')?.textContent).toContain('Familie');
+
+    await chooseGroup(element, 'Ohne Gruppe');
+    await submit(element);
+
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ groupId: null }));
+  });
+
+  it('has no accessibility violations with the group field', async () => {
+    const { element } = await render({ groups: GROUPS });
+
+    await expect(element).toBeAccessible();
+  });
 
   it('adds a guest: empty form, add heading and button', async () => {
     const { element } = await render();
@@ -127,6 +195,7 @@ describe('GuestFormDialog', () => {
       name: 'Ada Lovelace',
       note: 'Kennt Ben',
       maxCompanions: 1,
+      groupId: null,
     });
     expect(close).toHaveBeenCalledWith(GUEST);
   });

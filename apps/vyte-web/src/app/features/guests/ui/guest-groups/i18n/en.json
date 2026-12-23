@@ -1,0 +1,91 @@
+{
+  "title": "Groups",
+  "titleFor": "Groups · {{ title }}",
+  "heading": "Groups",
+  "back": "To the guest list",
+  "description": "Put guests into a group or share the link of the group, e.g. in a group chat. Whoever opens it enters their name and answers. Only your team sees the name of the group.",
+  "loading": "Loading groups …",
+  "loadFailed": "The groups could not be loaded",
+  "past": {
+    "heading": "The event is over",
+    "description": "The groups can only be viewed now. You can still turn a link off."
+  },
+  "add": "Create group",
+  "empty": {
+    "heading": "No groups yet",
+    "description": "Create groups, e.g. family, friends or colleagues.",
+    "descriptionPast": "This event had no groups."
+  },
+  "added": "Group {{ name }} created",
+  "saved": "Group {{ name }} saved",
+  "actionFailed": "The change did not work",
+  "conflict": "That is not possible now: the event is over. Reload the page and check it.",
+  "copied": "Link of the group {{ name }} copied",
+  "row": {
+    "guests": "{{ count }} guests",
+    "guestsOne": "1 guest",
+    "guestsOf": "{{ count }} of at most {{ max }} guests",
+    "allowance": "Up to {{ count }} companions each through the link",
+    "allowanceOne": "Up to 1 companion each through the link",
+    "allowanceNone": "No companions through the link",
+    "startTime": "Starts at {{ time }}",
+    "full": "Full, the link takes no more answers",
+    "off": "Link is off",
+    "actions": "Actions for the group {{ name }}",
+    "copy": "Copy link",
+    "copyNamed": "Copy link for the group {{ name }}",
+    "share": "Share",
+    "qr": "Show QR code",
+    "showGuests": "Show guests",
+    "edit": "Edit",
+    "renew": "Renew link",
+    "turnOff": "Turn link off",
+    "turnOffNamed": "Turn link off for the group {{ name }}",
+    "turnOn": "Turn link on",
+    "turnOnNamed": "Turn link on for the group {{ name }}",
+    "delete": "Delete"
+  },
+  "form": {
+    "addHeading": "Create group",
+    "editHeading": "Edit group {{ name }}",
+    "name": "Name",
+    "nameDescription": "Only for your team, e.g. “Family” or “Friends”.",
+    "nameRequired": "Please enter a name.",
+    "nameBlank": "The name cannot be only spaces.",
+    "nameTooLong": "At most {{ max }} characters.",
+    "companions": "Companions",
+    "companionsDescription": "How many people everyone who answers through the link may bring.",
+    "companionsEditDescription": "A change only applies to new answers through the link. Guests already on the list keep their companions.",
+    "startTime": "Start for the group (optional)",
+    "startTimeDescription": "Time on the first day of the event, if the group comes earlier or later. Empty: the start of the event.",
+    "maxGuests": "At most this many guests (optional)",
+    "maxGuestsDescription": "From this number on the link takes no more answers. Counts every guest of the group, also those who declined, but no companions.",
+    "maxGuestsInvalid": "Please enter a whole number from 1 to {{ max }}.",
+    "failed": "The group could not be saved",
+    "conflict": "The event is over or already has {{ max }} groups, which is the most.",
+    "badRequest": "The start for the group must be before the end of the event.",
+    "add": "Create",
+    "allDayHint": "The event is all-day, so there is no time here. Give the event a start time, then the group can have its own."
+  },
+  "renew": {
+    "heading": "Create a new link for the group {{ name }}?",
+    "description": "The current link stops working. Whoever has answered keeps their personal link.",
+    "confirm": "Create new link",
+    "done": "New link created for the group {{ name }}"
+  },
+  "turnOff": {
+    "heading": "Turn off the link of the group {{ name }}?",
+    "description": "Nobody can answer through the link any more. Whoever has answered keeps their personal link. Turning it on again creates a new link.",
+    "descriptionPast": "The link stops working and cannot be turned on again, because the event is over.",
+    "confirm": "Turn link off",
+    "done": "Link of the group {{ name }} turned off"
+  },
+  "turnedOn": "New link turned on for the group {{ name }}",
+  "delete": {
+    "heading": "Delete the group {{ name }}?",
+    "description": "The guests and their answers stay on the list, only without a group. The link of the group stops working.",
+    "descriptionTime": "The guests and their answers stay on the list, only without a group. They see the start of the event again. The link of the group stops working.",
+    "confirm": "Delete group",
+    "done": "Group {{ name }} deleted"
+  }
+}

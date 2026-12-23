@@ -3,6 +3,7 @@ import { form, FormField, FormRoot, max, min, validate } from '@angular/forms/si
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { FailureAlert } from '@shared/failure-alert/failure-alert';
+import { FormSelect } from '@shared/form-controls/form-select/form-select';
 import { FormStepper } from '@shared/form-controls/form-stepper/form-stepper';
 import { FormTextarea } from '@shared/form-controls/form-textarea/form-textarea';
 import { UiButton } from '@shared/ui/button/button';
@@ -12,16 +13,20 @@ import {
   Guest,
   GUEST_COMPANIONS_MAX,
   GUEST_NAME_MAX_LENGTH,
+  GuestGroup,
   GUESTS_BULK_MAX,
   GuestsBulk,
 } from '../../model/guest';
-import { parseNames } from '../../model/guest-list';
-import { GuestDialogData } from '../guest-dialog-data';
+import { NO_GROUP, parseNames } from '../../model/guest-list';
+import { groupOptions, GuestDialogData } from '../guest-dialog-data';
 
-export type GuestsBulkDialogData = GuestDialogData<GuestsBulk, Guest[]>;
+export interface GuestsBulkDialogData extends GuestDialogData<GuestsBulk, Guest[]> {
+  /** To choose from. Without any the dialog has no such field. */
+  groups: readonly GuestGroup[];
+}
 
 /**
- * A pasted list of names, one per line, with one allowance for all. Closes with the new guests.
+ * A pasted list of names, one per line, with one allowance and group for all. Closes with the new guests.
  * The backend adds all of them or none.
  */
 @Component({
@@ -31,6 +36,7 @@ export type GuestsBulkDialogData = GuestDialogData<GuestsBulk, Guest[]>;
     FormRoot,
     TranslatePipe,
     FailureAlert,
+    FormSelect,
     FormStepper,
     FormTextarea,
     UiButton,
@@ -49,7 +55,12 @@ export class GuestsBulkDialog {
   private readonly _saving = computed(() => this._data.state().loadingState === 'loading');
   private readonly _failure = computed(() => this._data.state().failure);
 
-  private readonly _model = signal({ names: '', maxCompanions: 0 });
+  /** Computed, so "no group" follows the language. */
+  private readonly _groupOptions = computed(() =>
+    groupOptions(this._data.groups, this._i18n.translate('guestList.form.noGroup')),
+  );
+
+  private readonly _model = signal({ names: '', maxCompanions: 0, group: NO_GROUP });
   private readonly _names = computed(() => parseNames(this._model().names));
 
   private readonly _bulkForm = form(
@@ -86,9 +97,11 @@ export class GuestsBulkDialog {
   );
 
   private async _save(): Promise<void> {
+    const { maxCompanions, group } = this._model();
     const guests = await this._data.save({
       names: this._names(),
-      maxCompanions: this._model().maxCompanions,
+      maxCompanions,
+      groupId: group === NO_GROUP ? null : group,
     });
     if (guests) {
       this._dialogRef.close(guests);

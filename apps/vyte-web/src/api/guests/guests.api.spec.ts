@@ -54,36 +54,52 @@ describe('GuestsApi', () => {
   });
 
   it('adds a guest with POST', async () => {
-    const guest = firstValueFrom(api.create('e/1', { name: ' Ada ', note: '', maxCompanions: 1 }));
+    const guest = firstValueFrom(
+      api.create('e/1', { name: ' Ada ', note: '', maxCompanions: 1, groupId: null }),
+    );
     const request = backend.expectOne(GUESTS);
     request.flush({ guest: DTO }, { status: 201, statusText: 'Created' });
 
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ name: 'Ada', note: null, maxCompanions: 1 });
+    expect(request.request.body).toEqual({
+      name: 'Ada',
+      note: null,
+      maxCompanions: 1,
+      groupId: null,
+    });
     expect((await guest).id).toBe('g/1');
   });
 
   it('adds a list of guests at once', async () => {
     const guests = firstValueFrom(
-      api.createBulk('e/1', { names: ['Ada', ' ', 'Linus'], maxCompanions: 0 }),
+      api.createBulk('e/1', { names: ['Ada', ' ', 'Linus'], maxCompanions: 0, groupId: null }),
     );
     const request = backend.expectOne(`${GUESTS}/bulk`);
     request.flush({ guests: [DTO, { ...DTO, id: 'g2' }] }, { status: 201, statusText: 'Created' });
 
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ names: ['Ada', 'Linus'], maxCompanions: 0 });
+    expect(request.request.body).toEqual({
+      names: ['Ada', 'Linus'],
+      maxCompanions: 0,
+      groupId: null,
+    });
     expect(await guests).toHaveLength(2);
   });
 
   it('updates a guest with PATCH and encodes its id', async () => {
     const guest = firstValueFrom(
-      api.update('e/1', 'g/1', { name: 'Ada', note: ' Vegan ', maxCompanions: 2 }),
+      api.update('e/1', 'g/1', { name: 'Ada', note: ' Vegan ', maxCompanions: 2, groupId: null }),
     );
     const request = backend.expectOne(`${GUESTS}/g%2F1`);
     request.flush({ guest: DTO });
 
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toEqual({ name: 'Ada', note: 'Vegan', maxCompanions: 2 });
+    expect(request.request.body).toEqual({
+      name: 'Ada',
+      note: 'Vegan',
+      maxCompanions: 2,
+      groupId: null,
+    });
     await guest;
   });
 

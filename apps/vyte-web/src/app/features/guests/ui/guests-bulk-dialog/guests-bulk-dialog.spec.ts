@@ -4,19 +4,39 @@ import { Failure } from '@core/failure/failure';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { AsyncState, failed, idle, loading } from '@core/state/async-state';
 import { provideUiDialogTesting } from '@shared/testing/dialog-testing';
+import { GuestGroup } from '../../model/guest';
 import { guestListI18n } from '../guest-list/guest-list.i18n';
 import { GuestsBulkDialog, GuestsBulkDialogData } from './guests-bulk-dialog';
+
+const GROUPS = [
+  { id: 'gr1', name: 'Familie' },
+  { id: 'gr2', name: 'Freunde' },
+] as GuestGroup[];
 
 describe('GuestsBulkDialog', () => {
   const close = vi.fn();
   const save = vi.fn();
 
-  beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    // jsdom has no ResizeObserver, the select trigger measures itself with one.
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  });
 
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
-  async function render(state: AsyncState = idle()) {
-    const data: GuestsBulkDialogData = { save, state: signal(state) };
+  async function render(state: AsyncState = idle(), groups: GuestGroup[] = []) {
+    const data: GuestsBulkDialogData = { save, state: signal(state), groups };
     TestBed.configureTestingModule({
       providers: provideUiDialogTesting({ data, close }),
     });
@@ -103,8 +123,35 @@ describe('GuestsBulkDialog', () => {
     await settle();
     await submit(element);
 
-    expect(save).toHaveBeenCalledWith({ names: ['Ada', 'Grace'], maxCompanions: 1 });
+    expect(save).toHaveBeenCalledWith({
+      names: ['Ada', 'Grace'],
+      maxCompanions: 1,
+      groupId: null,
+    });
     expect(close).toHaveBeenCalledWith(added);
+  });
+
+  async function chooseGroup(element: HTMLElement, text: string): Promise<void> {
+    element.querySelector<HTMLButtonElement>('app-form-select button')!.click();
+    await settle();
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+      .find((option) => option.textContent?.trim() === text)!
+      .click();
+    await settle();
+  }
+
+  it('puts the whole list into a group, a field only for an event with groups', async () => {
+    const without = await render();
+    expect(without.element.querySelector('app-form-select')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const { element } = await render(idle(), GROUPS);
+    await expect(element).toBeAccessible();
+    await paste(element, 'Ada');
+    await chooseGroup(element, 'Familie');
+    await submit(element);
+
+    expect(save).toHaveBeenCalledWith({ names: ['Ada'], maxCompanions: 0, groupId: 'gr1' });
   });
 
   it('stays open when saving fails', async () => {

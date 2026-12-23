@@ -76,6 +76,15 @@ describe('FormText', () => {
     await expect(element).toBeAccessible();
   });
 
+  it('asks a phone for the keyboard of `inputMode`, by default for none', async () => {
+    const numeric = await render({ inputMode: 'numeric' });
+    expect(numeric.input.getAttribute('inputmode')).toBe('numeric');
+    expect(numeric.input.type).toBe('text');
+
+    const plain = await render();
+    expect(plain.input.hasAttribute('inputmode')).toBe(false);
+  });
+
   it('leaves the language to the page by default', async () => {
     const { input } = await render();
 

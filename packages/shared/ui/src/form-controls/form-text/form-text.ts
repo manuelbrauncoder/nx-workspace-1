@@ -44,6 +44,8 @@ export class FormText implements FormValueControl<string> {
   readonly type = input<FormTextType>('text');
   readonly placeholder = input<string>();
   readonly autocomplete = input<string>();
+  /** The keyboard of a phone, e.g. `numeric` for a whole number. The value stays text. */
+  readonly inputMode = input<'numeric' | 'decimal'>();
   /**
    * Language of the text typed in, when it differs from the page, e.g. the English version of a
    * text. Sets `lang` on the input only, the label stays in the page language. A `placeholder` is

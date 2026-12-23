@@ -2,3 +2,9 @@
   display: grid;
   gap: 1.5rem;
 }
+
+// Headings carry names people type, one long word must not run out of the dialog.
+h2,
+p {
+  overflow-wrap: anywhere;
+}
