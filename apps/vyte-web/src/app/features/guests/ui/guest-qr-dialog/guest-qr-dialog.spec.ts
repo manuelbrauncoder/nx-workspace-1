@@ -14,9 +14,9 @@ describe('GuestQrDialog', () => {
 
   beforeEach(() => vi.resetAllMocks());
 
-  async function render() {
+  async function render(data = DATA) {
     TestBed.configureTestingModule({
-      providers: provideUiDialogTesting({ data: DATA, close }),
+      providers: provideUiDialogTesting({ data, close }),
     });
     await loadI18nScopes(guestListI18n);
     const fixture = TestBed.createComponent(GuestQrDialog);
@@ -47,6 +47,20 @@ describe('GuestQrDialog', () => {
     const link = element.querySelector('.guest-qr-dialog__link');
     expect(link?.querySelector('.guest-qr-dialog__link-label')?.textContent?.trim()).toBe('Link');
     expect(link?.textContent).toContain('https://vyte.example.com/rsvp/token-1');
+  });
+
+  it('speaks of a group for its shared link', async () => {
+    const { element } = await render({
+      name: 'Familie',
+      url: 'https://vyte.example.com/join/token-1',
+      group: true,
+    });
+
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('QR-Code für die Gruppe Familie');
+    expect(element.textContent).toContain('antwortet mit dem eigenen Namen');
+    expect(element.querySelector('app-ui-qr-code svg')?.getAttribute('aria-label')).toBe(
+      'QR-Code der Einladung für die Gruppe Familie',
+    );
   });
 
   it('closes without a result', async () => {

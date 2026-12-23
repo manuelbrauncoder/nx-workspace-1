@@ -1,10 +1,19 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EventsApi } from '@api/events/events.api';
+import { GuestGroupsApi } from '@api/guest-groups/guest-groups.api';
 import { GuestsApi } from '@api/guests/guests.api';
 import { Failure } from '@core/failure/failure';
 import { Observable, of, throwError } from 'rxjs';
-import { Guest, GuestDraft, GuestsBulk, HostAnswer, VyteEvent } from '../model/guest';
+import {
+  Guest,
+  GuestDraft,
+  GuestGroup,
+  GuestGroupDraft,
+  GuestsBulk,
+  HostAnswer,
+  VyteEvent,
+} from '../model/guest';
 import { GuestsStore } from './guests.store';
 
 const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest => ({
@@ -26,6 +35,41 @@ const guest = (id: string, name: string, overrides: Partial<Guest> = {}): Guest 
   updatedAt: new Date('2026-11-01T09:00:00.000Z'),
   ...overrides,
 });
+
+const group = (id: string, name: string, overrides: Partial<GuestGroup> = {}): GuestGroup => ({
+  id,
+  name,
+  maxCompanions: 0,
+  startTime: null,
+  maxGuests: null,
+  token: `token-${id}`,
+  createdAt: new Date('2026-11-01T09:00:00.000Z'),
+  updatedAt: new Date('2026-11-01T09:00:00.000Z'),
+  ...overrides,
+});
+
+/** Stands in for `GuestGroupsApi`. Whether it fails is up to the test, apart from the guests. */
+class FakeGroupsApi {
+  groups = [group('gr1', 'Familie'), group('gr2', 'Freunde')];
+  failWith: Error | undefined;
+  calls: unknown[][] = [];
+
+  private _respond<T>(name: string, args: unknown[], value: () => T): Observable<T> {
+    this.calls.push([name, ...args]);
+    return this.failWith ? throwError(() => this.failWith) : of(value());
+  }
+
+  getAll = (eventId: string) => this._respond('getAll', [eventId], () => [...this.groups]);
+  create = (eventId: string, draft: GuestGroupDraft) =>
+    this._respond('create', [eventId, draft], () => group('gr3', draft.name));
+  update = (eventId: string, id: string, draft: GuestGroupDraft) =>
+    this._respond('update', [eventId, id, draft], () => group(id, draft.name));
+  delete = (eventId: string, id: string) => this._respond('delete', [eventId, id], () => undefined);
+  renewToken = (eventId: string, id: string) =>
+    this._respond('renewToken', [eventId, id], () => group(id, 'Familie', { token: 'renewed' }));
+  deleteToken = (eventId: string, id: string) =>
+    this._respond('deleteToken', [eventId, id], () => group(id, 'Familie', { token: null }));
+}
 
 /** Stands in for `GuestsApi` and `EventsApi`, their method names do not overlap. */
 class FakeGuestsApi {
@@ -69,15 +113,18 @@ class FakeGuestsApi {
 
 describe('GuestsStore', () => {
   let api: FakeGuestsApi;
+  let groupsApi: FakeGroupsApi;
   let store: GuestsStore;
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
 
   beforeEach(async () => {
     api = new FakeGuestsApi();
+    groupsApi = new FakeGroupsApi();
     TestBed.configureTestingModule({
       providers: [
         { provide: GuestsApi, useValue: api },
         { provide: EventsApi, useValue: api },
+        { provide: GuestGroupsApi, useValue: groupsApi },
         GuestsStore,
       ],
     });
@@ -95,6 +142,7 @@ describe('GuestsStore', () => {
       providers: [
         { provide: GuestsApi, useValue: fresh },
         { provide: EventsApi, useValue: fresh },
+        { provide: GuestGroupsApi, useValue: new FakeGroupsApi() },
         GuestsStore,
       ],
     });
@@ -146,7 +194,7 @@ describe('GuestsStore', () => {
   });
 
   it('adds a new guest and follows the counts', async () => {
-    const created = await store.create({ name: 'Dan', note: '', maxCompanions: 0 });
+    const created = await store.create({ name: 'Dan', note: '', maxCompanions: 0, groupId: null });
 
     expect(created?.name).toBe('Dan');
     expect(names()).toEqual(['Ada', 'Ben', 'Cleo', 'Dan']);
@@ -155,19 +203,23 @@ describe('GuestsStore', () => {
   });
 
   it('adds a pasted list', async () => {
-    const added = await store.createBulk({ names: ['Dan', 'Eva'], maxCompanions: 1 });
+    const added = await store.createBulk({
+      names: ['Dan', 'Eva'],
+      maxCompanions: 1,
+      groupId: null,
+    });
 
     expect(added).toHaveLength(2);
     expect(names()).toEqual(['Ada', 'Ben', 'Cleo', 'Dan', 'Eva']);
     expect(api.calls.at(-1)).toEqual([
       'createBulk',
       'e1',
-      { names: ['Dan', 'Eva'], maxCompanions: 1 },
+      { names: ['Dan', 'Eva'], maxCompanions: 1, groupId: null },
     ]);
   });
 
   it('replaces an edited guest in place', async () => {
-    await store.update('g2', { name: 'Benedikt', note: '', maxCompanions: 1 });
+    await store.update('g2', { name: 'Benedikt', note: '', maxCompanions: 1, groupId: null });
 
     expect(names()).toEqual(['Ada', 'Benedikt', 'Cleo']);
   });
@@ -207,9 +259,15 @@ describe('GuestsStore', () => {
   it('keeps the list and records the failure when a write fails', async () => {
     api.failWith = new Failure('conflict', 'Event is over');
 
-    expect(await store.create({ name: 'Dan', note: '', maxCompanions: 0 })).toBeUndefined();
-    expect(await store.createBulk({ names: ['Dan'], maxCompanions: 0 })).toBeUndefined();
-    expect(await store.update('g1', { name: 'X', note: '', maxCompanions: 0 })).toBeUndefined();
+    expect(
+      await store.create({ name: 'Dan', note: '', maxCompanions: 0, groupId: null }),
+    ).toBeUndefined();
+    expect(
+      await store.createBulk({ names: ['Dan'], maxCompanions: 0, groupId: null }),
+    ).toBeUndefined();
+    expect(
+      await store.update('g1', { name: 'X', note: '', maxCompanions: 0, groupId: null }),
+    ).toBeUndefined();
     expect(
       await store.setResponse('g1', { response: 'declined', companions: 0, childCompanions: 0 }),
     ).toBeUndefined();
@@ -238,5 +296,89 @@ describe('GuestsStore', () => {
 
   it('gives the address of the export in a language', () => {
     expect(store.exportUrl('en')).toBe('export/e1?lang=en');
+  });
+
+  describe('groups', () => {
+    const DRAFT: GuestGroupDraft = {
+      name: 'Kollegium',
+      maxCompanions: 1,
+      startTime: '18:30',
+      maxGuests: 20,
+    };
+    const groupNames = () => store.groups().map((existing) => existing.name);
+
+    it('loads them with the event', () => {
+      expect(groupNames()).toEqual(['Familie', 'Freunde']);
+      expect(store.groupsState().loadingState).toBe('success');
+    });
+
+    it('keeps the guests when only the groups fail to load, and reloads both', async () => {
+      groupsApi.failWith = new Failure('server', 'Down');
+      store.reload();
+      await settle();
+
+      expect(store.groups()).toEqual([]);
+      expect(store.groupsState().failure?.kind).toBe('server');
+      expect(names()).toEqual(['Ada', 'Ben', 'Cleo']);
+
+      groupsApi.failWith = undefined;
+      store.reload();
+      await settle();
+      expect(groupNames()).toEqual(['Familie', 'Freunde']);
+    });
+
+    it('adds a new group', async () => {
+      expect((await store.createGroup(DRAFT))?.id).toBe('gr3');
+
+      expect(groupsApi.calls.at(-1)).toEqual(['create', 'e1', DRAFT]);
+      expect(groupNames()).toEqual(['Familie', 'Freunde', 'Kollegium']);
+      expect(store.groupMutationState().loadingState).toBe('success');
+      expect(store.mutationState().loadingState).toBe('idle');
+    });
+
+    it('replaces an edited group in place', async () => {
+      await store.updateGroup('gr1', DRAFT);
+
+      expect(groupNames()).toEqual(['Kollegium', 'Freunde']);
+    });
+
+    it('replaces a group with a new link and with a link turned off', async () => {
+      await store.renewGroupToken('gr1');
+      expect(store.groups()[0]?.token).toBe('renewed');
+
+      await store.deleteGroupToken('gr1');
+      expect(store.groups()[0]?.token).toBeNull();
+    });
+
+    it('deletes a group and leaves its guests on the list without one', async () => {
+      api.guests = [
+        guest('g1', 'Ada', { groupId: 'gr1', response: 'accepted' }),
+        guest('g2', 'Ben', { groupId: 'gr2' }),
+      ];
+      store.reload();
+      await settle();
+
+      expect(await store.deleteGroup('gr1')).toBe(true);
+
+      expect(groupNames()).toEqual(['Freunde']);
+      expect(store.guests().map(({ groupId }) => groupId)).toEqual([null, 'gr2']);
+      expect(store.guests()[0]?.response).toBe('accepted');
+    });
+
+    it('keeps the groups and records the failure when a write fails', async () => {
+      groupsApi.failWith = new Failure('conflict', 'Event is over');
+
+      expect(await store.createGroup(DRAFT)).toBeUndefined();
+      expect(await store.updateGroup('gr1', DRAFT)).toBeUndefined();
+      expect(await store.renewGroupToken('gr1')).toBeUndefined();
+      expect(await store.deleteGroupToken('gr1')).toBeUndefined();
+      expect(await store.deleteGroup('gr1')).toBe(false);
+
+      expect(store.groupMutationState().failure?.kind).toBe('conflict');
+      expect(groupNames()).toEqual(['Familie', 'Freunde']);
+
+      store.resetMutations();
+      expect(store.groupMutationState().loadingState).toBe('idle');
+    });
   });
 });

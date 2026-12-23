@@ -33,7 +33,9 @@
     "result": "{{ count }} von {{ total }} Gästen",
     "none": "Kein Gast passt zu Filter und Suche.",
     "resultPaged": "{{ count }} von {{ total }} Gästen, Seite {{ page }} von {{ pages }}",
-    "pages": "Seiten der Gästeliste"
+    "pages": "Seiten der Gästeliste",
+    "searchGroups": "Nach Name oder Gruppe suchen",
+    "group": "Gruppe"
   },
   "filter": {
     "all": "Alle",
@@ -44,7 +46,8 @@
   },
   "sort": {
     "name": "Name",
-    "answered": "Neueste Antworten"
+    "answered": "Neueste Antworten",
+    "group": "Gruppe"
   },
   "empty": {
     "heading": "Noch keine Gäste",
@@ -98,7 +101,8 @@
     "allowanceNone": "Ohne Begleitung",
     "qr": "QR-Code zeigen",
     "childrenOne": "(1 Kind)",
-    "children": "({{ count }} Kinder)"
+    "children": "({{ count }} Kinder)",
+    "group": "Gruppe"
   },
   "form": {
     "addHeading": "Gast hinzufügen",
@@ -118,7 +122,10 @@
     "conflict": "Die Liste ist voll oder das Event ist vorbei.",
     "saving": "Wird gespeichert",
     "save": "Speichern",
-    "add": "Hinzufügen"
+    "add": "Hinzufügen",
+    "group": "Gruppe (optional)",
+    "groupDescription": "Nur für euch. Hat die Gruppe einen eigenen Beginn, sieht der Gast diesen.",
+    "noGroup": "Ohne Gruppe"
   },
   "bulk": {
     "heading": "Liste einfügen",
@@ -132,7 +139,8 @@
     "companions": "Begleitungen für alle",
     "companionsDescription": "Lässt sich danach für jeden Gast einzeln ändern.",
     "failed": "Die Gäste konnten nicht hinzugefügt werden",
-    "submit": "Alle hinzufügen"
+    "submit": "Alle hinzufügen",
+    "groupDescription": "Gilt für alle Namen dieser Liste."
   },
   "answer": {
     "heading": "Antwort für {{ name }} eintragen",
@@ -164,6 +172,14 @@
     "heading": "QR-Code für {{ name }}",
     "description": "{{ name }} scannt den Code mit der Kamera und landet direkt bei der Einladung. Ohne Kamera geht es über den Link darunter.",
     "label": "QR-Code der Einladung für {{ name }}",
-    "link": "Link"
+    "link": "Link",
+    "groupHeading": "QR-Code für die Gruppe {{ name }}",
+    "groupDescription": "Wer den Code mit der Kamera scannt, landet bei der Einladung und antwortet mit dem eigenen Namen. Ohne Kamera geht es über den Link darunter.",
+    "groupLabel": "QR-Code der Einladung für die Gruppe {{ name }}"
+  },
+  "groups": "Gruppen",
+  "group": {
+    "all": "Alle Gruppen",
+    "none": "Ohne Gruppe"
   }
 }

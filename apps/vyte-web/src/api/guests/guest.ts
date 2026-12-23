@@ -17,7 +17,7 @@ export interface Guest {
   token: string;
   /** Of the upload page `/photos/<token>`, the QR code of the place card. */
   photoToken: string;
-  /** The group whose shared link the guest answered through. */
+  /** The group the guest belongs to, put there by a host or through the link of the group. */
   groupId: string | null;
   response: GuestResponse;
   /** How many people the guest brings, 0 unless they accepted. */
@@ -40,12 +40,16 @@ export interface GuestDraft {
   /** Empty when there is none. */
   note: string;
   maxCompanions: number;
+  /** `null` = no group. */
+  groupId: string | null;
 }
 
 /** Several guests at once, e.g. a pasted list of names. */
 export interface GuestsBulk {
   names: string[];
   maxCompanions: number;
+  /** The group of all of them, `null` = no group. */
+  groupId: string | null;
 }
 
 /** An answer a host records for a guest, e.g. one given in person. */

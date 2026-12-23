@@ -266,13 +266,14 @@ A demo account lets someone try vyte for a presentation without sign-up. Its rul
 
 ### Guest groups
 
-Answering through the link (`/join/:token`) is there. The part for the hosts, creating groups and putting guests into them, has its API, the web pages follow.
+The hosts manage their groups on `/events/:id/guests/groups`, guests answer through the shared link on `/join/:token`.
 
-1. Hosts create a group with a name, an optional start time, an allowance and an optional limit of guests. They put guests into it when adding or editing them, and the guest list shows and filters by group. Or they share its one link, e.g. in a group chat
+1. Hosts create a group with a name, an optional start time, an allowance and an optional limit of guests. They put guests into it when adding one, pasting a list or editing them, a choice that only appears once the event has a group. Or they copy its one link, share it or show it as a QR code, e.g. for a group chat. The page of the groups shows for each how many guests it has, its limit, start time and allowance, and whether the link is off or takes no more answers
 2. Whoever opens the link sees the invitation with the start time of the group, never the name of the group or who is in it. They enter their name, answer, and say how many adults and children they bring
 3. The answer, also a decline, creates a guest in the group. From then on their personal link (`/rsvp/:token`) shows and changes it. The page goes there right after the answer and offers to copy the link, because the group link does not know who opens it again
 4. Every answer creates a new guest, also with a name that is on the list already: matching names would tell who is invited. Hosts remove duplicates. Once the group or the event is full, the page says so instead of showing the form
-5. Hosts can renew the link, turn it off and on again. Old links answer 404, the personal links of the guests keep working. Deleting a group keeps its guests and their answers
+5. Hosts can renew the link, turn it off and on again, which makes a new link. Old links answer 404, the personal links of the guests keep working. Deleting a group keeps its guests and their answers. Renewing, turning off and deleting ask first
+6. After the event the groups are read-only, only a link can still be turned off
 
 ### Guest page (`/rsvp/:token`)
 
@@ -354,9 +355,9 @@ The event page shows the counts, the guest page the list.
 | No answer | guests with `pending`                                                 |
 | At most   | everyone who could come: all guests plus all allowances, for planning |
 
-- Filter by answer (all, coming, declined, no answer) and by group (each group, or no group), search by name of the guest or of the group. The groups come with the web part, see section 4
-- One row per guest, 25 to a page: name, answer as a dot and its word (with companions, and how many are children), allowance ("bis +1", "Ohne Begleitung"), "Von euch eingetragen" when a host answered, message of the guest, note of the hosts, time of the answer
-- Sorted by name; "newest answers first" as a second order, "by group" as a third: groups by name, their guests by name, guests without a group last. Page, filter and sort live in the address (`?page=2&filter=accepted&sort=answered`), the search does not
+- Filter by answer (all, coming, declined, no answer) and by group (each group, or no group), search by name of the guest or of the group. Everything about groups only shows once the event has one
+- One row per guest, 25 to a page: name, group, answer as a dot and its word (with companions, and how many are children), allowance ("bis +1", "Ohne Begleitung"), "Von euch eingetragen" when a host answered, message of the guest, note of the hosts, time of the answer
+- Sorted by name; "newest answers first" as a second order, "by group" as a third: groups by name, their guests by name, guests without a group last. Page, filters and sort live in the address (`?page=2&filter=accepted&group=<id>&sort=answered`, `group=none` for no group), the search does not
 - CSV export: one row per guest, sorted by name, with name, allowance, answer, companions, adults and children among them, people in total, message, note, group, answered by, time of the answer (`YYYY-MM-DD HH:mm` in the event's time zone). UTF-8 with BOM, `;` as separator and CRLF between rows, so Excel opens it directly. Headings and answers in German, in English with `lang=en` (`?lang=de|en`, German by default). File name `<title>-gaeste.csv` or `<title>-guests.csv`: the title reduced to letters and digits, at most 60 characters
 
 ## 6. API draft
@@ -520,7 +521,8 @@ Built like `angular-base`: SSR, app shell with header and footer, sign-in of the
 | `/events/new`                                        | `events`        | `authGuard`  | Form of a new event                                                                                                                                                         |
 | `/events/:id`                                        | `events`        | `authGuard`  | Event details, counts, whether save the date and photo stand are on                                                                                                         |
 | `/events/:id/edit`                                   | `events`        | `authGuard`  | Form of the event, images                                                                                                                                                   |
-| `/events/:id/guests`                                 | `guests`        | `authGuard`  | Guest list with filter, add one or a list, edit, record answers, links, CSV                                                                                                 |
+| `/events/:id/guests`                                 | `guests`        | `authGuard`  | Guest list with filters, add one or a list, edit, record answers, links, CSV                                                                                                |
+| `/events/:id/guests/groups`                          | `guests`        | `authGuard`  | Guest groups: create, edit, delete, shared link with copy, share, QR code, renew, off and on                                                                                |
 | `/events/:id/save-the-date`                          | `events`        | `authGuard`  | Save-the-date link: on with a note, copy, share, renew, off                                                                                                                 |
 | `/events/:id/photo-stand`                            | `events`        | `authGuard`  | Photo stand: on, copy, print its card, renew, off                                                                                                                           |
 | `/events/:id/team`                                   | `team`          | `authGuard`  | Members, invite links and handover (owner), leave (editor)                                                                                                                  |

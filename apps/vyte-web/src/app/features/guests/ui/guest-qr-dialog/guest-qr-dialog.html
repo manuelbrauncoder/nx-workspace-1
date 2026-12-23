@@ -1,11 +1,11 @@
 <app-ui-dialog
-  [heading]="'guestList.qr.heading' | t: { name: _data.name }"
-  [description]="'guestList.qr.description' | t: { name: _data.name }"
+  [heading]="_keys.heading | t: { name: _data.name }"
+  [description]="_keys.description | t: { name: _data.name }"
 >
   <app-ui-qr-code
     class="guest-qr-dialog__code"
     [value]="_data.url"
-    [label]="'guestList.qr.label' | t: { name: _data.name }"
+    [label]="_keys.label | t: { name: _data.name }"
   />
   <!-- The same address as text: for screen readers and for a guest who cannot scan. -->
   <p class="guest-qr-dialog__link">

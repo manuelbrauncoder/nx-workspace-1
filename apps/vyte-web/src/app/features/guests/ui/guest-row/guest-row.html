@@ -1,6 +1,15 @@
 @let item = guest();
 <div class="guest-row">
-  <h3 class="guest-row__name" appUiText="item">{{ item.name }}</h3>
+  <div class="guest-row__who">
+    <h3 class="guest-row__name" appUiText="item">{{ item.name }}</h3>
+    @if (groupName(); as name) {
+      <p class="guest-row__group">
+        <app-ui-icon class="guest-row__group-icon" name="users" />
+        <span class="sr-only">{{ 'guestList.card.group' | t }}:</span>
+        <span>{{ name }}</span>
+      </p>
+    }
+  </div>
 
   <div class="guest-row__facts">
     <!-- The answer is told by its word, the dot only supports it. -->

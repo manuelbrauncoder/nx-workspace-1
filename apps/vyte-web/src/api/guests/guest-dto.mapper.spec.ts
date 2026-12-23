@@ -55,17 +55,23 @@ describe('GuestDtoMapper', () => {
   });
 
   it('trims a draft and sends an empty note as null', () => {
-    expect(mapper.toDraftDto({ name: ' Ada ', note: '  ', maxCompanions: 1 })).toEqual({
+    expect(
+      mapper.toDraftDto({ name: ' Ada ', note: '  ', maxCompanions: 1, groupId: 'gr1' }),
+    ).toEqual({
       name: 'Ada',
       note: null,
       maxCompanions: 1,
+      groupId: 'gr1',
     });
   });
 
   it('leaves the empty lines of a pasted list out', () => {
-    expect(mapper.toBulkDto({ names: [' Ada ', '', '  ', 'Linus'], maxCompanions: 0 })).toEqual({
+    expect(
+      mapper.toBulkDto({ names: [' Ada ', '', '  ', 'Linus'], maxCompanions: 0, groupId: 'gr1' }),
+    ).toEqual({
       names: ['Ada', 'Linus'],
       maxCompanions: 0,
+      groupId: 'gr1',
     });
   });
 

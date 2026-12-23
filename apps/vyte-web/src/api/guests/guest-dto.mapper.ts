@@ -53,6 +53,7 @@ export class GuestDtoMapper extends DtoMapper<GuestDto, Guest> {
       name: draft.name.trim(),
       note: draft.note.trim() || null,
       maxCompanions: draft.maxCompanions,
+      groupId: draft.groupId,
     };
   }
 
@@ -61,6 +62,7 @@ export class GuestDtoMapper extends DtoMapper<GuestDto, Guest> {
     return {
       names: bulk.names.map((name) => name.trim()).filter((name) => name !== ''),
       maxCompanions: bulk.maxCompanions,
+      groupId: bulk.groupId,
     };
   }
 

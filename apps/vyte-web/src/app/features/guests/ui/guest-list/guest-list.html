@@ -19,23 +19,30 @@
           {{ 'guestList.list.heading' | t }}
         </h2>
         <div class="guest-list__actions">
+          <!-- Also after the event, where the link of a group can still be turned off. -->
+          <a [routerLink]="['/events', id(), 'guests', 'groups']" appUiButton variant="outline">
+            <app-ui-icon name="users" />
+            {{ 'guestList.groups' | t }}
+          </a>
           @if (!_readonly()) {
             <!-- One main action, pasting a list and the export in the menu next to it. -->
-            <button (click)="_add()" appUiButton type="button">
-              <app-ui-icon name="userPlus" />
-              {{ 'guestList.add' | t }}
-            </button>
-            <button
-              [appUiMenuTrigger]="more"
-              [attr.aria-label]="'guestList.more' | t"
-              appUiButton
-              variant="outline"
-              size="icon"
-              type="button"
-              align="end"
-            >
-              <app-ui-icon name="ellipsis" />
-            </button>
+            <div class="guest-list__main-actions">
+              <button (click)="_add()" appUiButton type="button">
+                <app-ui-icon name="userPlus" />
+                {{ 'guestList.add' | t }}
+              </button>
+              <button
+                [appUiMenuTrigger]="more"
+                [attr.aria-label]="'guestList.more' | t"
+                appUiButton
+                variant="outline"
+                size="icon"
+                type="button"
+                align="end"
+              >
+                <app-ui-icon name="ellipsis" />
+              </button>
+            </div>
             <ng-template #more>
               <app-ui-menu class="w-60">
                 <app-ui-menu-group>
@@ -102,11 +109,13 @@
         />
       }
 
-      <div class="guest-list__tools">
+      <div class="guest-list__tools" [class.guest-list__tools--groups]="_groups().length > 0">
         <app-form-text
           class="guest-list__search"
           [formField]="_searchForm.query"
-          [label]="'guestList.list.search' | t"
+          [label]="
+            (_groups().length > 0 ? 'guestList.list.searchGroups' : 'guestList.list.search') | t
+          "
           type="search"
           autocomplete="off"
         />
@@ -117,6 +126,15 @@
           [label]="'guestList.list.filter' | t"
           (valueChange)="_setFilter($event)"
         />
+        @if (_groups().length > 0) {
+          <app-form-select
+            class="guest-list__tool"
+            [value]="_groupFilter()"
+            [options]="_groupOptions()"
+            [label]="'guestList.list.group' | t"
+            (valueChange)="_setGroup($event)"
+          />
+        }
         <app-form-select
           class="guest-list__tool"
           [value]="_sort()"
@@ -128,7 +146,7 @@
 
       <app-async-content
         class="guest-list__body"
-        [state]="_store.guestsState()"
+        [state]="_listState()"
         [failureHeading]="'guestList.list.loadFailed' | t"
         [failureHeadingLevel]="3"
         [loadingLabel]="'guestList.loading' | t"
@@ -183,6 +201,7 @@
                 <li appUiListItem>
                   <app-guest-row
                     [guest]="guest"
+                    [groupName]="_groupNames().get(guest.groupId ?? '')"
                     [timeZone]="_store.event()?.timeZone ?? 'UTC'"
                     [readonly]="_readonly()"
                     [canShare]="_canShare()"

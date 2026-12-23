@@ -20,6 +20,14 @@
         [decreaseLabel]="'guestList.form.companionsDecrease' | t"
         [increaseLabel]="'guestList.form.companionsIncrease' | t"
       />
+      @if (_data.groups.length > 0) {
+        <app-form-select
+          [formField]="_guestForm.group"
+          [label]="'guestList.form.group' | t"
+          [description]="'guestList.form.groupDescription' | t"
+          [options]="_groupOptions()"
+        />
+      }
       <app-form-textarea
         [formField]="_guestForm.note"
         [label]="'guestList.form.note' | t"

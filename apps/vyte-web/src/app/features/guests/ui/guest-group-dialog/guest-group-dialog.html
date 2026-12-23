@@ -1,0 +1,66 @@
+<form [formRoot]="_groupForm">
+  <app-ui-dialog
+    [heading]="
+      _group
+        ? ('guestGroups.form.editHeading' | t: { name: _group.name })
+        : ('guestGroups.form.addHeading' | t)
+    "
+  >
+    <div class="guest-group-dialog__fields">
+      <app-form-text
+        [formField]="_groupForm.name"
+        [label]="'guestGroups.form.name' | t"
+        [description]="'guestGroups.form.nameDescription' | t"
+        autocomplete="off"
+      />
+      <app-form-stepper
+        [formField]="_groupForm.maxCompanions"
+        [label]="'guestGroups.form.companions' | t"
+        [description]="
+          (_group
+            ? 'guestGroups.form.companionsEditDescription'
+            : 'guestGroups.form.companionsDescription'
+          ) | t
+        "
+        [decreaseLabel]="'guestList.form.companionsDecrease' | t"
+        [increaseLabel]="'guestList.form.companionsIncrease' | t"
+      />
+      @if (!_data.allDay) {
+        <app-form-text
+          [formField]="_groupForm.startTime"
+          [label]="'guestGroups.form.startTime' | t"
+          [description]="'guestGroups.form.startTimeDescription' | t"
+          type="time"
+        />
+      }
+      <app-form-text
+        [formField]="_groupForm.maxGuests"
+        [label]="'guestGroups.form.maxGuests' | t"
+        [description]="'guestGroups.form.maxGuestsDescription' | t"
+        autocomplete="off"
+        inputMode="numeric"
+      />
+      @if (_failure(); as failure) {
+        <app-failure-alert
+          [failure]="failure"
+          [heading]="'guestGroups.form.failed' | t"
+          [headingLevel]="3"
+          [message]="_failureMessage()"
+        />
+      }
+    </div>
+    <div appUiDialogFooter>
+      <button (click)="_dialogRef.close()" appUiButton variant="outline" type="button">
+        {{ 'common.cancel' | t }}
+      </button>
+      <button
+        [loading]="_saving()"
+        [loadingLabel]="'guestList.form.saving' | t"
+        appUiButton
+        type="submit"
+      >
+        {{ (_group ? 'guestList.form.save' : 'guestGroups.form.add') | t }}
+      </button>
+    </div>
+  </app-ui-dialog>
+</form>
