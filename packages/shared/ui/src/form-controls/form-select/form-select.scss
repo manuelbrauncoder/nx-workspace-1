@@ -1,3 +1,11 @@
 :host {
   display: block;
 }
+
+// A long choice ends in an ellipsis instead of being cut off.
+hlm-select-value:not([data-hidden]) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
