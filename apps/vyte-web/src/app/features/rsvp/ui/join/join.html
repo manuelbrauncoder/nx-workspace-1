@@ -1,0 +1,119 @@
+@let state = _store.invitationState();
+@if (!_store.invitation()) {
+  <!-- While loading and after a failure the page still has its heading. -->
+  <div class="rsvp__intro" [class.rsvp__intro--alone]="_notFound()">
+    <h1 class="rsvp__title" appUiText="section">
+      {{ (_notFound() ? 'rsvp.notFound.heading' : 'join.title') | t }}
+    </h1>
+    @if (_notFound()) {
+      <p class="rsvp__lead">{{ 'join.notFound.lead' | t }}</p>
+    }
+  </div>
+}
+
+<!-- An unknown link has its own heading and lead above, without a second alert. -->
+@if (!_notFound()) {
+  <app-async-content
+    class="rsvp"
+    [state]="state"
+    [failureHeading]="'rsvp.loadFailed' | t"
+    [loadingLabel]="'rsvp.loading' | t"
+    (retry)="_store.reload()"
+    retryable
+  >
+    <ng-template>
+      @if (_store.invitation(); as invitation) {
+        @if (invitation.past) {
+          <div class="rsvp__intro rsvp__intro--alone">
+            <p class="rsvp__kicker">{{ invitation.event.title }}</p>
+            <h1 class="rsvp__title" #statusHeading appUiText="section" tabindex="-1">
+              {{ 'rsvp.past.heading' | t }}
+            </h1>
+            <p class="rsvp__lead">{{ 'rsvp.past.lead' | t }}</p>
+          </div>
+        } @else {
+          @let event = invitation.event;
+          <div class="rsvp__intro">
+            <p class="rsvp__greeting">{{ 'join.greeting' | t }}</p>
+            <h1 class="rsvp__title" appUiText="section">{{ event.title }}</h1>
+            @if (_hosts(); as hosts) {
+              <p class="rsvp__lead">
+                {{ (_oneHost() ? 'rsvp.invite.host' : 'rsvp.invite.hosts') | t: { hosts } }}
+              </p>
+            }
+          </div>
+
+          <app-invitation-content
+            [calendarUrl]="_store.calendarUrl()"
+            [event]="event"
+            [imageUrl]="_imageUrl"
+          />
+
+          @if (_showForm()) {
+            <form class="rsvp__card rsvp__form" [formRoot]="_joinForm">
+              <div class="rsvp__form-heading">
+                <h2 class="rsvp__card-heading" appUiText="title">{{ 'rsvp.form.heading' | t }}</h2>
+                <p class="rsvp__hint">
+                  {{
+                    'rsvp.form.until'
+                      | t
+                        : {
+                            date:
+                              invitation.answersUntil | localDate: 'weekdayDate' : event.timeZone,
+                          }
+                  }}
+                </p>
+                <p class="rsvp__hint">{{ 'join.form.answeredBefore' | t }}</p>
+              </div>
+              <app-form-text
+                [formField]="_joinForm.name"
+                [label]="'join.form.name' | t"
+                autocomplete="name"
+              />
+              <app-answer-fields
+                [fields]="_joinForm.answer"
+                [hosts]="_hosts()"
+                [maxCompanions]="_maxCompanions()"
+              />
+              @if (_failure(); as failure) {
+                <app-failure-alert
+                  [failure]="failure"
+                  [heading]="'rsvp.form.failed' | t"
+                  [headingLevel]="3"
+                  [message]="_failureMessage()"
+                />
+              }
+              <div class="rsvp__form-actions">
+                <button
+                  class="rsvp__submit"
+                  [loading]="_joinForm().submitting()"
+                  [loadingLabel]="'rsvp.form.sending' | t"
+                  appUiButton
+                  type="submit"
+                >
+                  {{ 'rsvp.form.submit' | t }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <section class="rsvp__card" aria-labelledby="join-status-heading">
+              <h2
+                class="rsvp__card-heading"
+                id="join-status-heading"
+                #statusHeading
+                appUiText="title"
+                tabindex="-1"
+              >
+                {{ (invitation.open ? 'join.full.heading' : 'rsvp.closed.heading') | t }}
+              </h2>
+              <p class="rsvp__hint">
+                {{ (invitation.open ? 'join.full.lead' : 'rsvp.closed.lead') | t }}
+              </p>
+              <p class="rsvp__hint">{{ 'join.changeHint' | t }}</p>
+            </section>
+          }
+        }
+      }
+    </ng-template>
+  </app-async-content>
+}

@@ -1,13 +1,7 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { choose } from './support/answer';
 import { gotoHydrated } from './support/hydration';
 import { HOST_NAME } from './support/vyte-api';
-
-/** Picks an answer the way a guest does: a tap on the card. The radio itself sits hidden below. */
-async function choose(page: Page, answer: 'Bin dabei' | 'Klappt nicht'): Promise<void> {
-  await page.getByText(answer, { exact: true }).click();
-  await expect(page.getByRole('radio', { name: answer })).toBeChecked();
-}
 
 // The personal link of a guest: /rsvp/:token, no sign-in.
 test.describe('RSVP link', () => {

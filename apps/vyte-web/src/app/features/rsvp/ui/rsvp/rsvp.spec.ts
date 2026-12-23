@@ -1,16 +1,20 @@
 import { ApplicationRef, signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Navigation, Router } from '@angular/router';
+import { AppConfigService } from '@core/config/app-config';
 import { Failure } from '@core/failure/failure';
 import { loadI18nScopes } from '@core/i18n/testing/provide-i18n-testing';
 import { SeoService } from '@core/seo/seo.service';
 import { AsyncState, failed, idle, loading, success } from '@core/state/async-state';
 import { UiDialogService } from '@shared/ui/dialog/dialog.service';
+import { UiToastService } from '@shared/ui/toast/toast.service';
 import {
   Invitation,
   InvitationEvent,
   InvitationGuest,
   UpcomingInvitation,
 } from '../../model/invitation';
+import { ANSWERED_THROUGH_GROUP } from '../../model/personal-link';
 import { RsvpStore } from '../../state/rsvp.store';
 import { RsvpImageDialog } from '../rsvp-image-dialog/rsvp-image-dialog';
 import { Rsvp } from './rsvp';
@@ -76,7 +80,11 @@ describe('Rsvp', () => {
 
   async function render(
     current: Invitation | undefined,
-    options: { state?: AsyncState; answerMutationState?: AsyncState } = {},
+    options: {
+      state?: AsyncState;
+      answerMutationState?: AsyncState;
+      beforeCreate?: () => void;
+    } = {},
   ) {
     const invitationSignal = signal<Invitation | undefined>(current);
     TestBed.configureTestingModule({
@@ -101,6 +109,7 @@ describe('Rsvp', () => {
       ],
     });
     await loadI18nScopes(rsvpI18n);
+    options.beforeCreate?.();
     const fixture = TestBed.createComponent(Rsvp);
     fixture.componentRef.setInput('token', 'tok');
     await fixture.whenStable();
@@ -658,6 +667,77 @@ describe('Rsvp', () => {
         childCompanions: 0,
         message: 'Ich bringe Kuchen',
       });
+    });
+  });
+
+  describe('personal link', () => {
+    const answered = () => invitation({}, { response: 'accepted' });
+    const toastSuccess = vi.fn();
+    const toastError = vi.fn();
+    const writeText = vi.fn();
+
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: AppConfigService, useValue: { siteUrl: 'https://vyte.example' } },
+          { provide: UiToastService, useValue: { success: toastSuccess, error: toastError } },
+        ],
+      });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('copies the link of the guest and says so', async () => {
+      const { element } = await render(answered());
+
+      buttonWith(element, 'Persönlichen Link kopieren')!.click();
+      await settle();
+
+      expect(writeText).toHaveBeenCalledWith('https://vyte.example/rsvp/tok');
+      expect(toastSuccess).toHaveBeenCalledWith('Link kopiert');
+    });
+
+    it('says when the browser refuses to copy', async () => {
+      writeText.mockRejectedValue(new Error('Denied'));
+      const { element } = await render(answered());
+
+      buttonWith(element, 'Persönlichen Link kopieren')!.click();
+      await settle();
+
+      expect(toastError).toHaveBeenCalledWith('Der Link konnte nicht kopiert werden');
+    });
+
+    it('is not offered once the answer cannot be changed any more', async () => {
+      const { element } = await render(invitation({}, { response: 'accepted' }, false));
+
+      expect(buttonWith(element, 'Persönlichen Link kopieren')).toBeUndefined();
+    });
+  });
+
+  describe('arriving', () => {
+    const navigation = signal({ extras: { info: ANSWERED_THROUGH_GROUP } } as Navigation);
+
+    // The page renders during the navigation or, in the outlet of its shell, right after it.
+    it.each(['currentNavigation', 'lastSuccessfulNavigation'] as const)(
+      'focuses the thanks after an answer through a group link (%s)',
+      async (source) => {
+        const { element } = await render(invitation({}, { response: 'accepted' }), {
+          beforeCreate: () => {
+            // Both are getters, which the type of the router does not tell.
+            const router = TestBed.inject(Router) as unknown as Record<string, unknown>;
+            vi.spyOn(router, source, 'get').mockReturnValue(navigation);
+          },
+        });
+
+        expect(document.activeElement).toBe(element.querySelector('h1'));
+      },
+    );
+
+    it('leaves the focus alone when the link was opened', async () => {
+      const { element } = await render(invitation({}, { response: 'accepted' }));
+
+      expect(document.activeElement).not.toBe(element.querySelector('h1'));
     });
   });
 

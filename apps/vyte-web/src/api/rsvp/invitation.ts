@@ -1,6 +1,6 @@
 import { GuestResponse } from '../guests/guest';
 
-/** An image of the event. Its address comes from `RsvpApi.imageUrl()`. */
+/** An image of the event. Its address comes from `imageUrl()` of the API that loaded it. */
 export interface InvitationImage {
   id: string;
   /** Size of the stored file in pixels. */

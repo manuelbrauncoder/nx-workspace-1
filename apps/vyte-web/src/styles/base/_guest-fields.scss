@@ -3,6 +3,11 @@
 // Not in a layer on purpose: the border width of the field is a Tailwind utility, and a rule in
 // a layer would lose against it.
 .guest-shell {
+  // As high as a touch target has to be, the field itself has 36px.
+  [data-slot='input'] {
+    min-height: 2.75rem;
+  }
+
   [data-slot='input'],
   [data-slot='textarea'] {
     border-width: 3px;

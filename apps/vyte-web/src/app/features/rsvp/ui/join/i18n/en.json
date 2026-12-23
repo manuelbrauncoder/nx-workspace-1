@@ -1,0 +1,20 @@
+{
+  "title": "Invitation",
+  "greeting": "You are invited!",
+  "notFound": {
+    "lead": "This link is no longer valid, it may have been renewed or turned off. Ask the hosts for the current link."
+  },
+  "form": {
+    "answeredBefore": "Answered already? Then change your answer through your personal link, otherwise you are on the list twice.",
+    "name": "Your name",
+    "nameRequired": "Please enter your name.",
+    "nameTooLong": "At most {{ max }} characters.",
+    "conflict": "Nobody can answer through this link any more.",
+    "linkGone": "The link is no longer valid. Ask the hosts for the current link."
+  },
+  "full": {
+    "heading": "There are no places left",
+    "lead": "Nobody can answer through this link any more. Please contact the hosts directly."
+  },
+  "changeHint": "Answered already? You find your answer through your personal link."
+}

@@ -28,6 +28,8 @@ export const routes: Routes = [
   // each, so the frame only takes its own paths: a group under `''` would also take `/`. Before
   // the app shell, whose catch-all would take them otherwise.
   guestPage('rsvp/:token', () => import('./features/rsvp/rsvp.routes').then((m) => m.rsvpRoutes)),
+  // The shared link of a group: whoever opens it answers with their name.
+  guestPage('join/:token', () => import('./features/rsvp/rsvp.routes').then((m) => m.joinRoutes)),
   // The upload page of a guest, the QR code of their place card.
   guestPage(
     'photos/:token',

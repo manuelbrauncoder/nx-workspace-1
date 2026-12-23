@@ -99,19 +99,22 @@
               }
             </section>
 
+            @if (invitation.open) {
+              <div class="rsvp__keep">
+                <p class="rsvp__note">{{ 'rsvp.thanks.keepLink' | t }}</p>
+                <button (click)="_copyLink()" appUiButton variant="outline" type="button">
+                  <app-ui-icon name="copy" />
+                  {{ 'rsvp.thanks.copyLink' | t }}
+                </button>
+              </div>
+            }
+
             <section class="rsvp__section" aria-labelledby="rsvp-when-heading">
               <h2 class="rsvp__section-heading" id="rsvp-when-heading" appUiText="h3">
                 {{ 'rsvp.when.heading' | t }}
               </h2>
-              <ng-container
-                [ngTemplateOutlet]="whenWhere"
-                [ngTemplateOutletContext]="{ $implicit: event }"
-              />
+              <app-invitation-when [calendarUrl]="_store.calendarUrl()" [event]="event" />
             </section>
-
-            @if (invitation.open) {
-              <p class="rsvp__note">{{ 'rsvp.thanks.keepLink' | t }}</p>
-            }
           } @else {
             <div class="rsvp__intro">
               <p class="rsvp__greeting">{{ 'rsvp.invite.greeting' | t: { name: guest.name } }}</p>
@@ -125,56 +128,11 @@
               }
             </div>
 
-            @if (_cover(); as cover) {
-              <figure class="rsvp__cover">
-                <!-- Decorative: the page says everything the picture could. -->
-                <img
-                  [height]="cover.height"
-                  [ngSrc]="_imageUrl(cover)"
-                  [width]="cover.width"
-                  alt=""
-                  priority
-                />
-              </figure>
-            }
-
-            <ng-container
-              [ngTemplateOutlet]="whenWhere"
-              [ngTemplateOutletContext]="{ $implicit: event }"
+            <app-invitation-content
+              [calendarUrl]="_store.calendarUrl()"
+              [event]="event"
+              [imageUrl]="_imageUrl"
             />
-
-            @if (event.description) {
-              <app-ui-rich-text class="rsvp__description" [html]="event.description" />
-            }
-
-            @if (_gallery().length > 0) {
-              <section class="rsvp__section" aria-labelledby="rsvp-gallery-heading">
-                <h2 class="rsvp__section-heading" id="rsvp-gallery-heading" appUiText="h3">
-                  {{ 'rsvp.gallery.heading' | t }}
-                </h2>
-                <ul class="rsvp__gallery">
-                  @for (image of _gallery(); track image.id; let index = $index) {
-                    <li>
-                      <button
-                        class="rsvp__gallery-item"
-                        [attr.aria-label]="
-                          'rsvp.gallery.open' | t: { number: index + 2, total: event.images.length }
-                        "
-                        (click)="_openImage(image, index + 2, event.images.length)"
-                        type="button"
-                      >
-                        <img
-                          [height]="image.height"
-                          [ngSrc]="_imageUrl(image)"
-                          [width]="image.width"
-                          alt=""
-                        />
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </section>
-            }
 
             @if (_showForm()) {
               <form class="rsvp__card rsvp__form" [formRoot]="_answerForm">
@@ -191,51 +149,10 @@
                     </p>
                   }
                 </div>
-                <app-form-radio-group
-                  [formField]="_answerForm.response"
-                  [options]="_responses()"
-                  [label]="'rsvp.form.response' | t"
-                  layout="cards"
-                />
-                @if (_bringsCompanions()) {
-                  <!-- Adults and children share the allowance: each stepper stops at what the other leaves. -->
-                  <fieldset class="rsvp__companions" aria-describedby="rsvp-companions-hint">
-                    <legend class="rsvp__companions-label">{{ 'rsvp.form.companions' | t }}</legend>
-                    <p class="rsvp__companions-hint" id="rsvp-companions-hint">
-                      {{
-                        (_maxCompanions() === 1
-                          ? 'rsvp.form.companionsUpToOne'
-                          : 'rsvp.form.companionsUpTo'
-                        ) | t: { max: _maxCompanions() }
-                      }}
-                      <span aria-live="polite">{{
-                        'rsvp.form.companionsLeft' | t: { count: _companionsLeft() }
-                      }}</span>
-                    </p>
-                    <div class="rsvp__companions-fields">
-                      <app-form-stepper
-                        [formField]="_answerForm.adults"
-                        [label]="'rsvp.form.adults' | t"
-                        [decreaseLabel]="'rsvp.form.adultsDecrease' | t"
-                        [increaseLabel]="'rsvp.form.adultsIncrease' | t"
-                      />
-                      <app-form-stepper
-                        [formField]="_answerForm.children"
-                        [label]="'rsvp.form.children' | t"
-                        [decreaseLabel]="'rsvp.form.childrenDecrease' | t"
-                        [increaseLabel]="'rsvp.form.childrenIncrease' | t"
-                      />
-                    </div>
-                  </fieldset>
-                }
-                <app-form-textarea
-                  [formField]="_answerForm.message"
-                  [label]="
-                    (_hosts() ? 'rsvp.form.messageTo' : 'rsvp.form.message')
-                      | t: { hosts: _hosts() ?? '' }
-                  "
-                  [description]="'rsvp.form.messageDescription' | t"
-                  [rows]="3"
+                <app-answer-fields
+                  [fields]="_answerForm"
+                  [hosts]="_hosts()"
+                  [maxCompanions]="_maxCompanions()"
                 />
                 @if (_store.answerMutationState().failure; as failure) {
                   <!-- 409: the deadline passed while the page was open. -->
@@ -277,53 +194,3 @@
     </ng-template>
   </app-async-content>
 }
-
-<!-- Date, time and place as chips, then the address with its links. -->
-<ng-template #whenWhere let-event>
-  @if (_time(); as time) {
-    <ul class="rsvp__chips">
-      <li class="rsvp__chip">
-        <time [attr.datetime]="event.startsAt.toISOString()">
-          @if (time.date.end; as end) {
-            {{ 'rsvp.when.days' | t: { start: time.date.start, end } }}
-          } @else {
-            {{ time.date.start }}
-          }
-        </time>
-      </li>
-      @if (time.time; as hours) {
-        <li class="rsvp__chip">
-          @if (hours.end; as end) {
-            {{ 'rsvp.when.range' | t: { start: hours.start, end } }}
-          } @else {
-            {{ 'rsvp.when.from' | t: { start: hours.start } }}
-          }
-        </li>
-      }
-      @if (event.locationName) {
-        <li class="rsvp__chip">{{ event.locationName }}</li>
-      }
-    </ul>
-  }
-  <div class="rsvp__place">
-    @if (event.address; as address) {
-      <p class="rsvp__address">{{ address }}</p>
-    }
-    <div class="rsvp__links">
-      @if (_mapUrl(); as mapUrl) {
-        <a
-          class="rsvp__link"
-          [attr.aria-label]="'rsvp.when.mapNamed' | t"
-          [href]="mapUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {{ 'rsvp.when.map' | t }}
-        </a>
-      }
-      @if (_calendarUrl(); as calendarUrl) {
-        <a class="rsvp__link" [href]="calendarUrl" download>{{ 'rsvp.when.calendar' | t }}</a>
-      }
-    </div>
-  </div>
-</ng-template>

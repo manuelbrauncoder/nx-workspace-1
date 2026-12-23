@@ -1,0 +1,124 @@
+// The guest page in the Konfetti design (`docs/vyte/design/previews/Konfetti.html`): large ink
+// headings on the yellow ground of `GuestShell`, white cards with an ink border and an offset
+// shadow, date, time and place as pill chips. 1.25rem between the blocks, as in the design.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  // The answer tiles and the stepper of the lib take the Konfetti shape from these.
+  --form-choice-border: var(--card-border);
+  --form-choice-radius: var(--radius);
+  // Text fields of the form get the ink border of the design instead of the grey one.
+  --input: var(--foreground);
+}
+
+.rsvp {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rsvp__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.5rem 0.25rem 0;
+}
+
+// Only text on the page (event over, unknown link), as `Vorbei.html`: in the middle of the screen.
+.rsvp__intro--alone {
+  justify-content: center;
+  min-height: 50dvh;
+}
+
+.rsvp__greeting,
+.rsvp__kicker {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+// Sized to the column, not to the window: a word like "Sommerfest" fits on one line everywhere,
+// longer ones are hyphenated.
+.rsvp__title {
+  font-size: clamp(2rem, 11vw, 3.5rem);
+  hyphens: auto;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+// Headings take the focus after a change of the page, they are no controls.
+.rsvp__title,
+.rsvp__card-heading {
+  &:focus {
+    outline: none;
+  }
+}
+
+.rsvp__lead {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.rsvp__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rsvp__section-heading {
+  padding-inline: 0.25rem;
+}
+
+// A white Konfetti card: the form, the answer, the closed note.
+.rsvp__card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+  padding: 1.5rem 1.25rem;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--card-shadow);
+}
+
+.rsvp__form-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.rsvp__card-heading {
+  scroll-margin-top: 1rem;
+}
+
+.rsvp__hint {
+  color: var(--muted-foreground);
+}
+
+.rsvp__form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  // Cancelling a change in the same Konfetti shape as the main action.
+  button {
+    border: var(--card-border);
+    border-radius: var(--radius);
+  }
+}
+
+// The main action of the page, as large as in the design.
+.rsvp__submit {
+  min-height: 3.5rem;
+  box-shadow: 2px 2px 0 var(--foreground);
+  font-family: var(--font-heading);
+  font-weight: 600;
+
+  // The focus ring of the helm button is a box-shadow, which the offset shadow above replaces.
+  &:focus-visible {
+    outline: 3px solid var(--foreground);
+    outline-offset: 3px;
+  }
+}

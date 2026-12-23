@@ -1,0 +1,45 @@
+@let time = _time();
+<ul class="rsvp__chips">
+  <li class="rsvp__chip">
+    <time [attr.datetime]="event().startsAt.toISOString()">
+      @if (time.date.end; as end) {
+        {{ 'rsvp.when.days' | t: { start: time.date.start, end } }}
+      } @else {
+        {{ time.date.start }}
+      }
+    </time>
+  </li>
+  @if (time.time; as hours) {
+    <li class="rsvp__chip">
+      @if (hours.end; as end) {
+        {{ 'rsvp.when.range' | t: { start: hours.start, end } }}
+      } @else {
+        {{ 'rsvp.when.from' | t: { start: hours.start } }}
+      }
+    </li>
+  }
+  @if (event().locationName) {
+    <li class="rsvp__chip">{{ event().locationName }}</li>
+  }
+</ul>
+<div class="rsvp__place">
+  @if (event().address; as address) {
+    <p class="rsvp__address">{{ address }}</p>
+  }
+  <div class="rsvp__links">
+    @if (_mapUrl(); as mapUrl) {
+      <a
+        class="rsvp__link"
+        [attr.aria-label]="'rsvp.when.mapNamed' | t"
+        [href]="mapUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ 'rsvp.when.map' | t }}
+      </a>
+    }
+    @if (calendarUrl(); as url) {
+      <a class="rsvp__link" [href]="url" download>{{ 'rsvp.when.calendar' | t }}</a>
+    }
+  </div>
+</div>

@@ -66,14 +66,17 @@
     "with": "You are bringing {{ count }} people.",
     "change": "Change answer",
     "changeUntil": "You can change it until {{ date }}.",
-    "keepLink": "You need this link again to change your answer. Best save it right away.",
+    "keepLink": "You need this link again to change your answer. It is only for you, best save it right away.",
     "leadHost": "{{ hosts }} got your answer.",
     "withChildren": "You are bringing {{ children }}.",
     "withBoth": "You are bringing {{ adults }} and {{ children }}.",
     "adultsOne": "1 adult",
     "adults": "{{ count }} adults",
     "childrenOne": "1 child",
-    "children": "{{ count }} children"
+    "children": "{{ count }} children",
+    "copyLink": "Copy personal link",
+    "copied": "Link copied",
+    "copyFailed": "The link could not be copied"
   },
   "closed": {
     "heading": "Answers are closed",

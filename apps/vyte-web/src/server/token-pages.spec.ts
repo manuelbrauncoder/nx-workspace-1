@@ -6,6 +6,7 @@ describe('isTokenPage', () => {
     '/welcome/abc',
     '/invite/abc',
     '/rsvp/abc',
+    '/join/abc',
     '/photos/abc',
     '/stand/abc',
     '/save-the-date/abc',

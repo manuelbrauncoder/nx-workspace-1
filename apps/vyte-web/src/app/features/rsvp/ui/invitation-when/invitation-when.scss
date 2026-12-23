@@ -1,0 +1,56 @@
+// The page lays the parts out with its own gap, as if they were its own.
+:host {
+  display: contents;
+}
+
+.rsvp__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rsvp__chip {
+  max-width: 100%;
+  padding: 0.5rem 0.875rem;
+  overflow-wrap: anywhere;
+  border: var(--chip-border);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 700;
+}
+
+.rsvp__place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-inline: 0.25rem;
+}
+
+// Line breaks of the address are kept, as typed.
+.rsvp__address {
+  font-weight: 500;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.rsvp__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+// The design's link blue keeps 4.5:1 on the yellow ground. Each link is a full touch target.
+.rsvp__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+}

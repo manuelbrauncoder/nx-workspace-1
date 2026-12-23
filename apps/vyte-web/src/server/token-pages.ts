@@ -5,6 +5,7 @@ export const TOKEN_PAGE_PREFIXES = [
   '/welcome/',
   '/invite/',
   '/rsvp/',
+  '/join/',
   '/photos/',
   '/stand/',
   '/save-the-date/',
