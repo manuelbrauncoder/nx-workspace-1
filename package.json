@@ -127,7 +127,7 @@
     "eslint-plugin-playwright": "^2.12.3",
     "husky": "^9.1.7",
     "jiti": "2.7.0",
-    "jsdom": "^31.3.0",
+    "jsdom": "31.2.0",
     "jsonc-eslint-parser": "^3.3.2",
     "nx": "24.1.1",
     "pino-pretty": "^13.2.0",

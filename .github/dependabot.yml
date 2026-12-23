@@ -42,6 +42,10 @@ updates:
       # Brain and CLI move together with the generated helm components, through
       # tools/scripts/update-spartan.mjs (docs/libs/helm.md)
       - dependency-name: '@spartan-ng/*'
+      # Vitest 5.1.2 cannot read Blobs of jsdom 31.3.0, URL.createObjectURL() throws in the specs
+      # (vitest-dev/vitest#12288). Remove this and the pin in package.json once Vitest releases the fix
+      - dependency-name: 'jsdom'
+        versions: ['31.3.0']
     commit-message:
       prefix: chore
       prefix-development: chore
