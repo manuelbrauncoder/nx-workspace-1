@@ -20,3 +20,5 @@ apps/*/CHANGELOG.md
 # Snapshot of the vyte design canvas, kept byte for byte.
 docs/vyte/design/canvas/
 docs/vyte/design/previews/
+# Google Search Console verification, served byte for byte.
+apps/portfolio-web/public/google*.html
