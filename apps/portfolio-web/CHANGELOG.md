@@ -1,3 +1,9 @@
+## 2.17.0 (2026-12-27)
+
+### 🩹 Fixes
+
+- **portfolio-web:** add Google site verification file ([4f1f634](https://github.com/manuelbrauncoder/nx-workspace-1/commit/4f1f634))
+
 ## 2.16.1 (2026-12-15)
 
 ### 🩹 Fixes
