@@ -1,3 +1,9 @@
+## 2.18.0 (2026-12-29)
+
+### 🚀 Features
+
+- **portfolio-web:** report page views to a self-hosted Plausible ([4913522](https://github.com/manuelbrauncoder/nx-workspace-1/commit/4913522))
+
 ## 2.17.0 (2026-12-27)
 
 ### 🩹 Fixes
