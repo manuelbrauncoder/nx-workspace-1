@@ -13,6 +13,7 @@ App-wide infrastructure every Angular app builds on. Knows neither apps nor `ui`
 
 | Folder        | What it holds                                                                                       | Guide                                                               |
 | ------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `analytics/`  | `PlausibleTracker` with `providePlausible()`, `countPageViews()` for the routes of public pages     | [Analytics](../portfolio/analytics.md#plausible)                    |
 | `config/`     | `AppConfigService`, the runtime config loaded before the first render                               | [API and runtime config](../frontend/api-and-config.md)             |
 | `failure/`    | `Failure`, the one error type of the apps, and `toFailure()`                                        | [Error handling](../frontend/error-handling.md)                     |
 | `http/`       | Interceptors for credentials and failures, the HTTP status of a server response                     | [Error handling](../frontend/error-handling.md)                     |
@@ -28,5 +29,6 @@ App-wide infrastructure every Angular app builds on. Knows neither apps nor `ui`
 ## Rules
 
 - The translation library (`@jsverse/*`) is imported in `i18n/` only, everything else uses `I18nService` and the pipes
+- The Plausible library (`@plausible-analytics/tracker`) is imported in `analytics/` only, everything else uses `PlausibleTracker`
 - Keys added to the runtime config later are optional with a default, so the config of a running deployment stays valid
 - Its own specs use test texts from `testing/core-test-texts.ts`, since `core` knows the texts of neither `ui` nor an app

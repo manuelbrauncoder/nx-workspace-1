@@ -209,15 +209,16 @@ The backend URL is not part of the build. The app loads `/config/app-config.json
 }
 ```
 
-| Key             | Meaning                                                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `apiBaseUrl`    | Base URL of the backend. A trailing slash is removed on load                                                                 |
-| `environment`   | Name of the deployment, e.g. `local` or `production`                                                                         |
-| `logLevel`      | `debug`, `info`, `warn`, `error` or `off`. See [Logging](logging.md)                                                         |
-| `siteUrl`       | Public origin of the app, e.g. `https://example.com`. A trailing slash is removed on load. See [SEO](seo.md)                 |
-| `allowIndexing` | Whether search engines may index this deployment. `true` in production only                                                  |
-| `allowSignUp`   | Optional, `true` when missing. Whether visitors may create an account, must match `auth.signUpEnabled` of the API            |
-| `allowDemo`     | Optional, `false` when missing. Whether visitors may start a demo account, must match `demo.enabled` of the API (`vyte-api`) |
+| Key             | Meaning                                                                                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiBaseUrl`    | Base URL of the backend. A trailing slash is removed on load                                                                                                                                                                                                                                      |
+| `environment`   | Name of the deployment, e.g. `local` or `production`                                                                                                                                                                                                                                              |
+| `logLevel`      | `debug`, `info`, `warn`, `error` or `off`. See [Logging](logging.md)                                                                                                                                                                                                                              |
+| `siteUrl`       | Public origin of the app, e.g. `https://example.com`. A trailing slash is removed on load. See [SEO](seo.md)                                                                                                                                                                                      |
+| `allowIndexing` | Whether search engines may index this deployment. `true` in production only                                                                                                                                                                                                                       |
+| `allowSignUp`   | Optional, `true` when missing. Whether visitors may create an account, must match `auth.signUpEnabled` of the API                                                                                                                                                                                 |
+| `allowDemo`     | Optional, `false` when missing. Whether visitors may start a demo account, must match `demo.enabled` of the API (`vyte-api`)                                                                                                                                                                      |
+| `plausible`     | Optional, nothing is sent when missing. `{ "domain", "endpoint" }`: the site as named in Plausible and the URL of the events, e.g. `https://plausible.example.com/api/event`. Only apps with `providePlausible()` read it (`portfolio-web`), see [Analytics](../portfolio/analytics.md#plausible) |
 
 ### Reading the config
 

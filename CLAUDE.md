@@ -110,7 +110,7 @@ Zweites Tag pro Projekt ist der Scope: `scope:shared` (alle Libs in `packages/sh
 
 Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Einstieg: `docs/README.md`, lokaler Start in `README.md`). Ändert sich eine Regel hier, das passende Doc mit anpassen.
 
-- `packages/shared/core/src/` (Lib `core`, Alias `@core/*`): App-weite Infrastruktur (Runtime-Config, HTTP-Fehlerbehandlung, i18n, SEO, Theme, Test-Setup). Kennt weder Apps noch `ui` noch die UI-Library. Enthält keine App-spezifischen Werte: den App-Namen setzt jede App über den Token `APP_NAME` in `app.config.ts`
+- `packages/shared/core/src/` (Lib `core`, Alias `@core/*`): App-weite Infrastruktur (Runtime-Config, Plausible, HTTP-Fehlerbehandlung, i18n, SEO, Theme, Test-Setup). Kennt weder Apps noch `ui` noch die UI-Library. Enthält keine App-spezifischen Werte: den App-Namen setzt jede App über den Token `APP_NAME` in `app.config.ts`
 - `packages/shared/ui/src/` (Lib `ui`, Alias `@shared/*`): UI-Wrapper, Form-Controls, `app-async-content`, `app-failure-alert`, Theme- und Language-Toggle und deren Texte. Kennt keine Apps
 - `packages/shared/helm-<style>/` (Alias `@spartan-ng/helm/*`): von der Spartan-CLI erzeugte Komponenten, eine Lib pro Spartan-Style, heute nur `helm-vega`. Generierter Code, Prettier und ESLint lassen ihn aus
 - `packages/shared/styles/` (Lib `styles`): geteiltes globales SCSS
@@ -137,7 +137,7 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 ### API und Runtime-Config
 
 - Die Backend-URL steht nicht im Build, sondern in `/config/app-config.json`. Lokal liegt die Datei in `apps/angular-base/config/`, im Container wird sie gemountet
-- Zugriff nur über `AppConfigService` (`packages/shared/core/src/config/`), geladen per App-Initializer vor dem ersten Rendern. Neue Config-Werte im Interface `AppConfig`, im Type Guard und in `apps/angular-base/config/app-config.json` ergänzen. Vorhanden: `apiBaseUrl`, `environment`, `logLevel`, `siteUrl`, `allowIndexing`, `allowSignUp`, `allowDemo` (muss zu `demo.enabled` des Backends passen, vyte). Später ergänzte Keys sind optional mit Default (`AppConfigFile` → `normalizeAppConfig()`), damit die Config laufender Deployments gültig bleibt
+- Zugriff nur über `AppConfigService` (`packages/shared/core/src/config/`), geladen per App-Initializer vor dem ersten Rendern. Neue Config-Werte im Interface `AppConfig`, im Type Guard und in `apps/angular-base/config/app-config.json` ergänzen. Vorhanden: `apiBaseUrl`, `environment`, `logLevel`, `siteUrl`, `allowIndexing`, `allowSignUp`, `allowDemo` (muss zu `demo.enabled` des Backends passen, vyte), `plausible` (`{ domain, endpoint }`, ohne den Key wird nichts gesendet). Später ergänzte Keys sind optional mit Default (`AppConfigFile` → `normalizeAppConfig()`), damit die Config laufender Deployments gültig bleibt
 - HTTP-Calls stehen ausschließlich in `apps/angular-base/src/api`
 - Jede API-Klasse erbt von `ApiBase` (`@core/http/api-base`) und baut URLs mit `this.url('/notes')`, sie injiziert `AppConfigService` nicht selbst. `protected` ist hier erlaubt (Vererbung). Mapper ohne Request lesen `AppConfigService.apiBaseUrl`
 - Die Session ist ein HTTP-only-Cookie des Backends (`sid`), die App speichert kein Token. `credentialsInterceptor` (`packages/shared/core/src/http/`) schickt das Cookie an Requests auf `apiBaseUrl` mit, auf dem Server reicht er das Cookie des eingehenden Requests weiter. `provideAuth()` lädt `/auth/me` per App-Initializer vor dem ersten Rendern
@@ -230,6 +230,11 @@ Ausführliche Erklärungen mit Begründung und Beispielen stehen in `docs/` (Ein
 - Releases nur über `pnpm nx release` (Version in der `package.json` der App, `CHANGELOG.md`, Commit, Tag `nx1-<app>-v*`), danach `pnpm release:push` (pusht `main` und jeden Tag einzeln, bei mehr als drei Tags in einem Push startet GitHub keinen Workflow). Keine Tags von Hand setzen, kein `git push --follow-tags`
 - Die laufende Version: Frontends über den Token `APP_VERSION` (`@core/app-version`, in `app.config.ts` aus der `package.json`), APIs über `createServer({ version })` in `/health`
 - Details in `docs/deployment.md` und `docs/releasing.md`
+
+### Analytics
+
+- `@plausible-analytics/tracker` wird nur in `packages/shared/core/src/analytics/` importiert, ESLint erzwingt das. Apps schalten es mit `providePlausible()` ein und melden eigene Events über `PlausibleTracker.track('<Ziel>')`, nie mit personenbezogenen Daten. Heute nur `portfolio-web`, neben dem eigenen Zähler
+- Gezählt werden nur Routen mit `countPageViews()` (`@core/analytics/count-page-views`). Details in `docs/portfolio/analytics.md`
 
 ### Logging
 

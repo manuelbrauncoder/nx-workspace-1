@@ -3,6 +3,14 @@ import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DEFAULT_LOG_LEVEL, isLogLevel, LOG_LEVELS, LogLevel } from '../log/log-level';
 
+/** The Plausible instance a deployment reports to. */
+export interface PlausibleConfig {
+  /** The site as it is named in Plausible, e.g. `example.com`. */
+  domain: string;
+  /** URL events are sent to, e.g. `https://plausible.example.com/api/event`. */
+  endpoint: string;
+}
+
 /** Shape of `config/app-config.json`, which is mounted into the container at runtime. */
 export interface AppConfig {
   apiBaseUrl: string;
@@ -18,6 +26,8 @@ export interface AppConfig {
   allowSignUp: boolean;
   /** Whether visitors may try the app with a demo account. Must match `demo.enabled` of the backend. */
   allowDemo: boolean;
+  /** Where page views are reported to. Without it nothing is sent to Plausible. */
+  plausible?: PlausibleConfig;
 }
 
 /**
@@ -30,6 +40,17 @@ export type AppConfigFile = Omit<AppConfig, 'allowSignUp' | 'allowDemo'> & {
 };
 
 export const APP_CONFIG_URL = '/config/app-config.json';
+
+const isFilledString = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+
+/** Both are required: without an endpoint the library would send to plausible.io. */
+const isPlausibleConfig = (value: unknown): value is PlausibleConfig =>
+  typeof value === 'object' &&
+  value !== null &&
+  'domain' in value &&
+  isFilledString(value.domain) &&
+  'endpoint' in value &&
+  isFilledString(value.endpoint);
 
 export const isAppConfig = (value: unknown): value is AppConfigFile =>
   typeof value === 'object' &&
@@ -45,7 +66,8 @@ export const isAppConfig = (value: unknown): value is AppConfigFile =>
   'allowIndexing' in value &&
   typeof value.allowIndexing === 'boolean' &&
   (!('allowSignUp' in value) || typeof value.allowSignUp === 'boolean') &&
-  (!('allowDemo' in value) || typeof value.allowDemo === 'boolean');
+  (!('allowDemo' in value) || typeof value.allowDemo === 'boolean') &&
+  (!('plausible' in value) || isPlausibleConfig(value.plausible));
 
 /** Removes trailing slashes, so URLs can be joined with a path that starts with one. */
 const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, '');
@@ -96,6 +118,10 @@ export class AppConfigService {
     return this._loaded.allowDemo;
   }
 
+  get plausible(): PlausibleConfig | undefined {
+    return this._loaded.plausible;
+  }
+
   /**
    * Whether a request goes to the backend. `false` while the config is still loading, so
    * interceptors can ask before the first render.
@@ -125,7 +151,8 @@ export class AppConfigService {
     if (!isAppConfig(raw)) {
       throw new Error(
         `${APP_CONFIG_URL} is invalid: "apiBaseUrl", "environment" and "siteUrl" must be strings, ` +
-          `"allowIndexing" (and "allowSignUp", "allowDemo" if set) booleans, "logLevel" one of ${LOG_LEVELS.join(', ')}.`,
+          `"allowIndexing" (and "allowSignUp", "allowDemo" if set) booleans, "logLevel" one of ${LOG_LEVELS.join(', ')}, ` +
+          `"plausible" (if set) an object with "domain" and "endpoint".`,
       );
     }
     this._config = normalizeAppConfig(raw);

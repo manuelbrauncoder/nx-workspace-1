@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Data } from '@angular/router';
 const COUNT_PAGE_VIEWS = 'countPageViews';
 
 /**
- * Route data for pages whose views `PageViewTracker` counts. Opt-in, so a new private page is not
+ * Route data for public pages whose views are counted, by `PlausibleTracker` and an own counter of the app. Opt-in, so a new private page is not
  * counted by accident. Children with an empty path or of a parent without component inherit it.
  *
  * @example

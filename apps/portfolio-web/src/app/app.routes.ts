@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
+import { countPageViews } from '@core/analytics/count-page-views';
 import { routeSeo } from '@core/seo/route-seo';
-import { countPageViews } from '@features/analytics/public-api';
 import { adminGuard } from '@features/auth/public-api';
 import { AppShell } from './layout/app-shell/app-shell';
 
@@ -13,7 +13,7 @@ export const routes: Routes = [
         // The portfolio on the start page.
         path: '',
         pathMatch: 'full',
-        // Public pages opt in to the page view counter, see `PageViewTracker`.
+        // Public pages opt in to the page view counters, see `PageViewTracker` and `PlausibleTracker`.
         data: countPageViews(),
         loadChildren: () =>
           import('./features/portfolio/portfolio.routes').then((m) => m.portfolioRoutes),
