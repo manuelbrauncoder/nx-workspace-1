@@ -2,6 +2,7 @@ import { DestroyRef, DOCUMENT, inject, Service } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, UrlTree } from '@angular/router';
 import { AnalyticsApi } from '@api/analytics/analytics.api';
+import { countsPageViews } from '@core/analytics/count-page-views';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppLog } from '@core/log/app-log';
 import { filter } from 'rxjs';
@@ -11,7 +12,6 @@ import {
   PAGE_VIEW_REF_PATTERN,
   type PageViewPath,
 } from '../model/analytics';
-import { countsPageViews } from './count-page-views';
 import { DeviceOptOut } from './device-opt-out';
 
 /** Where a link came from. `ref` wins, `utm_source` is understood because many links carry it. */

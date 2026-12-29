@@ -5,6 +5,8 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 const UI_LIBRARIES = ['@spartan-ng/*', '@ng-icons/*', '@tiptap/*', 'qrcode'];
+// Only `core/analytics` talks to the library, everything else uses PlausibleTracker.
+const ANALYTICS_LIBRARY = '@plausible-analytics/*';
 
 /**
  * The presets of Nx and typescript-eslint are typed with the config type of typescript-eslint,
@@ -47,7 +49,7 @@ export default defineConfig([
             {
               sourceTag: 'type:app',
               onlyDependOnLibsWithTags: ['type:ui', 'type:core', 'type:styles', 'type:contract'],
-              bannedExternalImports: UI_LIBRARIES,
+              bannedExternalImports: [...UI_LIBRARIES, ANALYTICS_LIBRARY],
             },
             {
               sourceTag: 'type:ui',
@@ -58,6 +60,7 @@ export default defineConfig([
                 'type:styles',
                 'type:contract',
               ],
+              bannedExternalImports: [ANALYTICS_LIBRARY],
             },
             {
               sourceTag: 'type:core',

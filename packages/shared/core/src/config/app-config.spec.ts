@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { APP_CONFIG_URL, AppConfigService } from './app-config';
+import { APP_CONFIG_URL, AppConfigFile, AppConfigService, normalizeAppConfig } from './app-config';
 
 describe('AppConfigService', () => {
   let service: AppConfigService;
@@ -187,6 +187,40 @@ describe('AppConfigService', () => {
 
     await expect(loaded).rejects.toThrow('"allowSignUp", "allowDemo" if set');
   });
+
+  it('reads the Plausible site, which is optional', async () => {
+    const plausible = { domain: 'example.com', endpoint: 'https://stats.example.com/api/event' };
+    const file = {
+      apiBaseUrl: '/api',
+      environment: 'staging',
+      logLevel: 'info',
+      siteUrl: 'https://example.com',
+      allowIndexing: false,
+    };
+    const loaded = service.load();
+    backend.expectOne(APP_CONFIG_URL).flush({ ...file, plausible });
+    await loaded;
+
+    expect(service.plausible).toEqual(plausible);
+    expect(normalizeAppConfig(file as AppConfigFile).plausible).toBeUndefined();
+  });
+
+  it.each([{ domain: 'example.com' }, { domain: 'example.com', endpoint: '' }, 'example.com'])(
+    'rejects an incomplete Plausible config: %j',
+    async (plausible) => {
+      const loaded = service.load();
+      backend.expectOne(APP_CONFIG_URL).flush({
+        apiBaseUrl: '/api',
+        environment: 'staging',
+        logLevel: 'info',
+        siteUrl: 'https://example.com',
+        allowIndexing: false,
+        plausible,
+      });
+
+      await expect(loaded).rejects.toThrow('"plausible" (if set) an object');
+    },
+  );
 
   it('rejects when the config file cannot be loaded', async () => {
     const loaded = service.load();

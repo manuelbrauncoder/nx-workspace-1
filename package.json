@@ -38,6 +38,7 @@
     "@jsverse/transloco": "^8.4.1",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/lucide": "^36.2.0",
+    "@plausible-analytics/tracker": "^0.4.7",
     "@spartan-ng/brain": "1.10.0",
     "@tanstack/angular-charts": "1.5.1",
     "@tanstack/charts": "1.5.1",

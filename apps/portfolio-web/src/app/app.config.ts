@@ -54,7 +54,7 @@ export const appConfig: ApplicationConfig = {
     provideSeo(),
     // A different tab title while the visitor looks elsewhere, as set in the SEO settings.
     provideAwayTitle(),
-    // The own page view counter, without cookies. In the browser only.
+    // The own page view counter and Plausible, both without cookies. In the browser only.
     provideAnalytics(),
     // Banner, boot lines and commands for developers in the browser console, from the SEO
     // settings.

@@ -29,4 +29,20 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // The Plausible library stays behind `analytics/`. `no-restricted-syntax`, because a second
+    // `no-restricted-imports` would replace the one above.
+    files: ['src/**/*.ts'],
+    ignores: ['src/analytics/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            ':matches(ImportDeclaration, ImportExpression)[source.value=/^@plausible-analytics\\//]',
+          message: 'Use PlausibleTracker from core/analytics instead.',
+        },
+      ],
+    },
+  },
 ]);

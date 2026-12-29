@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AnalyticsApi } from '@api/analytics/analytics.api';
+import { countPageViews } from '@core/analytics/count-page-views';
 import { Observable, of } from 'rxjs';
-import { countPageViews } from './count-page-views';
 import { DeviceOptOut } from './device-opt-out';
 import { PageViewTracker } from './page-view-tracker';
 
