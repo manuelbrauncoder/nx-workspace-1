@@ -4,5 +4,9 @@
   "logLevel": "debug",
   "siteUrl": "http://localhost:4000",
   "allowIndexing": false,
-  "allowSignUp": true
+  "allowSignUp": true,
+  "plausible": {
+    "domain": "example.com",
+    "endpoint": "https://plausible.example.com/api/event"
+  }
 }
